@@ -38,6 +38,18 @@ export const settingsScreen = () =>
         liveDemoHelp: "Only on a development store: Demo Pay would mark real orders paid. Checkout fields don't show in test mode.",
         save: "Save",
         saved: "Settings saved",
+        deliveries: "Delivery updates (demo)",
+        deliveriesHelp: "Tell Shintro where a shipment this app booked is, as a courier's webhook would: an order's or a transfer's tracking number.",
+        tracking: "Tracking number",
+        status: "Status",
+        in_transit: "In transit",
+        out_for_delivery: "Out for delivery",
+        delivered: "Delivered",
+        failed: "Delivery failed",
+        returned: "Returned",
+        courierMessage: "Message (optional)",
+        send: "Send update",
+        sent: "Update sent",
       },
       ar: {
         title: "تطبيق البداية",
@@ -69,6 +81,18 @@ export const settingsScreen = () =>
         liveDemoHelp: "في متجر تطوير فقط: سيجعل Demo Pay الطلبات الحقيقية مدفوعة. حقول الدفع لا تظهر في الوضع التجريبي.",
         save: "حفظ",
         saved: "تم حفظ الإعدادات",
+        deliveries: "تحديثات التوصيل (تجريبي)",
+        deliveriesHelp: "أخبر Shintro بمكان شحنة حجزها هذا التطبيق، كما يفعل webhook شركة الشحن: رقم تتبع طلب أو تحويل.",
+        tracking: "رقم التتبع",
+        status: "الحالة",
+        in_transit: "قيد النقل",
+        out_for_delivery: "خرج للتوصيل",
+        delivered: "تم التوصيل",
+        failed: "تعذّر التوصيل",
+        returned: "مُرتجع",
+        courierMessage: "رسالة (اختياري)",
+        send: "إرسال التحديث",
+        sent: "تم إرسال التحديث",
       },
     },
     body: `<main>
@@ -120,6 +144,26 @@ export const settingsScreen = () =>
         <p class="hint" data-t="liveDemoHelp"></p>
       </div>
     </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header"><h2 class="card-title" data-t="deliveries"></h2><p class="card-description" data-t="deliveriesHelp"></p></div>
+    <div class="card-content">
+      <div class="grid2">
+        <div class="field"><label for="dTracking" data-t="tracking"></label><input class="input mono" id="dTracking" maxlength="100" dir="ltr"></div>
+        <div class="field"><label for="dStatus" data-t="status"></label>
+          <select class="select" id="dStatus">
+            <option value="in_transit" data-t="in_transit"></option>
+            <option value="out_for_delivery" data-t="out_for_delivery"></option>
+            <option value="delivered" data-t="delivered"></option>
+            <option value="failed" data-t="failed"></option>
+            <option value="returned" data-t="returned"></option>
+          </select>
+        </div>
+      </div>
+      <div class="field"><label for="dMessage" data-t="courierMessage"></label><input class="input" id="dMessage" maxlength="500"></div>
+    </div>
+    <div class="card-footer"><button type="button" class="btn outline" id="dSend" data-t="send"></button></div>
   </section>
 
   <div class="bar"><button type="button" class="btn" id="save" data-t="save"></button></div>
@@ -193,6 +237,22 @@ $("save").addEventListener("click", async () => {
   } finally {
     $("save").disabled = false;
     kit.loading(false);
+  }
+});
+
+// The demo card isn't settings: keep its edits out of the save bar.
+for (const id of ["dTracking", "dStatus", "dMessage"]) {
+  for (const type of ["input", "change"]) $(id).addEventListener(type, (event) => event.stopPropagation());
+}
+$("dSend").addEventListener("click", async () => {
+  $("dSend").disabled = true;
+  try {
+    await kit.api("/deliveries", { method: "POST", body: { trackingNumber: $("dTracking").value, status: $("dStatus").value, message: $("dMessage").value } });
+    kit.toast(kit.t("sent"));
+  } catch (error) {
+    kit.toast(error.message, true);
+  } finally {
+    $("dSend").disabled = false;
   }
 });
 

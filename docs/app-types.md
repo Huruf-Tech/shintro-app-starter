@@ -115,18 +115,21 @@ Fields are dotted paths into the hook's input (`cart.lines.total`; arrays add no
   - A store can't uninstall you while an order waits for your booking.
   - The rate's `id` comes back as `shipment.service`.
   - Shintro saves the shopper's choice as the order's `carrier: "app:<handle>"`.
-- **Planned:** transfer bookings, cancelling and delivery updates. See `planned-couriers.md` for the
-  planned contract, and design for it now. Not live: don't declare those hooks yet.
-- **Not possible yet:**
-  - Pushing delivery status (in transit, delivered) back to Shintro: there's no Admin API route.
-    Shoppers follow `trackingUrl`.
-  - A pickup-point or time-slot picker under your rate (`embeds.checkout` `shipping.rate`) is
-    validated but not drawn.
-  - Rates should therefore not depend on a choice the shopper can't make.
-  - Booking stock transfers between locations: `shipping/book` is only for orders. A transfer's
-    carrier and tracking number are typed by the merchant. Apps can only allow or block a transfer
-    (`inventory/transfer`) or its receipt (`inventory/receive`).
-- **Example:** `server/hooks/shipping.ts` (a flat rate: extend it as above).
+- **Stock transfers (optional groups):**
+  - Book shipments between the merchant's own locations with `[shipping/book-transfer,
+    shipping/cancel-transfer]`, plus `[shipping/quote-transfer]` for a cost estimate with an expiry.
+  - Keep the booking in your database, and give Shintro its `reference`, a `screen` and `cancel`
+    (only when the courier allows cancelling).
+  - No personal data. See `couriers.md` §2.
+- **Delivery updates:** `POST /shipments/:trackingNumber/events` (in transit, out for delivery,
+  delivered, failed, returned) for the orders (`write_fulfillments`) and transfers you booked.
+  - Shintro emails customers and tells other apps.
+  - A delivered transfer is received automatically.
+  - See `couriers.md` §3.
+- **Not possible yet:** a pickup-point or time-slot picker under your rate (`embeds.checkout`
+  `shipping.rate`) is validated but not drawn. Rates should therefore not depend on a choice the
+  shopper can't make.
+- **Example:** `server/hooks/shipping.ts`, with all of the above (a flat rate: extend it).
 
 #### Fulfilment / 3PL (`provides: ["fulfilment"]`, per location)
 - **Scope:** `write_fulfillments`.
@@ -284,6 +287,7 @@ wherever a section accepts app blocks, and switch on site-wide embeds in App emb
 | `POST /inventory/adjust` | `write_inventory` |
 | `POST /orders/:id/events`, `/note`, `/tags` | `write_orders` |
 | `POST /orders/:id/fulfill` | `write_fulfillments` |
+| `POST /shipments/:trackingNumber/events` (delivery updates for shipments you booked) | `write_fulfillments` for orders; none for transfers |
 | `POST /customers/:id/tags`, `/note` | `write_customers` |
 | `POST /payments/sessions/:id/resolve` / `reject`, `POST /refunds/:key/resolve` | `write_payments` |
 | `PUT /metafields`, `PUT /install-data`, `PUT /checkout`, content entries | your own |
@@ -302,8 +306,6 @@ isn't possible either. Don't ask for a scope you can't use; it only makes the in
 
 ## 4. Not possible yet
 
-- **Courier status:** pushing a shipment's status (in transit, delivered) to Shintro.
-- **Couriers and transfers:** booking a stock transfer between locations with a courier app.
 - **Checkout embed targets** `form.footer`, `summary.footer`, `shipping.rate` and `order-status`: they
   are validated but not drawn. Only `payment.method` and `form.header` (express buttons) are drawn.
 - **Editor embeds** (`embeds.editor`): validated, not drawn.

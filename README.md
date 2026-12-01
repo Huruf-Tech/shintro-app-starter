@@ -12,6 +12,8 @@ Shintro talks plain HTTPS, JSON and HMAC, so you can port it to any language
 | **Tax provider** | tax per shipping country | `server/hooks/tax.ts` |
 | **Payment provider** | "Demo Pay": a pretend gateway, on its own page or as card fields inside checkout | `server/hooks/payments.ts`, `server/screens/pay.ts`, `server/screens/checkout-payment.ts` |
 | **Shipping provider** | a flat rate at checkout and shipment booking | `server/hooks/shipping.ts` |
+| **Stock transfers** | quotes, books and cancels transfers between the merchant's locations | `server/hooks/shipping.ts` |
+| **Delivery updates** | reports in transit, delivered … for orders and transfers (a demo card on Settings) | `reportDelivery()` in `server/hooks/shipping.ts` |
 | **Checkout fields + validation** | a "Gift wrap" checkbox and message, checked before the order is placed | `package/app.json` `checkoutFields`, `server/hooks/checkout.ts` |
 | **Discounts** | 5% off for 3 items or more | `server/hooks/checkout.ts` |
 | **Order events** | `orders/paid` adds a timeline note and a tag through the Admin API | `server/hooks/orders.ts` |
@@ -47,7 +49,7 @@ server/                   your server: Shintro calls it, and it calls Shintro
 docs/
   app-types.md            every kind of app Shintro supports, with its recipe, and what isn't possible yet
   design.md               the brand and the dashboard look: read before building a screen
-  planned-couriers.md     coming for couriers: transfer bookings and delivery updates (not live yet)
+  couriers.md             courier apps: order rates and bookings, stock transfers, delivery updates
   apps-guide.md           Shintro's full app guide (the reference)
   apps-llms.txt           the same, condensed for AI tools
   themes-llms.txt         the theme format, which blocks and embeds follow
@@ -90,6 +92,14 @@ and a plan that includes private apps.
      - The paid order gets a timeline note and the `starter-app` tag.
      - Its More actions menu has "Add a timeline note".
      - Fulfilling it without a tracking number books a shipment.
+   - **Transfers:**
+     - In Products › Transfers, make a transfer and pick the app in **Ship with**.
+     - **Get estimate**, then **Book and ship**: the tracking number, label and cost come back, and
+       **View in <app>** opens the app.
+     - Cancel works only within the demo courier's two hours.
+   - **Delivery updates:** on the app's Settings screen, send **Delivered** for an order's or a
+     transfer's tracking number. The order shows it and the customer is emailed; the transfer is
+     received automatically.
    - **Products:** a product page shows the "Care instructions" card. Edit it and Save with the page.
    - **Storefront:** in Online store › editor, add the "Starter banner" block to a section that takes
      app blocks, and switch on "Announcement bar" in App embeds.

@@ -1,0 +1,126 @@
+# Couriers: orders, stock transfers and delivery updates
+
+A courier app (`provides: ["shipping"]`) can do three jobs:
+
+1. **Orders:** quote rates at checkout (`shipping/rates`) and book shipments when the merchant fulfils
+   (`shipping/book`).
+2. **Stock transfers:** book shipments that move stock between the merchant's own locations
+   (`shipping/quote-transfer`, `shipping/book-transfer`, `shipping/cancel-transfer`).
+3. **Delivery updates:** report where each shipment it booked is, for orders and transfers alike.
+
+The starter does all three: `server/hooks/shipping.ts` handles them, and the Settings screen has a
+**Delivery updates (demo)** card that sends an update.
+
+`docs/apps-llms.txt` has every hook's exact input, answer and limits.
+
+## 1. Orders
+
+- **`shipping/rates`** is asked at checkout, of every linked carrier at once, within checkout's 3 s
+  budget. It's non-critical: a late or failing carrier is left out.
+  - Answer `{ rates: [{ id, name, price, description?, estimate?: { minDays, maxDays } }] }`, or
+    `{ rates: [] }` where you don't deliver.
+  - Price from `quote.parcel` (weight in grams, sizes in cm) and `quote.destination`.
+  - The street, city and zip are personal fields: give a `reason` when you ask for them, and set
+    `listing.privacy`.
+- **`shipping/book`** (slow limits, 15 s) is asked when the merchant fulfils an order shipped with your
+  rate and types no tracking number.
+  - Answer `{ trackingNumber, carrier, trackingUrl?, labelUrl? }`, with https links.
+  - Book once per `idempotencyKey`, and use your courier's sandbox when `test` is true.
+  - `shipment.codAmount` is the cash to collect on delivery, and `shipment.service` is your rate's id.
+
+## 2. Stock transfers
+
+Merchants move stock between their locations with transfers. Your app appears in a transfer's
+**Ship with** when:
+
+- it declares the optional group `[shipping/book-transfer, shipping/cancel-transfer]`;
+- the merchant linked it as a carrier;
+- their plan includes "Courier bookings for stock transfers".
+
+Merchants can also make it their default in Settings › Shipping and delivery (**Transfers ship
+with**). Shintro never picks a courier by itself.
+
+None of the transfer hooks carry personal data: both ends are the store's own locations.
+
+### `shipping/quote-transfer` (optional group of its own): the cost before booking
+
+- **Input:**
+  - `transfer`: `{ id, number, reference?, lines: [{ productId, variantId, sku?, title, quantity }] }`;
+  - `shipment`: `{ weight, length?, width?, height? }`;
+  - `from` and `to`: `{ id, name, address: { address1, city, country } }`;
+  - `currency`.
+- **Answer:** `{ cost, currency, expiresAt, quote? }`.
+  - `cost` is in minor units.
+  - `expiresAt` is how long the price holds; Shintro asks again after it.
+  - `quote` is your id for it, sent back on booking.
+- **Failure:** no estimate is shown, and booking still works.
+
+### `shipping/book-transfer` (slow limits): Book and ship
+
+- **Input:** the quote's input, plus `quote?` (while it holds), `test` and `idempotencyKey`
+  (`transfer:<id>:0`, the same on every try).
+- **Answer:**
+
+```json
+{
+  "trackingNumber": "TCS987654321",
+  "carrier": "TCS",
+  "reference": "bk_5521",
+  "trackingUrl": "https://…",
+  "labelUrl": "https://…",
+  "cost": { "amount": 45000, "currency": "PKR" },
+  "screen": "/bookings/bk_5521",
+  "cancel": { "until": "2026-12-02T12:00:00Z" }
+}
+```
+
+- **Refusal:** answer `{ "status": "failed", "message": "No service to Quetta." }` when the courier
+  refuses. The transfer stays a draft, and the merchant sees your message and can try again or *Ship
+  without booking*.
+- **Fields:**
+  - **Keep the booking in your own database.** Shintro stores only `reference` and the key details.
+  - `screen` is a page of your app; **View in <app>** on the transfer opens it, in the dashboard look
+    (`design.md`).
+  - `cancel` means your courier allows cancelling (until `until`, when given). Leave it out when it
+    doesn't: the transfer then can't be cancelled.
+- **The service** (overnight, economy …) is your app's choice: offer it in your settings screen.
+
+### `shipping/cancel-transfer` (slow limits)
+
+- **Asked** only while your booking allows cancelling.
+- **Input:** `transfer: { id, number }`, `reference`, `trackingNumber`, `test`, `idempotencyKey`.
+- **Answer:** `{ "status": "cancelled" }` or `{ "status": "failed", "message": "…" }`.
+  - `failed` blocks the cancel: the transfer stays in transit.
+
+## 3. Delivery updates (orders and transfers)
+
+`POST /appApi/api/shipments/:trackingNumber/events` (signed like every Admin API call).
+
+```json
+{ "id": "ev_88", "status": "delivered", "at": "2026-12-01T12:00:00Z", "message": "Left with the guard", "location": "Clifton, Karachi" }
+```
+
+- **Who:** only for tracking numbers your app booked on that store. For orders that's an order whose
+  carrier you are, and it needs the `write_fulfillments` scope. For transfers it's one you booked
+  (no extra scope).
+- **`status`:** `in_transit`, `out_for_delivery`, `delivered`, `failed` or `returned`.
+- **`id`:** your courier's event id. A repeat changes nothing (`{ "applied": false }`).
+- **`at`:** when it happened. An older event joins the history but never moves the status back.
+- **What it does:**
+  - **Orders:**
+    - the fulfilment's status and history, and a timeline line;
+    - the post hooks `fulfillments/tracking-updated` and, on delivery, `fulfillments/delivered`;
+    - the customer's **Out for delivery**, **Delivered** or **Delivery failed** email (on by default;
+      the failed email includes your `message`).
+  - **Transfers:** the booking's status and history, and `inventory/transfer-updated`. On
+    **delivered**, what's still due is received at the destination automatically, in full.
+- **Answer:** `{ "applied": true, "kind": "order" | "transfer" }`.
+
+**Feed it** from your courier's webhooks (verify them on your server), or poll the courier's tracking
+API for open shipments, every couple of hours, stopping at delivered, failed or returned. The starter's
+`reportDelivery()` in `server/hooks/shipping.ts` makes the call.
+
+## Not available yet
+
+- **A pickup-point or time-slot picker under your rate at checkout** (`embeds.checkout` target
+  `shipping.rate`): validated, not drawn yet.

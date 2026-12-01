@@ -15,7 +15,7 @@ import { firstTime } from "../store.ts";
 import { calculateTax } from "./tax.ts";
 import { discounts, validate } from "./checkout.ts";
 import { check, confirm, refund, start } from "./payments.ts";
-import { book, rates } from "./shipping.ts";
+import { book, bookTransfer, cancelTransfer, quoteTransfer, rates } from "./shipping.ts";
 import { orderPaid } from "./orders.ts";
 import { lifecycle } from "./lifecycle.ts";
 
@@ -42,6 +42,9 @@ const PRE: Record<string, { handle: THandler; fallback?: unknown }> = {
   "tax/calculate": { handle: calculateTax },
   "shipping/rates": { handle: rates },
   "shipping/book": { handle: book },
+  "shipping/quote-transfer": { handle: quoteTransfer },
+  "shipping/book-transfer": { handle: bookTransfer },
+  "shipping/cancel-transfer": { handle: cancelTransfer },
   "payments/start": { handle: start },
   "payments/confirm": { handle: confirm },
   "payments/check": { handle: check },

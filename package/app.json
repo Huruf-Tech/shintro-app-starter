@@ -1,19 +1,28 @@
 {
   "handle": "starter-app",
   "name": "t:app.name",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "developer": {
     "name": "Your company",
     "email": "dev@example.com",
     "website": "https://example.com"
   },
   "url": "https://my-tunnel.example.com",
-  "languages": ["en", "ar"],
+  "languages": [
+    "en",
+    "ar"
+  ],
   "listing": {
     "tagline": "t:listing.tagline",
     "description": "t:listing.description",
-    "categories": ["tax", "payments", "shipping"],
-    "markets": ["*"],
+    "categories": [
+      "tax",
+      "payments",
+      "shipping"
+    ],
+    "markets": [
+      "*"
+    ],
     "support": "mailto:dev@example.com",
     "privacy": "https://example.com/privacy"
   },
@@ -22,41 +31,168 @@
     "shipping",
     {
       "module": "payments",
-      "currencies": ["USD", "EUR", "GBP", "AED", "SAR", "PKR"],
+      "currencies": [
+        "USD",
+        "EUR",
+        "GBP",
+        "AED",
+        "SAR",
+        "PKR"
+      ],
       "refunds": "partial",
-      "methods": ["visa", "mastercard"]
+      "methods": [
+        "visa",
+        "mastercard"
+      ]
     }
   ],
-  "scopes": ["read_products", "write_orders", "write_payments"],
+  "scopes": [
+    "read_products",
+    "write_orders",
+    "write_fulfillments",
+    "write_payments"
+  ],
   "webhooks": [
     {
       "topic": "tax/calculate",
       "phase": "pre",
       "path": "/hooks/tax/calculate",
       "fields": [
-        { "path": "cart.lines.id", "required": true },
-        { "path": "cart.lines.total", "required": true },
-        { "path": "cart.lines.giftCard", "required": true },
-        { "path": "cart.shippingAddress.country", "required": true },
-        { "path": "cart.customer.taxExempt", "required": false },
-        { "path": "shippingTotal", "required": true },
-        { "path": "taxIncluded", "required": true },
-        { "path": "company.taxExempt", "required": false }
+        {
+          "path": "cart.lines.id",
+          "required": true
+        },
+        {
+          "path": "cart.lines.total",
+          "required": true
+        },
+        {
+          "path": "cart.lines.giftCard",
+          "required": true
+        },
+        {
+          "path": "cart.shippingAddress.country",
+          "required": true
+        },
+        {
+          "path": "cart.customer.taxExempt",
+          "required": false
+        },
+        {
+          "path": "shippingTotal",
+          "required": true
+        },
+        {
+          "path": "taxIncluded",
+          "required": true
+        },
+        {
+          "path": "company.taxExempt",
+          "required": false
+        }
       ]
     },
     {
       "topic": "shipping/rates",
       "phase": "pre",
       "path": "/hooks/shipping/rates",
-      "fields": [{ "path": "quote.currency", "required": true }]
+      "fields": [
+        {
+          "path": "quote.currency",
+          "required": true
+        }
+      ]
     },
     {
       "topic": "shipping/book",
       "phase": "pre",
       "path": "/hooks/shipping/book",
       "fields": [
-        { "path": "idempotencyKey", "required": true },
-        { "path": "test", "required": true }
+        {
+          "path": "idempotencyKey",
+          "required": true
+        },
+        {
+          "path": "test",
+          "required": true
+        }
+      ]
+    },
+    {
+      "topic": "shipping/quote-transfer",
+      "phase": "pre",
+      "path": "/hooks/shipping/quote-transfer",
+      "fields": [
+        {
+          "path": "transfer.id",
+          "required": true
+        },
+        {
+          "path": "shipment.weight",
+          "required": true
+        },
+        {
+          "path": "currency",
+          "required": true
+        }
+      ]
+    },
+    {
+      "topic": "shipping/book-transfer",
+      "phase": "pre",
+      "path": "/hooks/shipping/book-transfer",
+      "fields": [
+        {
+          "path": "transfer.id",
+          "required": true
+        },
+        {
+          "path": "transfer.number",
+          "required": true
+        },
+        {
+          "path": "shipment.weight",
+          "required": true
+        },
+        {
+          "path": "from.address.city",
+          "required": true
+        },
+        {
+          "path": "to.address.city",
+          "required": true
+        },
+        {
+          "path": "test",
+          "required": true
+        },
+        {
+          "path": "idempotencyKey",
+          "required": true
+        }
+      ]
+    },
+    {
+      "topic": "shipping/cancel-transfer",
+      "phase": "pre",
+      "path": "/hooks/shipping/cancel-transfer",
+      "fields": [
+        {
+          "path": "reference",
+          "required": true
+        },
+        {
+          "path": "trackingNumber",
+          "required": true
+        },
+        {
+          "path": "test",
+          "required": true
+        },
+        {
+          "path": "idempotencyKey",
+          "required": true
+        }
       ]
     },
     {
@@ -64,34 +200,71 @@
       "phase": "pre",
       "path": "/hooks/payments/start",
       "fields": [
-        { "path": "session.id", "required": true },
-        { "path": "session.amount", "required": true },
-        { "path": "session.currency", "required": true },
-        { "path": "session.test", "required": true },
-        { "path": "returnUrl", "required": true },
-        { "path": "language", "required": true },
-        { "path": "embedded", "required": false }
+        {
+          "path": "session.id",
+          "required": true
+        },
+        {
+          "path": "session.amount",
+          "required": true
+        },
+        {
+          "path": "session.currency",
+          "required": true
+        },
+        {
+          "path": "session.test",
+          "required": true
+        },
+        {
+          "path": "returnUrl",
+          "required": true
+        },
+        {
+          "path": "language",
+          "required": true
+        },
+        {
+          "path": "embedded",
+          "required": false
+        }
       ]
     },
     {
       "topic": "payments/confirm",
       "phase": "pre",
       "path": "/hooks/payments/confirm",
-      "fields": [{ "path": "session.id", "required": true }]
+      "fields": [
+        {
+          "path": "session.id",
+          "required": true
+        }
+      ]
     },
     {
       "topic": "payments/check",
       "phase": "pre",
       "path": "/hooks/payments/check",
-      "fields": [{ "path": "session.id", "required": true }]
+      "fields": [
+        {
+          "path": "session.id",
+          "required": true
+        }
+      ]
     },
     {
       "topic": "payments/refund",
       "phase": "pre",
       "path": "/hooks/payments/refund",
       "fields": [
-        { "path": "amount", "required": true },
-        { "path": "idempotencyKey", "required": true }
+        {
+          "path": "amount",
+          "required": true
+        },
+        {
+          "path": "idempotencyKey",
+          "required": true
+        }
       ]
     },
     {
@@ -100,8 +273,14 @@
       "path": "/hooks/checkout/validate",
       "critical": false,
       "fields": [
-        { "path": "fields", "required": true },
-        { "path": "cart.language", "required": false }
+        {
+          "path": "fields",
+          "required": true
+        },
+        {
+          "path": "cart.language",
+          "required": false
+        }
       ]
     },
     {
@@ -110,10 +289,22 @@
       "path": "/hooks/discounts/calculate",
       "critical": false,
       "fields": [
-        { "path": "cart.language", "required": false },
-        { "path": "cart.lines.quantity", "required": true },
-        { "path": "cart.lines.total", "required": true },
-        { "path": "cart.lines.giftCard", "required": true }
+        {
+          "path": "cart.language",
+          "required": false
+        },
+        {
+          "path": "cart.lines.quantity",
+          "required": true
+        },
+        {
+          "path": "cart.lines.total",
+          "required": true
+        },
+        {
+          "path": "cart.lines.giftCard",
+          "required": true
+        }
       ]
     },
     {
@@ -121,43 +312,118 @@
       "phase": "post",
       "path": "/hooks/orders/paid",
       "fields": [
-        { "path": "order.id", "required": true },
-        { "path": "order.number", "required": true }
+        {
+          "path": "order.id",
+          "required": true
+        },
+        {
+          "path": "order.number",
+          "required": true
+        }
       ]
     },
-    { "topic": "app/installed", "phase": "post", "path": "/hooks/app" },
-    { "topic": "app/updated", "phase": "post", "path": "/hooks/app" },
-    { "topic": "app/disabled", "phase": "post", "path": "/hooks/app" },
-    { "topic": "app/enabled", "phase": "post", "path": "/hooks/app" },
-    { "topic": "app/uninstalled", "phase": "post", "path": "/hooks/app" },
-    { "topic": "privacy/customer-export", "phase": "post", "path": "/hooks/privacy" },
-    { "topic": "privacy/customer-erase", "phase": "post", "path": "/hooks/privacy" },
-    { "topic": "privacy/store-erase", "phase": "post", "path": "/hooks/privacy" }
+    {
+      "topic": "app/installed",
+      "phase": "post",
+      "path": "/hooks/app"
+    },
+    {
+      "topic": "app/updated",
+      "phase": "post",
+      "path": "/hooks/app"
+    },
+    {
+      "topic": "app/disabled",
+      "phase": "post",
+      "path": "/hooks/app"
+    },
+    {
+      "topic": "app/enabled",
+      "phase": "post",
+      "path": "/hooks/app"
+    },
+    {
+      "topic": "app/uninstalled",
+      "phase": "post",
+      "path": "/hooks/app"
+    },
+    {
+      "topic": "privacy/customer-export",
+      "phase": "post",
+      "path": "/hooks/privacy"
+    },
+    {
+      "topic": "privacy/customer-erase",
+      "phase": "post",
+      "path": "/hooks/privacy"
+    },
+    {
+      "topic": "privacy/store-erase",
+      "phase": "post",
+      "path": "/hooks/privacy"
+    }
   ],
   "screens": [
-    { "path": "/screens/settings", "title": "t:screens.settings", "icon": "tabler:settings" }
+    {
+      "path": "/screens/settings",
+      "title": "t:screens.settings",
+      "icon": "tabler:settings"
+    }
   ],
   "embeds": {
     "dashboard": [
-      { "target": "product.sidebar", "screen": "/screens/product-card" },
-      { "target": "order.menu", "label": "t:actions.note", "screen": "/screens/order-note" },
-      { "target": "orders.bulk", "label": "t:actions.noteMany", "screen": "/screens/order-note" }
+      {
+        "target": "product.sidebar",
+        "screen": "/screens/product-card"
+      },
+      {
+        "target": "order.menu",
+        "label": "t:actions.note",
+        "screen": "/screens/order-note"
+      },
+      {
+        "target": "orders.bulk",
+        "label": "t:actions.noteMany",
+        "screen": "/screens/order-note"
+      }
     ],
     "checkout": [
-      { "target": "payment.method", "screen": "/checkout/payment" }
+      {
+        "target": "payment.method",
+        "screen": "/checkout/payment"
+      }
     ],
     "storefront": [
-      { "target": "body.start", "name": "announcement" }
+      {
+        "target": "body.start",
+        "name": "announcement"
+      }
     ]
   },
   "metafields": [
-    { "owner": "product", "key": "care", "name": "t:metafields.care", "type": "textarea" }
+    {
+      "owner": "product",
+      "key": "care",
+      "name": "t:metafields.care",
+      "type": "textarea"
+    }
   ],
   "checkoutFields": [
-    { "key": "gift_wrap", "type": "checkbox", "label": "t:checkout.giftWrap" },
-    { "key": "gift_message", "type": "text", "label": "t:checkout.giftMessage", "maxLength": 200 }
+    {
+      "key": "gift_wrap",
+      "type": "checkbox",
+      "label": "t:checkout.giftWrap"
+    },
+    {
+      "key": "gift_message",
+      "type": "text",
+      "label": "t:checkout.giftMessage",
+      "maxLength": 200
+    }
   ],
-  "blocks": ["banner"],
+  "blocks": [
+    "banner"
+  ],
   "pixels": [
     {
       "name": "events",
@@ -165,22 +431,44 @@
         {
           "event": "product_viewed",
           "fields": [
-            { "path": "product.id", "required": true },
-            { "path": "product.price", "required": true },
-            { "path": "product.currency", "required": true }
+            {
+              "path": "product.id",
+              "required": true
+            },
+            {
+              "path": "product.price",
+              "required": true
+            },
+            {
+              "path": "product.currency",
+              "required": true
+            }
           ]
         },
         {
           "event": "checkout_completed",
           "fields": [
-            { "path": "order.id", "required": true },
-            { "path": "order.total", "required": true },
-            { "path": "order.currency", "required": true }
+            {
+              "path": "order.id",
+              "required": true
+            },
+            {
+              "path": "order.total",
+              "required": true
+            },
+            {
+              "path": "order.currency",
+              "required": true
+            }
           ]
         }
       ]
     }
   ],
   "proxy": true,
-  "csp": { "connect": ["https://my-tunnel.example.com"] }
+  "csp": {
+    "connect": [
+      "https://my-tunnel.example.com"
+    ]
+  }
 }

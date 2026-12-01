@@ -166,6 +166,10 @@ sale in between is kept; without it a variant without locations takes the sent `
 `POST /payments/sessions/:id/resolve { reference?, amount?, currency? }`, `.../reject { message? }`,
 `POST /refunds/:key/resolve { status, reference?, amount?, message? }` (write_payments);
 `PUT /checkout { on, config? }` (own: which `embeds.checkout` targets are on, public config);
+`POST /shipments/:trackingNumber/events { id, status, at, message?, location? }` (a carrier app's
+delivery update for a shipment it booked: an order whose carrier it is, with write_fulfillments, or a
+transfer it booked; `status` in_transit|out_for_delivery|delivered|failed|returned; a repeated `id`
+changes nothing, an older `at` never moves the status back);
 `GET /billing` (the approved price, period, usage), `POST /billing/usage { amount, description, key }`
 (own: usage in the store's billing currency's minor units, once per key, capped);
 `POST /bulk/exports { resource, filters? }`, `POST /bulk/imports?resource=products|inventory` (JSON
@@ -246,6 +250,15 @@ checkoutOrigins?: [...] }]`, scope `write_payments`, pre webhooks `payments/star
 - Carriers: `provides: ["shipping"]`; `shipping/rates` (non-critical, every carrier at once, checkout's
   budget) → `{ rates: [{ id, name, price, estimate? }] }`; `shipping/book` (when fulfilling, slow
   limits) → `{ trackingNumber, trackingUrl?, labelUrl?, carrier }`.
+  Transfers between the store's locations (optional groups `[shipping/book-transfer,
+  shipping/cancel-transfer]` and `[shipping/quote-transfer]`): the merchant picks the app on the
+  transfer (or their default); `quote-transfer` → `{ cost, currency, expiresAt, quote? }`;
+  `book-transfer` (key `transfer:<id>:0`) → `{ trackingNumber, carrier, reference, trackingUrl?,
+  labelUrl?, cost?, screen?, cancel?: { until? } }` or `{ status: "failed", message }`;
+  `cancel-transfer` only while `cancel` allows → `cancelled` or `failed { message }` (blocks the
+  cancel). No personal data. Report delivery with `POST /shipments/:trackingNumber/events`: orders
+  get status, timeline, `fulfillments/tracking-updated` / `delivered` and customer emails; a
+  delivered transfer is received in full (`inventory/transfer-updated`).
 - Checkout fields: `checkoutFields[]` (`text`, `date`, `choice`, `checkbox`); Shintro draws and checks
   them; `checkout/validate` gets your values in `fields`; the order keeps `checkoutFields["<handle>.<key>"]`.
 - Blocks: Liquid + schema as theme blocks, type `app:<handle>/<name>`; `block`, `app.settings`
@@ -293,7 +306,7 @@ Generated from the code (payload version `2026-11`). Settings marked "env" are P
 | `HOOK_RETRY_SCHEDULE` | 1, 2, 5, 10, 30, 60, 120 minutes | env (1 to 20 values of 1 to 1 440) |
 | A post hook's try | 5,000 ms | fixed |
 | Failed tries an hour before the merchant is emailed | 20 | fixed |
-| Hooks with the slow limits | `payments/start`, `payments/confirm`, `payments/check`, `payments/capture`, `payments/void`, `payments/refund`, `payments/vault`, `payments/charge`, `payments/revoke`, `shipping/book`, `fulfillments/request`, `fulfillments/cancel`, `e-invoices/issue` | fixed |
+| Hooks with the slow limits | `payments/start`, `payments/confirm`, `payments/check`, `payments/capture`, `payments/void`, `payments/refund`, `payments/vault`, `payments/charge`, `payments/revoke`, `shipping/book`, `shipping/book-transfer`, `shipping/cancel-transfer`, `fulfillments/request`, `fulfillments/cancel`, `e-invoices/issue` | fixed |
 | Admin API: timestamp window | 300 s either way | fixed |
 | Admin API: calls per app and store | 240 a minute | fixed |
 | Admin API: request body | 1 MB (bulk imports 5 MB, 5,000 lines) | fixed |
@@ -348,6 +361,7 @@ collections/delete | pre | broadcast | any-blocks | default | 100
 collections/delete | post | broadcast |  | queue | 100
 inventory/adjust | pre | broadcast | any-blocks | default | 100
 inventory/transfer | pre | broadcast | any-blocks | default | 
+inventory/transfer-updated | post | broadcast |  | queue | 
 inventory/receive | pre | broadcast | any-blocks | default | 
 inventory/changed | post | broadcast |  | queue | 100
 inventory/low | post | broadcast |  | queue | 
@@ -387,6 +401,9 @@ orders/edited | post | broadcast |  | queue |
 fulfillments/request | pre | provider (fulfilment) | one-app | slow | 
 fulfillments/cancel | pre | provider (fulfilment) | one-app | slow | 
 shipping/book | pre | provider (shipping) | one-app | slow | 
+shipping/quote-transfer | pre | provider (shipping) | one-app | default | 
+shipping/book-transfer | pre | provider (shipping) | one-app | slow | 
+shipping/cancel-transfer | pre | provider (shipping) | one-app | slow | 
 fulfillments/fulfilled | post | broadcast |  | queue | 
 fulfillments/tracking-updated | post | broadcast |  | queue | 
 fulfillments/delivered | post | broadcast |  | queue | 
@@ -446,7 +463,7 @@ privacy/store-erase | post | mandatory |  | queue |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `tax` | market | no | `tax/calculate` | — | — | — | — | Shintro's tax setup | Shintro's built-in takes over | tax |
 | `payments` | store | yes | `payments/start`, `payments/confirm`, `payments/check`, `payments/refund` | [`payments/capture`, `payments/void`], [`payments/vault`, `payments/charge`, `payments/revoke`] | `write_payments` | `currencies` | `refunds`, `checkoutOrigins` | Cash on delivery and bank transfer | the step is refused | payments |
-| `shipping` | store | yes | `shipping/rates` | [`shipping/book`] | — | — | — | Manual rates, tracking typed in | Shintro's built-in takes over | shipping |
+| `shipping` | store | yes | `shipping/rates` | [`shipping/book`], [`shipping/book-transfer`, `shipping/cancel-transfer`], [`shipping/quote-transfer`] | — | — | — | Manual rates, tracking typed in | Shintro's built-in takes over | shipping |
 | `fulfilment` | location | no | `fulfillments/request`, `fulfillments/cancel` | — | `write_fulfillments` | — | — | The merchant fulfils | Shintro's built-in takes over | fulfilment |
 | `stock` | location | no | `inventory/levels` | — | — | — | — | Shintro's stock | Shintro's built-in takes over | inventory |
 | `e-invoicing` | market | no | `e-invoices/issue` | — | — | — | — | none | the queue retries it | invoicing |
@@ -1432,6 +1449,31 @@ Answer: | { action: "allow" }
 Sample input: {"transfer":{"id":"674a1f2e9b1c4d0012a3aa01","from":{"id":"674a1f2e9b1c4d0012a3a202","name":"Korangi warehouse"},"to":{"id":"674a1f2e9b1c4d0012a3a201","name":"Clifton shop"},"lines":[{"productId":"674a1f2e9b1c4d0012a3b001","variantId":"674a1f2e9b1c4d0012a3c001","sku":"LK-M-SND","quantity":10}]}}
 Sample answer: {"action":"allow"}
 
+### inventory/transfer-updated (post)
+A transfer's courier app reported where it is (in transit, delivered …); delivered transfers are received.
+Kind: broadcast: every subscribed app is told.
+Critical: no: it's sent after the change commits.
+Time: queued in the change's transaction, sent after it commits: 5,000 ms per try, retried after 1, 2, 5, 10, 30, 60, 120 minutes (`HOOK_RETRY_SCHEDULE`).
+Batched: no.
+Input (`data`):
+- transfer.id: id [store]
+- transfer.number: integer ≥ 0 [store]
+- transfer.status: "draft" | "in_transit" | "partial" | "received" | "cancelled" [store]
+- transfer.from.id: id [store]
+- transfer.from.name: string length ≤ 100 [store]
+- transfer.to.id: id [store]
+- transfer.to.name: string length ≤ 100 [store]
+- booking.app: string length ≤ 40 [store]
+- booking.trackingNumber: string length ≤ 100 [store]
+- booking.carrier: string length ≤ 100 [store]
+- booking.status: "booked" | "in_transit" | "out_for_delivery" | "delivered" | "failed" | "returned" | "cancelled" [store]
+- event.id: string length ≤ 100 [store]
+- event.status: "in_transit" | "out_for_delivery" | "delivered" | "failed" | "returned" [store]
+- event.at: date-time [store]
+- event.message?: string length ≤ 500 [store]
+- event.location?: string length ≤ 200 [store]
+Sample input: {"transfer":{"id":"674a1f2e9b1c4d0012a3aa01","number":1004,"status":"received","from":{"id":"674a1f2e9b1c4d0012a3a202","name":"Korangi warehouse"},"to":{"id":"674a1f2e9b1c4d0012a3a201","name":"Clifton shop"}},"booking":{"app":"tcs","trackingNumber":"TCS987654321","carrier":"TCS","status":"delivered"},"event":{"id":"ev_88","status":"delivered","at":"2026-11-22T11:05:00Z","location":"Clifton, Karachi"}}
+
 ### inventory/receive (pre)
 Before a purchase order's stock is received at a location.
 Kind: broadcast: every subscribed app answers (at most `HOOK_MAX_APPS_PER_HOOK`, 10).
@@ -2238,6 +2280,100 @@ Answer: {
 }
 Sample input: {"order":{"id":"674a1f2e9b1c4d0012a3d001","number":1042,"currency":"PKR","market":"pk","language":"en","lines":[{"index":0,"productId":"674a1f2e9b1c4d0012a3b001","variantId":"674a1f2e9b1c4d0012a3c001","title":"Lawn kurta","variantTitle":"M / Sand","sku":"LK-M-SND","quantity":2,"price":450000,"total":900000,"requiresShipping":true,"giftCard":false,"tracked":true},{"index":1,"productId":"674a1f2e9b1c4d0012a3b002","variantId":"674a1f2e9b1c4d0012a3c002","title":"Leather wallet","variantTitle":"Brown","sku":"LW-BRN","quantity":1,"price":250000,"total":250000,"requiresShipping":true,"giftCard":false,"tracked":true}],"subtotal":1150000,"shippingTotal":25000,"discountTotal":0,"taxTotal":207000,"taxIncluded":false,"dutyTotal":0,"total":1382000,"refundedTotal":0,"financialStatus":"pending","fulfillmentStatus":"unfulfilled","paymentMethod":"cod","shippingMethod":"TCS Overnight","carrier":"app:tcs","delivery":"shipping","tags":[],"discountCodes":[],"email":"ayesha@example.com","customer":{"id":"674a1f2e9b1c4d0012a3e001","email":"ayesha@example.com","firstName":"Ayesha","lastName":"Khan","phone":"+923001234567","tags":["vip"],"ordersCount":3,"acceptsMarketing":true,"taxExempt":false},"shippingAddress":{"name":"Ayesha Khan","address1":"House 14, Street 7, Block 5","address2":"Clifton","city":"Karachi","province":"Sindh","zip":"75600","country":"PK","phone":"+923001234567"},"note":"Please call before delivery.","checkoutFields":{"gift-wrap.message":"Happy birthday, Sara!"},"createdAt":"2026-11-21T09:30:00Z","updatedAt":"2026-11-21T09:30:00Z"},"shipment":{"lines":[{"index":0,"quantity":2},{"index":1,"quantity":1}],"weight":1200,"length":30,"width":20,"height":10,"codAmount":1382000,"service":"overnight"},"from":{"id":"674a1f2e9b1c4d0012a3a202","name":"Korangi warehouse","address":{"address1":"Plot 22, Korangi Industrial Area","city":"Karachi","province":"Sindh","zip":"74900","country":"PK"}},"to":{"name":"Ayesha Khan","address1":"House 14, Street 7, Block 5","address2":"Clifton","city":"Karachi","province":"Sindh","zip":"75600","country":"PK","phone":"+923001234567"},"test":true,"idempotencyKey":"book:674a1f2e9b1c4d0012a3d001:0"}
 Sample answer: {"trackingNumber":"TCS123456789","trackingUrl":"https://track.courier.example/TCS123456789","labelUrl":"https://track.courier.example/labels/TCS123456789.pdf","carrier":"TCS"}
+
+### shipping/quote-transfer (pre)
+The transfer's courier app quotes what shipping it will cost, and how long the price holds.
+Kind: provider: the `shipping` contract (several apps at once).
+Merge: `one-app`.
+Critical: yes: a failure, a late answer or an invalid one means Shintro's built-in takes over.
+Time: 2,000 ms per call (`HOOK_CALL_TIMEOUT_MS`), 2,000 ms for the step (`HOOK_BUDGET_DEFAULT_MS`).
+Batched: no.
+Input (`data`):
+- transfer.id: id [store]
+- transfer.number: integer ≥ 0 [store]
+- transfer.reference?: string length ≤ 100 [store]
+- transfer.lines: list (1–500 items)
+- transfer.lines.productId: id [store]
+- transfer.lines.variantId: string length ≤ 64 [store]
+- transfer.lines.sku?: string length ≤ 100 [store]
+- transfer.lines.title: string length ≤ 300 [store]
+- transfer.lines.quantity: integer 1–1,000,000 [store]
+- shipment.weight: number ≥ 0 [store]
+- shipment.length?: number ≥ 0 [store]
+- shipment.width?: number ≥ 0 [store]
+- shipment.height?: number ≥ 0 [store]
+- from: Location
+- to: Location
+- currency: currency [store]
+Answer: { cost: money; currency: currency; expiresAt: date-time; quote?: string length 1–200 }
+Sample input: {"transfer":{"id":"674a1f2e9b1c4d0012a3aa01","number":1004,"reference":"Spring restock","lines":[{"productId":"674a1f2e9b1c4d0012a3b001","variantId":"674a1f2e9b1c4d0012a3c001","sku":"LK-M-SND","title":"Lawn kurta (M / Sand)","quantity":10}]},"shipment":{"weight":4000,"length":40,"width":30,"height":20},"from":{"id":"674a1f2e9b1c4d0012a3a202","name":"Korangi warehouse","address":{"address1":"Plot 22, Korangi Industrial Area","city":"Karachi","province":"Sindh","zip":"74900","country":"PK"}},"to":{"id":"674a1f2e9b1c4d0012a3a201","name":"Clifton shop","address":{"address1":"Shop 3, Bukhari Commercial","city":"Karachi","province":"Sindh","zip":"75500","country":"PK"}},"currency":"PKR"}
+Sample answer: {"cost":45000,"currency":"PKR","expiresAt":"2026-11-21T10:30:00Z","quote":"q_7Hc2"}
+
+### shipping/book-transfer (pre)
+The transfer's courier app books it and returns its tracking number, label and the app's own reference.
+Kind: provider: the `shipping` contract (several apps at once).
+Merge: `one-app`.
+Critical: yes: a failure, a late answer or an invalid one means Shintro's built-in takes over.
+Time: slow: 15,000 ms per call (`HOOK_SLOW_CALL_TIMEOUT_MS`), 20,000 ms for the step (`HOOK_BUDGET_SLOW_MS`).
+Batched: no.
+Input (`data`):
+- transfer.id: id [store]
+- transfer.number: integer ≥ 0 [store]
+- transfer.reference?: string length ≤ 100 [store]
+- transfer.lines: list (1–500 items)
+- transfer.lines.productId: id [store]
+- transfer.lines.variantId: string length ≤ 64 [store]
+- transfer.lines.sku?: string length ≤ 100 [store]
+- transfer.lines.title: string length ≤ 300 [store]
+- transfer.lines.quantity: integer 1–1,000,000 [store]
+- shipment.weight: number ≥ 0 [store]
+- shipment.length?: number ≥ 0 [store]
+- shipment.width?: number ≥ 0 [store]
+- shipment.height?: number ≥ 0 [store]
+- from: Location
+- to: Location
+- currency: currency [store]
+- quote?: string length ≤ 200 [store]
+- test: boolean [store]
+- idempotencyKey: string length 16–100 [store]
+Answer: | {
+  trackingNumber: string length 1–100;
+  carrier: string length 1–100 (plain text: no markup or control characters);
+  trackingUrl?: string /^https:\/\/[^\s/?#]+[^\s]*$/ length ≤ 2,000;
+  labelUrl?: string /^https:\/\/[^\s/?#]+[^\s]*$/ length ≤ 2,000;
+  cost?: { amount: money; currency: currency };
+  reference: string length 1–200;
+  screen?: string /^\/(?:[A-Za-z0-9_~-][A-Za-z0-9._~-]*(?:\/[A-Za-z0-9_~-][A-Za-z0-9._~-]*)*)?$/ length ≤ 200;
+  cancel?: { until?: date-time };
+}
+| {
+  status: "failed";
+  message: string length 1–300 (plain text: no markup or control characters);
+}
+Sample input: {"transfer":{"id":"674a1f2e9b1c4d0012a3aa01","number":1004,"reference":"Spring restock","lines":[{"productId":"674a1f2e9b1c4d0012a3b001","variantId":"674a1f2e9b1c4d0012a3c001","sku":"LK-M-SND","title":"Lawn kurta (M / Sand)","quantity":10}]},"shipment":{"weight":4000,"length":40,"width":30,"height":20},"from":{"id":"674a1f2e9b1c4d0012a3a202","name":"Korangi warehouse","address":{"address1":"Plot 22, Korangi Industrial Area","city":"Karachi","province":"Sindh","zip":"74900","country":"PK"}},"to":{"id":"674a1f2e9b1c4d0012a3a201","name":"Clifton shop","address":{"address1":"Shop 3, Bukhari Commercial","city":"Karachi","province":"Sindh","zip":"75500","country":"PK"}},"currency":"PKR","quote":"q_7Hc2","test":true,"idempotencyKey":"transfer:674a1f2e9b1c4d0012a3aa01:0"}
+Sample answer: {"trackingNumber":"TCS987654321","carrier":"TCS","trackingUrl":"https://track.courier.example/TCS987654321","labelUrl":"https://track.courier.example/labels/TCS987654321.pdf","cost":{"amount":45000,"currency":"PKR"},"reference":"bk_5521","screen":"/bookings/bk_5521","cancel":{"until":"2026-11-21T18:00:00Z"}}
+
+### shipping/cancel-transfer (pre)
+The courier app is asked to cancel a transfer's booking (only one it said can be cancelled).
+Kind: provider: the `shipping` contract (several apps at once).
+Merge: `one-app`.
+Critical: yes: a failure, a late answer or an invalid one means Shintro's built-in takes over.
+Time: slow: 15,000 ms per call (`HOOK_SLOW_CALL_TIMEOUT_MS`), 20,000 ms for the step (`HOOK_BUDGET_SLOW_MS`).
+Batched: no.
+Input (`data`):
+- transfer.id: id [store]
+- transfer.number: integer [store]
+- reference: string length ≤ 200 [store]
+- trackingNumber: string length ≤ 100 [store]
+- test: boolean [store]
+- idempotencyKey: string length 16–100 [store]
+Answer: | { status: "cancelled" }
+| {
+  status: "failed";
+  message: string length 1–300 (plain text: no markup or control characters);
+}
+Sample input: {"transfer":{"id":"674a1f2e9b1c4d0012a3aa01","number":1004},"reference":"bk_5521","trackingNumber":"TCS987654321","test":true,"idempotencyKey":"transfer:674a1f2e9b1c4d0012a3aa01:cancel"}
+Sample answer: {"status":"cancelled"}
 
 ### fulfillments/fulfilled (post)
 Lines of an order were fulfilled.
