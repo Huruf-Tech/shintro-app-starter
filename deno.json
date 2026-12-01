@@ -1,0 +1,11 @@
+{
+  "tasks": {
+    "dev": "deno run --watch --env-file=.env --unstable-kv --allow-net --allow-env --allow-read=. --allow-write=. server/main.ts",
+    "start": "deno run --env-file=.env --unstable-kv --allow-net --allow-env --allow-read=. --allow-write=. server/main.ts",
+    "test": "deno test server/",
+    "pack": "deno run --allow-read=package --allow-write=dist scripts/pack.ts"
+  },
+  "imports": { "@std/http": "jsr:@std/http@^1.0.0" },
+  "fmt": { "lineWidth": 120 },
+  "compilerOptions": { "strict": true }
+}

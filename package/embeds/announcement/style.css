@@ -1,0 +1,7 @@
+.sa-announcement {
+  padding: 0.5rem 1rem;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-size: 0.875rem;
+  text-align: center;
+}

@@ -1,0 +1,33 @@
+.sa-banner {
+  display: grid;
+  gap: 0.25rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--huruf-card-radius, var(--radius));
+  background: var(--card);
+  color: var(--card-foreground, var(--foreground));
+  text-align: start;
+}
+.sa-banner[data-tone="primary"] {
+  border-color: transparent;
+  background: var(--primary);
+  color: var(--primary-foreground);
+}
+.sa-banner p {
+  margin: 0;
+}
+.sa-banner-heading {
+  font-family: var(--huruf-heading-font, inherit);
+  font-weight: var(--huruf-heading-weight, 600);
+  font-size: 1.125rem;
+}
+.sa-banner-note,
+.sa-banner-live {
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+.sa-banner[data-tone="primary"] .sa-banner-note,
+.sa-banner[data-tone="primary"] .sa-banner-live {
+  color: inherit;
+  opacity: 0.85;
+}

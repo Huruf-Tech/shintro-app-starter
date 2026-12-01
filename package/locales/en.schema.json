@@ -1,0 +1,14 @@
+{
+  "blocks": {
+    "banner": {
+      "name": "Starter banner",
+      "heading": "Heading",
+      "tone": "Look",
+      "tone_card": "Card",
+      "tone_primary": "Primary colour"
+    }
+  },
+  "embeds": {
+    "announcement": { "name": "Announcement bar" }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "blocks": {
+    "banner": {
+      "name": "شريط البداية",
+      "heading": "العنوان",
+      "tone": "المظهر",
+      "tone_card": "بطاقة",
+      "tone_primary": "اللون الأساسي"
+    }
+  },
+  "embeds": {
+    "announcement": { "name": "شريط الإعلان" }
+  }
+}

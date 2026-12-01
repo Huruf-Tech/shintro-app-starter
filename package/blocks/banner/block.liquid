@@ -1,0 +1,7 @@
+<div class="sa-banner" data-tone="{{ block.settings.tone | escape }}" data-sa-banner data-signed-in="{{ 'blocks.banner.signed_in' | t }}" {{ block.editor_attributes }}>
+  <p class="sa-banner-heading">{{ block.settings.heading | editable: 'heading' }}</p>
+  {%- if app.settings.banner != blank -%}
+  <p class="sa-banner-note">{{ app.settings.banner }}</p>
+  {%- endif -%}
+  <p class="sa-banner-live" data-sa-live hidden></p>
+</div>

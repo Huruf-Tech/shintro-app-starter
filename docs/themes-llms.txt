@@ -1,0 +1,997 @@
+# Shintro theme guide (llms.txt)
+
+> How to code an Shintro theme: the package format, settings and texts, built-in blocks, layouts, Liquid,
+> data, CSS, motion, accessibility and the validator. Written for an AI (or a person) editing theme files.
+> Parts marked "generated" come from the platform's own sources (`deno task docs:llms`), so they match
+> the validator and the editor's block catalog exactly. The full spec is building-themes.md; you don't
+> need it to build a theme.
+
+A theme is a package of things Shintro's editor understands: sections (Liquid + a JSON schema), theme
+blocks, page layouts (editor documents), settings, locales, CSS and assets. Because merchants edit
+everything in the editor afterwards, **a theme is judged by how editable it is**, not only by how it
+looks. Every text is a setting, every commerce feature is a built-in block, every page passes the
+validator.
+
+## 0. The rules that matter most
+
+1. **Start from an exported theme**: design a store with no theme in the editor (or with the MCP), then
+   export it (Online store › Themes › Export as a theme, or MCP `export_theme`): every required file,
+   built-in blocks only, nothing else. Shintro ships no themes of its own. Never invent folders or file
+   names: anything outside the layout below is an error.
+2. **Every text a shopper reads is a setting** with a `t:` default and printed with `| editable`.
+   Never hard-code a heading, label, button text, empty state or placeholder in Liquid.
+3. **Commerce and primitives are built-in blocks.** Price, add to cart, variants, gallery, filters,
+   sort, pagination, cart lines, search box, wishlist, reviews, social links, menus, images, headings,
+   text, buttons: place Shintro's built-in block. A theme block is only for design no built-in has
+   (a slide, a hotspot, a testimonial card).
+4. **Exactly one `<h1>` per page.** Only a section whose schema declares `page_title` (or a built-in
+   that can be the title, §11) prints an `<h1>`.
+5. **Any language, any direction.** Logical CSS only (`margin-inline-start`, `text-align: start`),
+   every locale file with the same keys, plurals with an `other` form.
+6. **No inline script, no `on*=`.** Behaviour lives in `script.js` (sections, blocks) or a file loaded
+   from `layouts/head.liquid`.
+7. **Motion is data.** Put `{{ section.motion_attributes }}` / `{{ block.editor_attributes }}` in Liquid
+   and motion in the layout's `common.motion`; never hand-write animation JavaScript for effects the
+   Motion tab offers.
+8. **Check before you finish:** `deno task theme:check <folder|zip>` (or the Developer MCP's
+   `check_theme`) must report **0 errors**; fix warnings too. Passing is necessary, not sufficient:
+   the validator does **not** yet catch literal text in Liquid, a second `<h1>`, wrong props or option
+   values on built-in blocks, children a built-in's slot doesn't take, unknown `repeat` sources or
+   binding paths. Go through the checklist (§14) by hand.
+
+## 1. Package layout
+
+```
+my-theme/
+├── theme.json                 required: identity, version, languages, rtl, groups
+├── settings.json              required: the Theme panel (groups of fields, colour schemes, presets)
+├── styles/theme.css           required: Tailwind v4 + shadcn variables
+├── sections/<name>/           section.liquid + schema.json required; style.css, script.js optional
+├── blocks/<name>/             block.liquid + schema.json required; style.css, script.js optional
+├── layouts/<kind>.json        editor documents: every required kind, header.json, footer.json
+├── layouts/<kind>.<alt>.json  alternates (product, collection, page only)
+├── layouts/head.liquid        optional: added to every page's <head> (not checkout)
+├── snippets/<name>.liquid     partials for {% render 'name' %}
+├── locales/<lang>.json        store text (`| t`, `t:` defaults)  — one per language
+├── locales/<lang>.schema.json editor labels (`t:` labels)       — one per language
+├── assets/                    flat: images, fonts, theme.js …
+├── compositions/, code-blocks/  written by an export (saved blocks); don't hand-write
+├── demo/                      optional: a built-in theme's preview content (store, products … images/)
+└── README.md, LICENSE, llms.txt, AGENTS.md   allowed, ignored by the store
+```
+
+- Names in `sections/`, `blocks/`, `snippets/`, `layouts/`: lowercase letters, digits, single hyphens.
+  A section and a block can't share a name (layouts call both `theme:<name>`).
+- Asset names: letters, digits, `.`, `_`, `-`, with an extension; no sub-folders.
+- Missing optional layouts fall back to Shintro's own.
+- `demo/` (building-themes.md, "Demo content"): what a theme for Platform › Themes previews on its demo
+  store. `store.json` `{ name, logo?, currency, defaultLanguage? }` and `products.json` `[{ handle, title,
+  description, options, variants: [{ options, price: "19.99", compareAtPrice?, image? }], images, tags,
+  translations? }]` are required; `collections.json` `[{ handle, title, description?, image?, products }]`,
+  `menus.json` `[{ handle, title, items: [{ title, link: { type: product|collection|page, handle } | { url },
+  items? }] }]` and `pages.json` `[{ handle, title, body }]` are optional; pictures go in `demo/images/`
+  (JPEG, PNG, WebP or AVIF by their bytes; no SVG). No costs, stock or SKUs (unknown keys are errors).
+  Links: store paths or `https:` only. Limits: 50 products, 30 variants and 6 images each, 10 collections,
+  5 menus of 30 links, 10 pages, 300 images of 2 MB and 4000 px, a 512 KB logo, titles of 120 and texts of
+  10,000 characters, 10 tags of 40, translations in at most 5 of the theme's languages, 25 MB in all. Give
+  every handle the layouts show an item in the demo (a missing one is a `demo/reference` warning). The
+  export writes it (`export_theme` `demo`); a store's own upload ignores it; installing never copies it.
+
+<!-- generated:constants -->
+Generated from the validator (platform API 1.0.0):
+
+- Required layouts: `home` `product` `collection` `page` `cart` `search` `not-found` `header` `footer`.
+- Optional layout kinds: `collections` `blog` `article` `cart-drawer` `account` `login` `password` `gift-card` `wishlist` `order` (left out: Shintro's own).
+- Alternates (`<kind>.<name>.json`) for: `product` `collection` `page`.
+- Allowed at the top besides the required files: `README.md` `LICENSE` `LICENSE.md` `LICENSE.txt` `llms.txt` `AGENTS.md`.
+- Asset types: `css` `js` `mjs` `json` `map` `svg` `png` `jpg` `jpeg` `gif` `webp` `avif` `ico` `woff` `woff2` `ttf` `otf` `mp4` `webm` `txt`.
+- Limits: 512 KB a code file (Liquid, JSON, CSS, JS), 20 MB an asset, 250 MB and 2000 files a theme; 100 settings per schema; 50 child blocks per section.
+- Field types: `text` `textarea` `richtext` `number` `range` `toggle` `select` `radio` `color` `color_scheme` `color_schemes` `font` `image` `video` `link` `product` `collection` `page` `blog` `menu` `header` `paragraph`.
+- Colour scheme roles: `background` `foreground` `card` `card-foreground` `popover` `popover-foreground` `primary` `primary-foreground` `secondary` `secondary-foreground` `muted` `muted-foreground` `accent` `accent-foreground` `destructive` `border` `input` `ring`.
+- Reserved Motion settings (declare in settings.json to use): `smooth_scroll` (select/radio: off, subtle, smooth), `motion_easing` (select/radio: standard, emphasized, spring, linear), `motion_speed` (select/radio: slow, normal, fast), `motion_enabled` (toggle), `custom_cursor` (select/radio: off, dot, ring, trail), `cursor_blend` (select/radio: normal, difference), `cursor_color` (select/radio: foreground, primary).
+<!-- /generated:constants -->
+
+### theme.json
+
+```json
+{
+  "handle": "my-theme", "name": "My theme", "version": "1.0.0", "shintro": "^1.0.0",
+  "author": { "name": "Me", "url": "https://example.com" },
+  "languages": ["en", "ar"], "defaultLanguage": "en", "rtl": true,
+  "features": ["search", "multi-currency", "rtl"],
+  "previews": ["preview-desktop.png"],
+  "groups": [{ "name": "announcement", "at": "top" }]
+}
+```
+
+`handle` is stable (re-uploading the same handle with a higher `version` is an update). `languages`
+lists every locale you ship; each needs `locales/<lang>.json`. `groups` adds section groups beyond
+header and footer (`at`: `top`, `overlay`, `bottom`), each with `layouts/<name>.json`.
+
+## 2. settings.json, the Theme panel
+
+```json
+{
+  "groups": [
+    { "id": "colors", "name": "t:settings.colors.name", "fields": [
+      { "type": "color_schemes", "id": "color_schemes", "label": "t:settings.colors.schemes", "default": {
+        "default": { "background": "#ffffff", "foreground": "#0a0a0a", "primary": "#171717", "primary-foreground": "#fafafa",
+                     "dark": { "background": "#0a0a0a", "foreground": "#fafafa", "primary": "#fafafa", "primary-foreground": "#171717" } },
+        "inverse": { "background": "#0a0a0a", "foreground": "#fafafa", "primary": "#fafafa", "primary-foreground": "#0a0a0a" } } }
+    ] },
+    { "id": "typography", "name": "t:settings.typography.name", "fields": [
+      { "type": "font", "id": "heading_font", "label": "t:settings.typography.heading", "default": "Cairo", "css": "--huruf-heading-font" },
+      { "type": "font", "id": "body_font", "label": "t:settings.typography.body", "default": "Cairo", "css": "--huruf-body-font" }
+    ] }
+  ],
+  "presets": [{ "id": "square", "name": "t:presets.square", "values": { "button_radius": 0 } }],
+  "motion_presets": [{ "id": "hero-rise", "name": "t:motion_presets.hero_rise",
+    "motion": { "v": 1, "text": { "split": "words", "reveal": "rise", "each": 60, "trigger": "in-view" } } }]
+}
+```
+
+- Field ids are unique in the whole file; Liquid reads them as `settings.<id>`. Values are typed JSON
+  (`true`, `16`), never strings.
+- `"css": "--name"` turns a colour/number/range/select/radio/font/toggle setting into a CSS variable
+  on the store element (section settings: on the section's wrapper). Point fonts and corners at the
+  `--huruf-*` variables (§9) so the built-in blocks follow them too.
+- `visible_if` hides a field unless other settings match. It is a createCRUD filter (data, never code):
+  `{ "layout": { "$in": ["split", "overlay"] } }`, `{ "autoplay": { "$eq": { "type": "boolean", "value": "true" } } }`.
+  Plain strings compare as strings; numbers and booleans use `{ "type", "value" }`. Operators: `$eq $ne
+  $gt $gte $lt $lte $in $nin $exists $not $and $or`. In a section, `settings.<id>` reads a theme
+  setting, `template` the layout kind and `blocks.<type>` how many children of that type it holds.
+- Colour schemes use shadcn's role names (list in "constants"). Each scheme becomes `.scheme-<id>`; a
+  section with a `color_scheme` setting gets that class on its wrapper. `"dark": {…}` inside a scheme
+  is its dark-mode set. 1–20 schemes. A role a scheme leaves out takes the store's value, but list all
+  roles in the first scheme so every built-in has a colour.
+- `presets` are named value sets merchants pick at install; `motion_presets` appear in the editor's
+  Motion tab as Theme presets (opt-in; nothing moves until applied). Their `name`s, like every label,
+  are keys of `locales/<lang>.schema.json`.
+- An `image` default names a file you ship in `assets/` (`asset/missing` otherwise); or leave it out
+  and print a placeholder (`<div class="… bg-muted" aria-hidden="true"></div>`) while it's empty.
+- The Motion group: declare the reserved Motion settings exactly (the ids, options and `visible_if`s
+  in "constants"), with their labels in both `.schema.json` files.
+- `design` (optional): the theme's own defaults for Shintro's design settings, by id:
+  `"design": { "huruf_button_height": "3rem", "huruf_button_case": "uppercase" }`. They're what "Theme
+  default" is in the Theme panel; each value is checked like the setting's (`schema/default`), and an id
+  the theme declares itself takes its default there instead. Exports write the store's design values here.
+- An `image` setting with id `favicon` is the favicon; `logo` (and a dark-mode logo) are settings too.
+- Store content never goes in settings.json: social profiles are the built-in `social-links` block,
+  swatch colours are product data, menus are `menu` pickers or the built-in `menu` block. In layouts,
+  ship `social-link` children with a `platform` and no address (the merchant adds theirs), and menus by
+  handle (`"menu": "footer"`): the importing store's menu of that handle shows, or nothing.
+  A `menu` block's column heading is a `<p>`, not a heading level, so it never breaks heading order.
+- Keep panels purposeful: only settings a merchant would use, content first, `visible_if` for the rest,
+  no duplicates, no settings that do nothing (`schema/unused-setting`).
+
+## 3. Texts: `t:` keys, `| editable`, translations
+
+Two locale files per language, same key tree:
+
+| File | Holds | Referenced as |
+|---|---|---|
+| `locales/<lang>.json` | store text shoppers read | `{{ 'key' \| t }}` in Liquid; `"default": "t:key"` on section/block text settings; `t:key` in layout and preset props |
+| `locales/<lang>.schema.json` | editor labels | `"label"`, `"info"`, option labels, names: `"t:key"` |
+
+**Every shopper-facing text is a section or block setting** (`text`, `textarea` or `richtext`) whose
+default is a `t:` key of `locales/<lang>.json`, printed with `| editable`:
+
+```json
+{ "type": "text", "id": "heading", "label": "t:sections.hero.heading_label", "default": "t:hero.heading", "maxLength": 120 }
+```
+```liquid
+<h2 class="heading">{{ section.settings.heading | editable: 'heading' }}</h2>
+{%- for block in section.blocks -%}<p {{ block.editor_attributes }}>{{ block.settings.title | editable: 'block.title' }}</p>{%- endfor -%}
+```
+
+- While the setting is empty the store shows the `t:` text in the shopper's language (falling back
+  through the language's base, the store's default, then the theme's default), and the editor shows it
+  as a placeholder. Once the merchant types, their text is used and translated per language.
+- `| editable: '<id>'` makes the text editable on the preview (`'block.<id>'` inside a section's block
+  loop; plain `'<id>'` in `block.liquid`). Output is unchanged on the live store. In the editor it wraps
+  the text in a `<span>`, so use it only in element content: **in an attribute** (`placeholder`,
+  `aria-label`, `alt`) print the setting with `| escape`.
+- `t:` texts are plain words: no `{{ variables }}`. Print data around the setting in Liquid
+  (`<p><span>{{ shop.name }}</span> <span>{{ section.settings.tagline | editable: 'tagline' }}</span></p>`; a
+  copyright line is the built-in `copyright` block, not Liquid).
+- **Never fall back in Liquid** (`if heading == blank … assign heading = 'x' | t`): the field looks empty
+  in the editor while the page shows text (`liquid/text-fallback`).
+- Only non-content stays in `| t`: screen-reader labels, counts with variables (`{{ count }} items`),
+  sort/filter names, previous/next page labels, status and error messages.
+- Built-in blocks whose text props you leave out show the platform's own wording in the shopper's
+  language (Add to cart, Sort by …), and merchants edit them like any built-in. Set a text prop (as a
+  `t:` key) only where your theme wants its own words.
+- Plurals: `{ "one": "{{ count }} item", "other": "{{ count }} items" }`, used as
+  `{{ 'cart.count' | t: count: n }}`. Forms are the language's CLDR ones (`zero one two few many other`);
+  `other` is required. Named variables: `{{ 'cart.greeting' | t: name: customer.first_name }}`.
+- Every language in theme.json gets both files with the same keys (`locale/untranslated` otherwise).
+  English is the base fallback, not a special case: add any language the same way.
+
+## 4. Sections
+
+`sections/hero/schema.json`:
+
+```json
+{
+  "name": "t:sections.hero.name",
+  "page_title": { "section.index": { "$eq": { "type": "number", "value": "1" } } },
+  "settings": [
+    { "type": "color_scheme", "id": "color_scheme", "label": "t:settings.color_scheme", "default": "inverse" },
+    { "type": "image", "id": "image", "label": "t:sections.hero.image", "default": "hero.webp", "dynamic": true },
+    { "type": "text", "id": "heading", "label": "t:sections.hero.heading", "default": "t:hero.heading", "dynamic": true, "maxLength": 120 },
+    { "type": "text", "id": "button_label", "label": "t:sections.hero.button_label", "default": "t:hero.button", "maxLength": 40 },
+    { "type": "link", "id": "button_link", "label": "t:sections.hero.button_link", "default": "/collections/all" }
+  ],
+  "blocks": [{ "type": "button", "limit": 2 }, { "type": "@app" }],
+  "max_blocks": 4,
+  "disabled_on": { "groups": ["*"] },
+  "presets": [{ "name": "t:sections.hero.name" }]
+}
+```
+
+| Key | Meaning |
+|---|---|
+| `name` | Shown in "Add section" and Layers. |
+| `settings` | Fields (same types as settings.json). Ids unique in the section. At most 100. |
+| `blocks` | Child types it accepts: `"theme:<name>"`, `"@theme"` (all theme blocks), a built-in type (`"heading"`, `"price"` …), `"@app"`. `limit` per type (not on `@theme`/`@app`). |
+| `max_blocks` | Most children in total (≤ 50). |
+| `presets` | Entries in "Add section": `{ name, settings?, blocks? }`. **Without a preset merchants can't add it** (`section/no-presets`). Preset text settings may be `t:` keys. |
+| `enabled_on` / `disabled_on` | `{ "layouts": [...kinds], "groups": [...] }`, `"*"` for all. One of the two. |
+| `page_title` | It prints the page's `<h1>`: `true`, or a filter over its settings and `section.index` (1-based place). See §11. |
+| `common` | Editor common settings it shows: `padding margin size position child colors border effects align visible motion conditions css sticky typography` (`colors`: Background and Text and icon colour; `typography` brings `colors` too) (`spacing` and `width` still work: padding and margin, and size) (default for a page section: `visible motion conditions css sticky padding`; a section group's top-level section always gets `padding`, and a header's `sticky`). |
+| `connections` | What its own Liquid sends: `newsletter`, `sign-in`, `cart`, `checkout`, `password` (for the "Connected to" panel). Built-ins declare their own. |
+
+`section.liquid` is the **inside** of the section; Shintro renders the wrapper
+`<section id="section-<id>" class="section-<name> scheme-<scheme>" data-section-id="<id>">`. Don't add
+your own outer `<section>`. Prefix `style.css` rules with `.section-<name>` (`css/unprefixed`).
+
+```liquid
+<div class="page hero" {{ section.motion_attributes }}>
+  {{ section.settings.image | image_url: width: 2000 | image_tag: sizes: '100vw', loading: 'eager', fetchpriority: 'high', class: 'hero__image' }}
+  {%- if section.index == 1 -%}
+    <h1 class="heading">{{ section.settings.heading | editable: 'heading' }}</h1>
+  {%- else -%}
+    <h2 class="heading">{{ section.settings.heading | editable: 'heading' }}</h2>
+  {%- endif -%}
+  <a class="btn" href="{{ section.settings.button_link | locale_url }}">{{ section.settings.button_label | editable: 'button_label' }}</a>
+  {%- for block in section.blocks -%}{% render block %}{%- endfor -%}
+</div>
+{% style %}{{ section.selector }} .hero__image { object-position: center; }{% endstyle %}
+```
+
+(`hero.webp` must be a file in `assets/`.)
+
+- `{% render block %}` renders a child (theme, built-in or app block) with its editor attributes. If you
+  write a block's markup inline instead, put `{{ block.editor_attributes }}` on its outer element.
+  A section with blocks must do one or the other (`liquid/editor-attributes`).
+- `block.type` is the catalog type for built-ins (`product-gallery`) and the bare name for theme blocks
+  (`testimonial`, not `theme:testimonial`). To put blocks in areas, loop twice and filter:
+  ```liquid
+  <div class="product__media">{%- for block in section.blocks -%}{%- if block.type == 'product-gallery' -%}{% render block %}{%- endif -%}{%- endfor -%}</div>
+  <div class="product__info">{%- for block in section.blocks -%}{%- unless block.type == 'product-gallery' -%}{% render block %}{%- endunless -%}{%- endfor -%}</div>
+  ```
+- A section's `blocks` list limits its **direct** children. Children of a built-in container (`stack`,
+  `grid`, `card`, `form` …) go in that built-in's slot and follow its rules (catalog below).
+- `{% style %}` is per-instance CSS keyed on `{{ section.selector }}`; same CSS rules as theme.css.
+- `script.js` and `style.css` load only on pages that use the section.
+- Empty states for the editor: `{% if request.design_mode %}…{% endif %}` (e.g. a product page while the
+  store has no products) — shoppers never see it.
+
+## 5. Theme blocks and built-in blocks
+
+A theme block (`blocks/<name>/block.liquid` + `schema.json`) is for **your own design only**. Its root
+element outputs `{{ block.editor_attributes }}` (carries selection, motion and audience conditions):
+
+```liquid
+<figure class="testimonial" {{ block.editor_attributes }}>
+  <blockquote>{{ block.settings.quote | editable: 'quote' }}</blockquote>
+  <figcaption>{{ block.settings.author | editable: 'author' }}</figcaption>
+</figure>
+```
+
+- Schema keys as a section's, minus `enabled_on`/`disabled_on`; `presets` optional. A block with
+  `blocks` renders its children with `{% for block in block.blocks %}{% render block %}{% endfor %}`;
+  in layouts they go in its `slots.blocks`, as a section's do. Nesting up to 16 levels.
+- A block has no wrapper class: give its root your own class (`.testimonial`) and start every rule in
+  its `style.css` from it.
+- **Don't make a theme block that is only a primitive** (an image, an image with a link, one text, a
+  label with a link, a video) or that is named like a built-in (`block/primitive`): accept the built-in
+  in your section instead. Merchants otherwise get two "Image" blocks, one of which can't connect to data.
+- **Commerce is always built in.** Accept `product-title`, `product-price`, `variant-picker`,
+  `quantity`, `add-to-cart` (or the all-in-one `buy-buttons`), `product-gallery`, `collection-filters`,
+  `collection-sort`, `collection-pagination`, `cart-items`, `cart-summary`, `predictive-search`,
+  `wishlist-*`, `review-*` … by type and style them (§9). Don't rebuild them in Liquid. Mind the
+  look-alikes: `product-price` is the product's price; `price` shows a fixed amount you type.
+- Product cards in a collection or search grid may be Liquid (`{% for product in collection.products %}`
+  with a snippet): that list already follows the page's filters, sort and pages. Built-ins placed in a
+  repeated card (`product-title`, `product-price`, `add-to-cart`, `wishlist-button`) use that card's
+  product.
+- Built-in props: use the exact setting names and option values from the catalog. Option values are
+  strings (`"columns": "4"`, `"level": "h2"`). The validator checks theme sections' and blocks' props,
+  not built-ins' yet, so a typo there fails silently.
+- Logo: print the `logo` theme setting in your header Liquid, or place the built-in `logo` block (what an
+  exported design does). Use one, not both.
+- Copyright: accept the built-in `copyright` block in your footer (its text has `{year}` and `{store}`
+  placeholders, default "© {year} {store}"); never print a copyright line in Liquid, so merchants can change
+  or remove it. Footers should also accept `menu`, `text`, `link`, `logo`, `social-links`, `payment-icons`,
+  `form` (newsletter), `localeSwitcher`, `schemeToggle`, and `stack`/`grid` for columns of the merchant's own.
+  Headers should accept `languageSwitcher` and `countrySwitcher` (a Language button and a Country/region button
+  or Deliver to) beside `localeSwitcher`.
+- App blocks: list `{ "type": "@app" }` where merchants may add them; never place them in layouts.
+
+The built-in catalog (type, what it is, its settings, slots, templates). Use these exact type and
+setting names in schemas, layouts and presets:
+
+<!-- generated:blocks -->
+Generated from the editor's block catalog. `key: a|b` = options (a size's are presets: `or a length` = it also
+takes px or a CSS length in any unit, "1.5rem", within its range); `+text`/`+image`/`+link`/`+number` =
+can be connected to data of that kind; slots name where children go; "top level" = a section.
+
+**layout**
+
+- `section` Section: A full-width band that holds other blocks. Settings: colorScheme: color_scheme; background: none|background|card|popover|primary|secondary|muted|accent; backgroundImage: image; backgroundPosition: center|top|bottom|start|end; backgroundSize: cover|contain; overlay: toggle; overlayStrength: range; overlayColor: black|white|primary; overlayStyle: solid|gradient; filterBrightness: range; filterContrast: range; filterSaturate: range; filterGrayscale: range; filterSepia: range; filterBlur: none|sm|md|lg or a length; filterInvert: range; contentWidth: a length; minHeight: a length; backgroundScroll: normal|parallax|fixed; parallax: range; tag: section|header|footer|div. slots: content.
+- `stack` Flex: Puts blocks in a row or a column, with even space between them. Settings: direction: row|column|row-reverse|column-reverse; justify: flex-start|center|flex-end|space-between|space-around|space-evenly; align: stretch|flex-start|center|flex-end|baseline; columnGap: none|xs|sm|md|lg|xl or a length; rowGap: none|xs|sm|md|lg|xl or a length; wrap: nowrap|wrap|wrap-reverse; alignContent: normal|flex-start|center|flex-end|space-between|space-around|space-evenly|stretch; colorScheme: color_scheme; background: none|background|card|popover|primary|secondary|muted|accent; backgroundImage: image; backgroundPosition: center|top|bottom|start|end; backgroundSize: cover|contain; overlay: toggle; overlayStrength: range; overlayColor: black|white|primary; overlayStyle: solid|gradient. slots: items.
+- `grid` Grid: Lays blocks out in equal columns. Settings: columns: 1|2|3|4|5|6; templateColumns: text; templateRows: text; columnGap: none|xs|sm|md|lg|xl or a length; rowGap: none|xs|sm|md|lg|xl or a length; justifyItems: stretch|start|center|end; alignItems: stretch|start|center|end|baseline; autoFlow: row|column|row dense|column dense; showAs: grid|carousel; peek: number; arrowAlign: start|center|end; hideDisabled: toggle; arrows: below|hidden; dots: toggle; colorScheme: color_scheme; background: none|background|card|popover|primary|secondary|muted|accent; backgroundImage: image; backgroundPosition: center|top|bottom|start|end; backgroundSize: cover|contain; overlay: toggle; overlayStrength: range; overlayColor: black|white|primary; overlayStyle: solid|gradient. slots: items.
+- `spacer` Spacer: Empty space between blocks. Settings: size: xs|sm|md|lg|xl or a length.
+- `separator` Separator: A thin line between blocks. Settings: label: text.
+
+**text**
+
+- `heading` Heading: A title for the page or a section. Settings: text: text +text; level: h1|h2|h3|h4|p. can be the page's h1.
+- `text` Text: A paragraph. Blank lines start new paragraphs. Settings: text: textarea +text.
+- `copyright` Copyright: Your copyright line. {year} shows the current year and {store} your store's name. Settings: text: text.
+- `rich-text` Rich text: Formatted text written in Markdown: headings, lists, links, images and quotes. Shows a blog post's body. Settings: markdown: textarea +text.
+- `quote` Quote: A testimonial or a highlighted quotation. Settings: text: textarea +text; cite: text +text.
+- `list` List: Bulleted, numbered or ticked points. Settings: style: bullet|number|check; items: list; icon: icon; iconSize: sm|md|lg|xl or a length; iconPosition: start|end|top; iconGap: xs|sm|md|lg|xl or a length; iconAlign: start|center; iconRotate: range; iconMirror: toggle; iconColor: |foreground|muted-foreground|primary-foreground|secondary|secondary-foreground|accent|accent-foreground|destructive|card-foreground|popover-foreground|background.
+
+**media**
+
+- `image` Image: A picture, optionally linking somewhere. Settings: src: image +image; alt: text +text; ratio: auto|square|landscape|wide|portrait; aspectRatio: text; fit: cover|contain|fill|scale-down; fillCell: toggle; position: center|top|bottom|left|right; href: link +link; hoverImage: toggle; hoverSrc: image; parallax: range; filterBrightness: range; filterContrast: range; filterSaturate: range; filterGrayscale: range; filterSepia: range; filterBlur: none|sm|md|lg or a length; filterInvert: range.
+- `avatar` Avatar: A round photo of a person, with their initials as a fallback. Settings: src: image +image; name: text +text; size: a length.
+- `icon` Icon: An icon from Tabler, Lucide or Hugeicons, on its own or as a link. Settings: icon: icon; iconSize: xs|sm|md|lg|xl|2xl|3xl or a length; color: |foreground|muted-foreground|primary|primary-foreground|secondary|secondary-foreground|accent|accent-foreground|destructive|card-foreground|popover-foreground|background; href: link; newTab: toggle; label: text.
+- `video` Video: A YouTube or Vimeo video, or one uploaded to your files (MP4 or WebM). Settings: source: embed|file; url: link; file: video; title: text; controls: toggle; autoplay: toggle; loop: toggle; ratio: auto|square|landscape|wide|portrait.
+- `hotspot` Shoppable image: A picture with points on it. Each point opens a small card: a product with its price, or a title, text and link. Settings: src: image; alt: text; points: list; marker: plus|dot|number; mirror: toggle.
+- `map` Map: A map of an address or a place, loaded only when the shopper asks for it, with a link to open it in their maps app. Settings: address: text; coordinates: text; provider: google|openstreetmap; zoom: number; ratio: auto|square|landscape|wide|portrait.
+
+**actions**
+
+- `button` Button: A call to action that links somewhere or sends a form. Settings: label: text +text; href: link +link; variant: default|secondary|outline|ghost|link; size: sm|default|lg; icon: icon; iconOnly: toggle; iconSize: sm|md|lg|xl or a length; iconPosition: start|end; iconGap: xs|sm|md|lg|xl or a length; iconColor: |foreground|muted-foreground|primary|primary-foreground|secondary|secondary-foreground|accent|accent-foreground|destructive|card-foreground|popover-foreground|background; iconRotate: range; iconMirror: toggle; action: link|submit; fill: flat|gradient; background: |background|card|popover|primary|secondary|muted|accent|foreground; gradientFrom: background|card|popover|primary|secondary|muted|accent; gradientTo: background|card|popover|primary|secondary|muted|accent; gradientAngle: range; newTab: toggle.
+- `schemeToggle` Light / dark switch: Lets shoppers switch the store between light and dark. The theme sets how it starts. Settings: label: text; showLabel: toggle; iconSize: sm|md|lg|xl or a length; iconPosition: start|end; iconGap: xs|sm|md|lg|xl or a length; iconColor: |foreground|muted-foreground|primary|primary-foreground|secondary|secondary-foreground|accent|accent-foreground|destructive|card-foreground|popover-foreground|background; iconRotate: range; iconMirror: toggle; labelSize: sm|md|lg|xl or a length; justify: flex-start|center|flex-end.
+- `localeSwitcher` Language and region: Lets shoppers pick their country or region and their language. For just one of them, use the Language or the Country/region block. Settings: showMarket: toggle; showLanguage: toggle; style: fields|compact|deliverTo; countryLabel: text; languageLabel: text; iconSize: sm|md|lg|xl or a length; iconPosition: start|end; iconGap: xs|sm|md|lg|xl or a length; iconColor: |foreground|muted-foreground|primary|primary-foreground|secondary|secondary-foreground|accent|accent-foreground|destructive|card-foreground|popover-foreground|background; iconRotate: range; iconMirror: toggle; labelSize: sm|md|lg|xl or a length.
+- `languageSwitcher` Language: Lets shoppers pick their language, from the languages of the market they're browsing. Hidden while there's only one. Settings: style: fields|compact; label: text; display: both|icon|name; chevron: toggle; icon: icon; iconSize: sm|md|lg|xl or a length; iconPosition: start|end; iconGap: xs|sm|md|lg|xl or a length; iconColor: |foreground|muted-foreground|primary|primary-foreground|secondary|secondary-foreground|accent|accent-foreground|destructive|card-foreground|popover-foreground|background; iconRotate: range; iconMirror: toggle; labelSize: sm|md|lg|xl or a length.
+- `countrySwitcher` Country/region: Lets shoppers pick their country or region, which sets their market and currency. Hidden while the store has one market. Settings: style: fields|compact|deliverTo; label: text; display: both|icon|name; chevron: toggle; icon: icon; iconSize: sm|md|lg|xl or a length; iconPosition: start|end; iconGap: xs|sm|md|lg|xl or a length; iconColor: |foreground|muted-foreground|primary|primary-foreground|secondary|secondary-foreground|accent|accent-foreground|destructive|card-foreground|popover-foreground|background; iconRotate: range; iconMirror: toggle; labelSize: sm|md|lg|xl or a length.
+- `cart-link` Cart link: A link to the cart, with how many items are in it. Settings: opens: page|drawer; label: text; showLabel: toggle; iconSize: sm|md|lg|xl or a length; iconPosition: start|end; iconGap: xs|sm|md|lg|xl or a length; iconColor: |foreground|muted-foreground|primary|primary-foreground|secondary|secondary-foreground|accent|accent-foreground|destructive|card-foreground|popover-foreground|background; iconRotate: range; iconMirror: toggle; labelSize: sm|md|lg|xl or a length; justify: flex-start|center|flex-end; countPosition: corner|inline.
+- `account-link` Account link: A link to the customer's account (they sign in there). Hidden when sign-in links are off in Settings › Customer accounts. Settings: label: text; showLabel: toggle; iconSize: sm|md|lg|xl or a length; iconPosition: start|end; iconGap: xs|sm|md|lg|xl or a length; iconColor: |foreground|muted-foreground|primary|primary-foreground|secondary|secondary-foreground|accent|accent-foreground|destructive|card-foreground|popover-foreground|background; iconRotate: range; iconMirror: toggle; labelSize: sm|md|lg|xl or a length; justify: flex-start|center|flex-end.
+- `social-links` Social links: Your store's social profiles as icon links. Add, reorder and remove them in Layers. Settings: display: icon|label; variant: plain|outline|solid; size: sm|md|lg; iconSize: sm|md|lg|xl or a length; label: text. slots: links (social-link) ≤12.
+- `social-link` Social link: One social profile, inside Social links. Settings: platform: instagram|tiktok|facebook|x|pinterest|youtube|linkedin|snapchat|threads|whatsapp|email; url: link; email: link. not in Add block.
+- `wishlist-button` Wishlist button: A heart that saves the product for later: the card's product inside a product grid, else the page's product. Settings: style: icon|text; label: text; savedLabel: text; variant: outline|ghost|solid|soft; size: sm|md|lg; position: inline|corner; reveal: hover|always.
+- `wishlist-link` Wishlist link: A link to the wishlist page, with how many products are saved. Settings: label: text; showLabel: toggle; badge: toggle; size: sm|md|lg; iconSize: sm|md|lg|xl or a length; iconPosition: start|end; iconGap: xs|sm|md|lg|xl or a length; iconColor: |foreground|muted-foreground|primary|primary-foreground|secondary|secondary-foreground|accent|accent-foreground|destructive|card-foreground|popover-foreground|background; iconRotate: range; iconMirror: toggle; labelSize: sm|md|lg|xl or a length; justify: flex-start|center|flex-end; countPosition: corner|inline.
+- `wishlist-items` Wishlist: The shopper's saved products, to add to the cart or take off. Goes on the Wishlist template. Settings: showHeading: toggle; heading: text; level: h1|h2|h3|h4|h5|h6|p; columns: 2|3|4; emptyText: text; emptyButton: text; signInText: text. templates: wishlist; can be the page's h1.
+- `link` Link: A text link, e.g. in a menu. Settings: label: text +text; href: link +link; newTab: toggle; icon: icon; iconSize: sm|md|lg|xl or a length; iconPosition: start|end; iconGap: xs|sm|md|lg|xl or a length; iconColor: |foreground|muted-foreground|primary|primary-foreground|secondary|secondary-foreground|accent|accent-foreground|destructive|card-foreground|popover-foreground|background; iconRotate: range; iconMirror: toggle; underlineMode: hover|always|none; underlineThickness: a length; underlineOffset: a length; currentStyle: |underline|bold|pill; currentColor: |foreground|muted-foreground|primary|primary-foreground|secondary|secondary-foreground|accent|accent-foreground|destructive|card-foreground|popover-foreground|background.
+- `logo` Logo: Your store's logo and name, linking home. Settings: src: image +image; darkSrc: image +image; name: text +text; showName: toggle; size: a length; logoColor: original|white|black|text.
+- `menu` Menu: Links that fold into a menu button on phones. Settings: menu: menu; layout: row|column; heading: text; label: text; collapse: toggle; opensAs: dropdown|drawer-start|drawer-end|drawer-top; iconSize: sm|md|lg|xl or a length; buttonStyle: default|secondary|outline|ghost|none; underlineMode: hover|always|none; underlineThickness: a length; underlineOffset: a length; hoverColor: |foreground|muted-foreground|primary|primary-foreground|secondary|secondary-foreground|accent|accent-foreground|destructive|card-foreground|popover-foreground|background; currentStyle: |underline|bold|pill; currentColor: |foreground|muted-foreground|primary|primary-foreground|secondary|secondary-foreground|accent|accent-foreground|destructive|card-foreground|popover-foreground|background. slots: links (link, button), panel.
+- `breadcrumb` Breadcrumb: Shows where this page sits, from the home page. Settings: homeLabel: text.
+
+**commerce**
+
+- `buy-buttons` Buy buttons: Lets shoppers pick a variant and add the product to their cart. Goes on product pages. Settings: label: text; soldOut: text; soldOutStyle: |muted|outline|strike; quantity: toggle; quantityLabel: text; variantLabel: text. templates: product.
+- `cart-items` Cart items: What's in the shopper's cart, with quantities to change and a remove button. Goes on the Cart template. Settings: images: toggle; emptyText: text; emptyButton: text. templates: cart, cart-drawer.
+- `cart-summary` Cart summary: The cart's subtotal and the checkout button. Hidden while the cart is empty. Settings: checkoutLabel: text; discounts: toggle; note: text; align: start|end|stretch; background: none|background|card|popover|primary|secondary|muted|accent. templates: cart, cart-drawer.
+- `account-orders` Account: The signed-in customer's name, their orders and a sign-out button. Goes on the Account template. Settings: signOut: toggle. templates: account.
+- `gift-card` Gift card: A bought gift card: its code, balance and how to use it. Goes on the Gift card template. Settings: help: text; shopLabel: text. templates: gift-card.
+- `product-title` Product title: The product's name, and its vendor. Uses the product of the card it's in, else the page's product. Settings: showVendor: toggle; level: h1|h2|h3|p; fontSize: a length; link: toggle. can be the page's h1.
+- `product-price` Product price: The chosen variant's price in the shopper's currency, with the sale price. Uses the product of the card it's in, else the page's product. Settings: fontSize: a length; showCompare: toggle; saleBadge: toggle; saleBadgeStyle: text|percent|amount; saleColor: |foreground|muted-foreground|primary|primary-foreground|secondary|secondary-foreground|accent|accent-foreground|destructive|card-foreground|popover-foreground|background; compareColor: |foreground|muted-foreground|primary|primary-foreground|secondary|secondary-foreground|accent|accent-foreground|destructive|card-foreground|popover-foreground|background; compareLine: |none; compareOpacity: number; compareSize: a length.
+- `variant-picker` Variant picker: The product's options (size, colour …). Picking one updates the price, image and buttons. Uses the product of the card it's in, else the page's product. Settings: style: buttons|dropdown; swatches: toggle; size: xs|sm|md; showLabels: toggle; chipCase: |uppercase|lowercase|capitalize.
+- `quantity` Quantity: How many to add, for the product's Add to cart. Uses the product of the card it's in, else the page's product. Settings: showLabel: toggle; label: text; size: sm|md.
+- `add-to-cart` Add to cart: Adds the chosen variant without leaving the page; in a product card, a quick add. Uses the product of the card it's in, else the page's product. Settings: label: text; soldOutLabel: text; buyNow: toggle; buyNowLabel: text; buttons: stacked|row; variant: default|secondary|outline|ghost; size: sm|md|lg; soldOutStyle: |muted|outline|strike; fullWidth: toggle; delivery: toggle.
+- `product-description` Product description: The product's description, formatted. Uses the product of the card it's in, else the page's product. Settings: none.
+- `inventory-status` Stock status: Whether the chosen variant is in stock (live as the shopper picks). Uses the product of the card it's in, else the page's product. Settings: inStock: text; soldOut: text.
+- `share` Share: Opens the device's share sheet, or copies the product's address. Settings: style: text|icon; label: text; iconSize: sm|md|lg|xl or a length; iconPosition: start|end; iconGap: xs|sm|md|lg|xl or a length; iconColor: |foreground|muted-foreground|primary|primary-foreground|secondary|secondary-foreground|accent|accent-foreground|destructive|card-foreground|popover-foreground|background; iconRotate: range; iconMirror: toggle; labelSize: sm|md|lg|xl or a length.
+- `compare-toggle` Compare toggle: A “Compare” check box: ticked products (up to 4, per market, kept in the browser) gather in the Compare bar for a side-by-side table. Uses the product of the card it's in, else the page's product. Settings: label: text; showLabel: toggle.
+- `compare-bar` Compare bar: The products ticked with a Compare toggle, in a bar along the bottom of the screen, and their side-by-side table (image, price, options, brand, type, tags). Put it in the footer so it's on every page. Settings: label: text; heading: text.
+- `complementary-products` Pairs well with: Products that go with this one, each with a quick add: related ones from its collection (different on each product), or ones you pick. Settings: source: collection|products; collection: collection; count: number; products: product; heading: text.
+- `cart-quantity` Cart item quantity: Changes a cart item's quantity. Goes inside a block repeated for each of the cart's items. Settings: size: sm|md. templates: cart, cart-drawer.
+- `cart-remove` Remove from cart: Takes a cart item off. Goes inside a block repeated for each of the cart's items. Settings: style: icon|text. templates: cart, cart-drawer.
+- `sign-out` Sign-out button: Signs the customer out. Goes on the Account template. Settings: label: text; variant: default|secondary|outline|ghost. templates: account.
+- `product-gallery` Product gallery: All the product's images and videos: with thumbnails, in a grid, stacked or as a slider, with zoom and a full-screen view. Follows the chosen variant's image. Uses the product of the card it's in, else the page's product. Settings: layout: thumbnails-bottom|thumbnails-top|thumbnails-start|thumbnails-end|carousel|peek|stacked|grid|mosaic; columns: 1|2|3|4; featured: toggle; thumbSize: sm|md|lg or a length; thumbShape: square|image; thumbGap: xs|sm|md|lg or a length; thumbActive: ring|dim|bar; thumbColor: foreground|muted-foreground|primary|primary-foreground|secondary|secondary-foreground|accent|accent-foreground|destructive|card-foreground|popover-foreground|background; arrows: toggle; indicator: dots|counter|none; ratio: auto|square|portrait-4-5|portrait|landscape|wide; imageHeight: a length; fit: cover|contain; rounded: a length; gap: none|xs|sm|md|lg or a length; filterBrightness: range; filterContrast: range; filterSaturate: range; filterGrayscale: range; filterSepia: range; filterBlur: none|sm|md|lg or a length; filterInvert: range; limit: number; navVariant: secondary|default|outline|ghost; navSize: sm|md|lg; navRadius: a length; prevIcon: icon; nextIcon: icon; zoomButton: toggle; zoomIcon: icon; zoomScale: 1.5|2|2.5|3; autoplay: toggle; zoom: both|lightbox|hover|none; followVariant: toggle; variantImages: all|variant.
+- `product-badges` Product badges: Sale, sold out, new, low stock and your own badges from product tags. Uses the product of the card it's in, else the page's product. Settings: sale: toggle; saleStyle: text|percent|amount; soldOut: toggle; isNew: toggle; newDays: number; lowStock: toggle; lowStockAt: number; tags: list; variant: default|secondary|outline; position: inline|corner; saleLabel: text; soldOutLabel: text; newLabel: text; lowStockLabel: text.
+- `size-chart` Size chart: A button that opens your size chart in a dialog. Settings: label: text; heading: text; content: textarea +text; variant: link|outline|ghost. templates: product.
+- `pickup-availability` Pickup availability: Whether the chosen variant can be picked up, where and how soon, with your other pickup locations. From Settings › Shipping › Pickup. Settings: showAddress: toggle; availableLabel: text; unavailableLabel: text; otherLabel: text. templates: product.
+- `delivery-estimate` Delivery estimate: When an order placed today arrives in the shopper's market (Settings › Shipping › Delivery dates). Hidden when it's off. Settings: label: text; icon: toggle.
+- `gift-card-recipient` Gift card recipient: Lets the buyer send a gift card to someone else, with a message and a send date. Shown on gift card products only. Settings: showMessage: toggle; showDate: toggle; toggleLabel: text; emailLabel: text; nameLabel: text; messageLabel: text; dateLabel: text. templates: product.
+- `bought-together` Frequently bought together: This product with others, ticked, their total and one button that adds them all. Settings: source: products|collection; products: product; collection: collection; count: number; heading: text; buttonLabel: text. templates: product.
+- `collection-banner` Collection banner: The collection's title, description and image. Title and description left empty show the collection's own; the image is a default for collections without one. Settings: layout: overlay|split|plain; title: text +text; description: textarea +text; image: image; height: a length; overlay: range; overlayColor: black|white|primary; overlayStyle: solid|gradient; align: start|center; showCount: toggle. templates: collection; can be the page's h1.
+- `collection-filters` Filters: Filters with counts (a search, availability, a price slider, type, brand, tags, options with swatches) as a list, pills or tiles, and the chips of the ones in use. The products, counts and address change in place. On phones they open in a drawer. Settings: layout: sidebar|horizontal|drawer; apply: instant|button; search: toggle; availability: toggle; price: toggle; type: toggle; vendor: toggle; tags: toggle; options: toggle; valuesAs: list|pills|tiles; optionsAs: list|pills|tiles; swatches: toggle; showFirst: 4|6|8|12|all; counts: toggle; chips: toggle; heading: text. templates: collection, search.
+- `collection-sort` Sort and count: How the products are ordered, and how many there are. Settings: sort: toggle; newest: toggle; price: toggle; alphabetical: toggle; count: toggle; label: text. templates: collection, search.
+- `collection-pagination` Pages: Numbered pages, a Load more button or infinite scroll, for a collection's or search's products or a blog's posts. Every page has its own address, so search engines find them all. Settings: mode: pages|button|infinite; label: text. templates: collection, search, blog.
+- `blog-tags` Blog tags: The tags of the blog's posts as links: choosing one shows only the posts with it (the address gets ?tag=, and Pages keeps it). The chosen tag is marked. Settings: variant: outline|link; all: toggle; label: text. templates: blog.
+- `predictive-search` Predictive search: A search box that suggests products, collections and pages as the shopper types, with their recent searches. Settings: display: field|icon; placeholder: text; label: text; showLabel: toggle; icon: icon; products: toggle; collections: toggle; pages: toggle; limit: number; prices: toggle; recent: toggle; size: sm|md|lg; iconSize: sm|md|lg|xl or a length; iconPosition: start|end; iconGap: xs|sm|md|lg|xl or a length; iconColor: |foreground|muted-foreground|primary|primary-foreground|secondary|secondary-foreground|accent|accent-foreground|destructive|card-foreground|popover-foreground|background; iconRotate: range; iconMirror: toggle; labelSize: sm|md|lg|xl or a length.
+- `free-shipping-bar` Free shipping progress: “You're $12 away from free shipping”, from your free-shipping amount in Settings › Shipping, in the shopper's currency. Updates as the cart changes. Settings: remainingText: text; reachedText: text; showBar: toggle; icon: toggle; variant: plain|card; size: sm|md.
+- `cart-upsell` You may also like: Products to add from the cart, each with a quick add. Never the ones already in it. Settings: source: related|products|collection; products: product; collection: collection; heading: text; limit: number; showPrice: toggle; layout: list|grid; columns: 2|3|4; buttonStyle: secondary|default.
+- `cart-note` Order note: A note for your store (a gift message, delivery instructions), saved on the cart and passed to the order. Settings: label: text; placeholder: text; collapsed: toggle; rows: number.
+- `discount-code` Discount code: A discount code or gift card for the cart, checked like checkout checks it. Applied codes show with a remove button. Settings: label: text; showLabel: toggle; buttonLabel: text; buttonStyle: outline|default. templates: cart, cart-drawer.
+- `cart-terms` Terms checkbox: “I agree to the terms and conditions”: checkout waits until it's ticked. Settings: text: text; linkText: text; link: link; hint: text.
+- `account-addresses` Addresses: The customer's saved addresses: add, edit, delete and choose the default. Goes on the Account template. Settings: showHeading: toggle; heading: text; columns: 1|2; openWhenEmpty: toggle. templates: account.
+- `order-details` Order details: One of the customer's orders: items, totals, addresses, delivery with tracking, and “Order again”. Goes on the Order template. Settings: images: toggle; showBack: toggle; reorder: toggle; reorderLabel: text. templates: order.
+- `gift-card-balance` Gift card balance: Shoppers enter a gift card's code and see what's left on it. Settings: heading: text; label: text; button: text; buttonStyle: default|outline.
+- `review-stars` Star rating: The product's average rating as stars, with how many reviews. Uses the product of the card it's in, else the page's product; links to its reviews. Settings: rating: number +number; count: number +number; showCount: toggle; showAverage: toggle; whenNone: hide|empty; link: toggle; size: sm|md|lg; countText: text.
+- `reviews-list` Reviews: The product's published reviews: the average and how the stars split, then the reviews with sorting, a star filter and more on request. Shows verified buyers, your replies and photos. Settings: heading: text; showSummary: toggle; showSort: toggle; showVerified: toggle; showReply: toggle; showPhotos: toggle; showDate: toggle; layout: list|cards; emptyText: text; moreLabel: text. templates: product.
+- `review-form` Write a review: A form for shoppers to rate and review the product, in a dialog or on the page. Reviews wait for you in Products › Reviews (Settings for reviews can publish verified buyers' at once, or let only them review). Settings: display: dialog|inline; buttonLabel: text; heading: text; showTitle: toggle; variant: default|secondary|outline|ghost; size: sm|md|lg; fullWidth: toggle; ratingLabel: text; bodyLabel: text; nameLabel: text; emailLabel: text; emailHelp: text; submitLabel: text; publishedText: text; pendingText: text; verifiedOnlyText: text. templates: product.
+- `notify-me` Notify me: When the chosen variant is sold out, shoppers leave their email to hear once when it's back. Follows the variant picker; hidden while the variant is in stock. Put it under Add to cart. Settings: heading: text; text: text; variant: default|secondary|outline|ghost; size: sm|md|lg; layout: row|stack; emailLabel: text; buttonLabel: text; successText: text. templates: product.
+
+**forms**
+
+- `sign-in-form` Sign-in form: Customers sign in with a code sent to their email. Goes on the Sign in template. Settings: intro: text; emailLabel: text; button: text. templates: login.
+- `password-form` Password form: While the store is closed: its message and the password field. Goes on the Password page template. Settings: label: text; button: text; ownerNote: toggle. templates: password.
+- `form` Form: Collects details from shoppers: into your store, your newsletter list, or an address you choose. Settings: destination: address|content|newsletter|email; contentType: source; action: link; method: post|get; layout: stacked|inline; mode: stay|reload; successMessage: text; errorMessage: text. slots: fields.
+- `input` Text field: A one-line answer: name, email, phone and so on. Settings: label: text; name: text; description: text; required: toggle; filter: |vendor|type|tags; type: text|email|tel|number|url|date; placeholder: text.
+- `textarea` Long text field: A longer answer, like a message. Settings: label: text; name: text; description: text; required: toggle; placeholder: text; rows: number.
+- `select` Dropdown: Pick one option from a list. Settings: label: text; name: text; description: text; required: toggle; filter: |vendor|type|tags; options: textarea.
+- `radio` Choice: Pick one of a few options, all visible. Settings: label: text; name: text; description: text; required: toggle; filter: |vendor|type|tags; options: textarea.
+- `checkbox` Checkbox: A yes-or-no tick, e.g. agreeing to terms. Settings: label: text; name: text; description: text; required: toggle; checked: toggle.
+- `switch` Switch: An on-or-off setting. Settings: label: text; name: text; description: text; required: toggle; checked: toggle.
+- `slider` Slider: Pick a number by dragging. Settings: label: text; name: text; description: text; required: toggle; min: number; max: number; step: number; value: number.
+- `sign-up-form` Sign-up form: New customers give their name and email and get a code to sign in, with an optional marketing consent box. Settings: showIntro: toggle; intro: text; button: text; consent: toggle; consentText: text; requireName: toggle; signInLink: toggle.
+
+**content**
+
+- `price` Price: An amount shown in each shopper's currency, converted from your store's. Settings: amount: number +number.
+- `card` Card: A panel that groups related blocks. Overlay: its first image or video fills it, and the rest sits over it. Settings: layout: stacked|overlay; colorScheme: color_scheme; background: none|background|card|popover|primary|secondary|muted|accent; backgroundImage: image; backgroundPosition: center|top|bottom|start|end; backgroundSize: cover|contain; overlay: toggle; overlayStrength: range; overlayColor: black|white|primary; overlayStyle: solid|gradient; filterBrightness: range; filterContrast: range; filterSaturate: range; filterGrayscale: range; filterSepia: range; filterBlur: none|sm|md|lg or a length; filterInvert: range; ratio: auto|square|portrait-4-5|portrait|landscape|wide; position: bottom|center|top; contentAlign: start|center|end; shade: dark|light|none; shadeStrength: range; reveal: always|hover; revealMotion: slide|fade; zoom: subtle|none. slots: content.
+- `badge` Badge: A small label, like “New” or “Sale”. Settings: text: text +text; variant: default|secondary|outline; size: sm|md|lg; color: |background|card|popover|primary|secondary|muted|accent; radius: a length; icon: icon; iconSize: sm|md|lg|xl or a length; iconPosition: start|end; iconGap: xs|sm|md|lg|xl or a length; iconColor: |foreground|muted-foreground|primary|primary-foreground|secondary|secondary-foreground|accent|accent-foreground|destructive|card-foreground|popover-foreground|background; iconRotate: range; iconMirror: toggle.
+- `alert` Notice: A highlighted message, e.g. delivery times or a sale. Settings: title: text; text: textarea; variant: default|destructive.
+- `accordion` Accordion: Questions or topics that open one at a time. Good for FAQs. Settings: items: list; exclusive: toggle.
+- `collapsible` Collapsible: A title that shows or hides the blocks under it. Settings: title: text; open: toggle. slots: content.
+- `tabs` Tabs: Switches between panels of content. Settings: barPosition: top|bottom|start|end; barAlign: start|center|end|stretch; barGap: none|xs|sm|md|lg|xl or a length; barPadding: none|xs|sm|md|lg|xl or a length; barBackground: |transparent|background|card|popover|primary|secondary|muted|accent; barRadius: a length; barWidth: a length; barSpacing: none|xs|sm|md|lg|xl or a length; barOverflow: scroll|wrap; divider: toggle; dividerColor: |background|foreground|card|card-foreground|popover|popover-foreground|primary|primary-foreground|secondary|secondary-foreground|muted|muted-foreground|accent|accent-foreground|destructive|border|input|ring; dividerWidth: sm|md|lg or a length; tabStyle: segmented|underline|pills|boxed|text; tabPaddingInline: none|xs|sm|md|lg|xl or a length; tabPaddingBlock: none|xs|sm|md|lg|xl or a length; tabFontSize: a length; tabWeight: |400|500|600|700; tabRadius: a length; tabColor: |foreground|muted-foreground|primary|primary-foreground|secondary|secondary-foreground|accent|accent-foreground|destructive|card-foreground|popover-foreground|background; tabBackground: |transparent|background|card|popover|primary|secondary|muted|accent; activeColor: |foreground|muted-foreground|primary|primary-foreground|secondary|secondary-foreground|accent|accent-foreground|destructive|card-foreground|popover-foreground|background; activeBackground: |transparent|background|card|popover|primary|secondary|muted|accent; indicatorColor: |foreground|muted-foreground|primary|primary-foreground|secondary|secondary-foreground|accent|accent-foreground|destructive|card-foreground|popover-foreground|background; hoverColor: |foreground|muted-foreground|primary|primary-foreground|secondary|secondary-foreground|accent|accent-foreground|destructive|card-foreground|popover-foreground|background; hoverBackground: |background|card|popover|primary|secondary|muted|accent; contentPadding: none|xs|sm|md|lg|xl or a length; contentBackground: |background|card|popover|primary|secondary|muted|accent; contentRadius: a length; contentBorder: sm|md|lg or a length; contentBorderColor: |background|foreground|card|card-foreground|popover|popover-foreground|primary|primary-foreground|secondary|secondary-foreground|muted|muted-foreground|accent|accent-foreground|destructive|border|input|ring; fade: toggle. slots: tabs (tab) ≤8.
+- `tab` Tab: One panel of a tabs block. Settings: label: text; icon: icon; iconSize: sm|md|lg|xl or a length; iconPosition: start|end|top; iconGap: xs|sm|md|lg|xl or a length; iconColor: |foreground|muted-foreground|primary|primary-foreground|secondary|secondary-foreground|accent|accent-foreground|destructive|card-foreground|popover-foreground|background; iconRotate: range; iconMirror: toggle. slots: content; not in Add block.
+- `table` Table: Rows and columns, e.g. a size guide. Settings: caption: text; header: toggle; rows: list.
+- `progress` Progress bar: Shows how far along something is, e.g. towards free delivery. Settings: label: text; value: number.
+- `carousel` Carousel: A row of slides shoppers swipe or scroll through, with arrows below, at the sides or over the slides, and optional autoplay, dots and a counter. Settings: perView: 1|2|3|4; peek: number; gap: none|xs|sm|md|lg|xl or a length; arrowAlign: start|center|end; hideDisabled: toggle; label: text; arrows: below|sides|over|hidden; arrowCorner: top-start|top-end|bottom-start|bottom-end; arrowSize: sm|default|lg; arrowStyle: default|secondary|outline|ghost; autoplay: toggle; interval: range; dots: toggle; counter: toggle. slots: slides.
+- `marquee` Marquee: A row that scrolls on its own without end: lines of text, logos or the blocks inside it. It pauses when pointed at, focused or paused. Settings: source: text|logos|blocks; text: textarea; logos: list; speed: range; hover: pause|slow; rowItems: same|split; pauseButton: toggle; label: text; direction: start|end|up|down; gap: none|xs|sm|md|lg|xl or a length; rows: 1|2|3; separator: none|icon|dot|line; separatorSize: a length; columnHeight: a length; logoHeight: sm|md|lg|xl or a length; separatorColor: |foreground|muted-foreground|primary|primary-foreground|secondary|secondary-foreground|accent|accent-foreground|destructive|card-foreground|popover-foreground|background; icon: icon; iconSize: sm|md|lg|xl or a length; iconColor: |foreground|muted-foreground|primary|primary-foreground|secondary|secondary-foreground|accent|accent-foreground|destructive|card-foreground|popover-foreground|background; iconRotate: range; iconMirror: toggle; fade: sm|md|lg or a length; grayscale: toggle; logoOpacity: range. slots: items.
+- `dialog` Pop-up: A button that opens a window over the page. Settings: trigger: text; variant: default|secondary|outline|ghost|link; title: text; opens: popup|top|bottom|start|end. slots: content.
+- `popover` Popover: A button that shows a small panel next to it. Settings: trigger: text; variant: default|secondary|outline|ghost|link; icon: icon; iconOnly: toggle; iconSize: sm|md|lg|xl or a length; iconPosition: start|end; iconGap: xs|sm|md|lg|xl or a length; iconColor: |foreground|muted-foreground|primary|primary-foreground|secondary|secondary-foreground|accent|accent-foreground|destructive|card-foreground|popover-foreground|background; iconRotate: range; iconMirror: toggle. slots: content.
+- `countdown` Countdown: Counts down to a date and time, then hides or shows a message. Screen readers hear the end date, not every second. Settings: endsAt: datetime; heading: text; whenEnded: hide|message; endedText: text; endsText: text; showSeconds: toggle; style: boxes|inline; variant: soft|solid; size: sm|md|lg; align: start|center; separator: none|colon|slash|dot; labels: below|beside|none; tiles: toggle; numberFont: heading|body|mono; numberWeight: 300|400|500|600|700|800|900; labelText: full|short.
+- `trust-badges` Trust badges: Icons with a few words: free returns, secure checkout, 24/7 support … Settings: items: list; layout: grid|row; columns: 2|3|4; variant: plain|card; align: start|center; iconSize: sm|md|lg; iconTone: default|foreground|muted-foreground|primary|primary-foreground|secondary|secondary-foreground|accent|accent-foreground|destructive|card-foreground|popover-foreground|background; iconPosition: start|top; iconGap: xs|sm|md|lg|xl or a length; iconAlign: start|center; iconRotate: range; iconMirror: toggle.
+- `payment-icons` Payment icons: Your store's ways to pay as logos: the ones checkout offers in the shopper's market (Settings › Payments), or the ones you choose. Settings: source: auto|chosen; methods: list; label: text; showAs: logos|both|names; variant: outline|filled; size: sm|md|lg.
+- `store-locator` Store locator: Your shops with their address, hours, phone and a map link, with a search by city. Settings: heading: text; locations: list; search: toggle; columns: 1|2|3.
+- `popup` Promo pop-up: A newsletter sign-up or an announcement in a pop-up, after a delay, on leaving or after some scrolling, at most every few days. Settings: kind: newsletter|announcement; heading: text; text: textarea; button: text; link: link; sentText: text; image: image; imageAlt: text; trigger: delay|exit|scroll; delay: number; scroll: number; frequency: number; opens: popup|top|bottom|start|end.
+<!-- /generated:blocks -->
+
+## 6. Layouts (editor documents)
+
+Each `layouts/<kind>.json` is the starting page for that kind, the same JSON the editor saves:
+
+```json
+{ "version": 2, "blocks": [
+  { "id": "hero", "type": "theme:hero",
+    "props": { "image": "hero.webp", "heading": "t:hero.heading" },
+    "common": { "motion": { "v": 1, "entrance": { "preset": "slide-up", "trigger": "load", "duration": 800 } } } },
+  { "id": "intro", "type": "section", "props": { "background": "muted" }, "slots": { "content": [
+    { "id": "intro-heading", "type": "heading", "props": { "text": "t:intro.heading", "level": "h2" } },
+    { "id": "intro-text", "type": "text", "props": { "text": "t:intro.text" } }
+  ] } }
+] }
+```
+
+- Node: `{ id, type, props, slots?, common?, bindings?, repeat?, responsive?, name?, hidden? }`.
+  `id`: letters, digits, `-`, `_`, ≤ 64 characters, unique in the layout, **stable across versions**
+  (merchants' edits are matched by id; never reuse an id for another type).
+- `type`: `theme:<name>` or a built-in type. Sections (theme sections, built-in `section`) only at the
+  top level; theme blocks only inside sections/blocks. A theme section's children are in
+  `slots.blocks`; built-ins use their own slot names (catalog above: `section` → `content`).
+- `props`: settings by id; left out = the schema's default. A text prop may be `t:<key>` (store
+  locale), an image prop a file name in `assets/` (`asset/missing` otherwise).
+- `common`: the block's box as CSS, each the property of that name, per screen: padding (`paddingTop`,
+  `paddingBottom`, `paddingStart`, `paddingEnd`: `"none"`, `"xs"` … `"3xl"` or 0–400 px), margin (`marginTop` …
+  `marginEnd`: a step, a length either way or `"auto"`), size (`width`, `height`, `minWidth`, `maxWidth`,
+  `minHeight`, `maxHeight`: a length, %, vw/vh or `"auto"`/`"fit-content"`/…; `overflow`), `position` with
+  `insetTop` … `insetEnd` and `zIndex`, and in a Flex or Grid `alignSelf`, `justifySelf`, `order`, `flexGrow`,
+  `flexShrink`, `flexBasis`, `rowSpan`; border (`borderStyle`, `borderTop` … `borderEnd` widths, `borderColor`: a
+  scheme role or `"custom"` with `borderColorCustom`), corners (`radiusTopStart` … `radiusBottomEnd`), `boxShadow`
+  (`none`, `sm` … `xl`, `inner`, `card`: the theme's card shadow) and `opacity` (0–1); visibility, `motion`, `css` … (the old `spacing` and `width` steps
+  still load, as padding and max-width); `responsive`: `{ desktop|tablet|mobile:
+  { props?, common? } }` per-screen overrides. `name` labels a node in Layers (timelines target it).
+- Required kinds and groups are in "constants". `header.json` and `footer.json` are the section groups
+  every page shares; restrict header/footer sections with `enabled_on: { "groups": ["header"] }`.
+- Alternates (`product.preorder.json`) are picked per product, collection or page.
+- A `layout/invalid` finding (a malformed node, or a `common.motion` value out of range) stops that
+  layout's other checks: fix it first, then run the check again for the rest.
+
+## 7. Liquid
+
+Same engine as Shopify-style Liquid, sandboxed. Objects:
+
+| Object | Where | Main fields |
+|---|---|---|
+| `section` | sections | `id`, `type`, `selector`, `settings`, `blocks`, `index`, `motion_attributes` |
+| `block` | blocks, block loops | `id`, `type`, `settings`, `blocks`, `editor_attributes` |
+| `settings` | everywhere | theme settings by id (`settings.logo`, `settings.color_schemes`) |
+| `shop` | everywhere | `name`, `description`, `logo`, `year`, `enabled_payment_types` |
+| `request` | everywhere | `path`, `design_mode` (in the editor), `locale.iso_code`, `locale.direction`, `locale.root_url` |
+| `localization` | everywhere | `language.iso_code`, `market.name`, `currency.iso_code` |
+| `routes` | everywhere | `root_url`, `cart_url`, `search_url`, `account_url`, `collections_url` (already prefixed: don't `locale_url` them) |
+| `menus`, `pages`, `page` | everywhere | menus by handle (`links`: `title`, `url`, `children`); the page shown (`title`, `path`, `description`) |
+| `product` | product | `title`, `description` (HTML), `url`, `handle`, `featured_image`, `images`, `price`, `price_max`, `compare_at_price`, `available`, `vendor`, `type`, `tags`, `options` (`name`, `values`, `swatches`), `variants`, `selected_variant`, `rating` |
+| `collection` | collection | `title`, `description`, `url`, `products`, `products_count`, `next_url`, `previous_url`, `facets`, `filters`, `active_filters`, `sort_options`, `clear_url`, `page`, `pages` |
+| `search` | search | `terms`, `results`, `results_count`, `next_url`, `previous_url`, facets as collection |
+| `cart` | cart page only (else `nil`: scripts use `/cart.js`) | `item_count`, `items`, `total_price`, `items_subtotal_price`, `currency`, `note` |
+| `customer` | account only | `first_name`, `name`, `email`, `orders` |
+| `blog`, `article` | blog, article | titles, `description`, posts, author |
+| `wishlist`, `gift_card`, `sign_in`, `password` | their pages | see building-themes.md |
+
+- Prices are minor units: always `| money`. Store paths from settings: `| locale_url`.
+- Images: `{{ img | image_url: width: 1200 | image_tag: sizes: '50vw', alt: '…', class: '…' }}` gives
+  `srcset`, `width`, `height`, `alt` and lazy loading; pass `loading: 'eager', fetchpriority: 'high'`
+  for the first image of the page only. Assets: `{{ 'file.svg' | asset_url }}`.
+- `{% render 'snippet', key: value %}` (own scope + globals). `{% include %}`, `{% section %}`,
+  `{% schema %}`, `{% form %}`, `{% javascript %}`, `{% stylesheet %}`, `{% layout %}` are refused.
+- Data for scripts: `data-config="{{ section.settings | json | escape }}"`.
+
+<!-- generated:liquid -->
+Generated: the only tags and filters the validator accepts in theme Liquid.
+
+- Tags: `#` `accordion` `add_to_cart` `assign` `badge` `break` `button` `capture` `card` `case` `comment` `continue` `cycle` `decrement` `dialog` `echo` `else` `elsif` `for` `if` `increment` `liquid` `raw` `render` `style` `unless` `when`.
+- Filters: `abs` `append` `array_to_sentence_string` `asset_url` `at_least` `at_most` `base64_decode` `base64_encode` `capitalize` `ceil` `cgi_escape` `compact` `concat` `date` `date_to_long_string` `date_to_rfc822` `date_to_string` `date_to_xmlschema` `default` `divided_by` `downcase` `editable` `escape` `escape_once` `find` `find_exp` `find_index` `find_index_exp` `first` `floor` `group_by` `group_by_exp` `has` `has_exp` `hmac_sha256` `image_tag` `image_url` `inspect` `join` `json` `jsonify` `last` `link_to` `locale_url` `lstrip` `map` `minus` `modulo` `money` `money_with_currency` `money_without_currency` `newline_to_br` `normalize_whitespace` `number_of_words` `plus` `pop` `prepend` `push` `raw` `reject` `reject_exp` `remove` `remove_first` `remove_last` `replace` `replace_first` `replace_last` `reverse` `round` `rstrip` `sample` `sha256` `shift` `size` `slice` `slugify` `sort` `sort_natural` `split` `squish` `strip` `strip_html` `strip_newlines` `sum` `t` `times` `to_integer` `truncate` `truncatewords` `uniq` `unshift` `upcase` `uri_escape` `url_decode` `url_encode` `where` `where_exp` `xml_escape`.
+<!-- /generated:liquid -->
+
+## 8. Data: bindings, repeats, compositions
+
+Content settings marked `"dynamic": true` (text, textarea, richtext, number, image, link only) get the
+editor's **Connect to data**. Mark headings, texts, images and links that can show page data; never
+layout or behaviour settings. In a layout, a node binds a prop with `bindings`:
+
+```json
+{ "id": "blog-description", "type": "rich-text", "props": { "markdown": "" },
+  "bindings": { "markdown": { "source": "blog", "path": "description" } } }
+```
+
+**The node that has `repeat` is itself rendered once per item** of a list source, and it and its
+descendants bind to `source: "item"`. So put `repeat` on the card, inside a grid that doesn't repeat:
+
+```json
+{ "id": "cards", "type": "grid", "props": { "columns": "4" }, "slots": { "items": [
+  { "id": "card", "type": "stack", "props": {}, "repeat": { "source": "products", "limit": 8, "sort": { "created_at": -1 } },
+    "slots": { "items": [
+      { "id": "card-image", "type": "image", "props": { "ratio": "square" },
+        "bindings": { "src": { "source": "item", "path": "featured_image" }, "alt": { "source": "item", "path": "title" } } },
+      { "id": "card-title", "type": "product-title", "props": { "level": "h3" } },
+      { "id": "card-price", "type": "product-price", "props": {} },
+      { "id": "card-add", "type": "add-to-cart", "props": { "size": "sm" } } ] } } ] } }
+```
+
+Inside a repeated card the product built-ins use the item's product, so they need no bindings; plain
+blocks (image, heading, link) bind to item fields. Show prices with `product-price`, not a bound number.
+
+`repeat` takes `source`, `limit` (≤ 100), `filters` (createCRUD filter) and `sort` (`{ "price": 1 }`, at most 3 fields).
+`products` filters on `title description vendor type handle tags price available created_at` and
+`collection` (a handle, `$eq`), and sorts on `title vendor type handle price available created_at`;
+`collections` on `title handle` (+ `description` for filters); `pages` on `title path description`.
+Filter by handle, not by id (ids don't travel between stores). Sources per template:
+
+<!-- generated:sources -->
+Generated from the editor's data sources. A list source repeats; its items bind as `item`.
+
+- Every template: `store` (object: name, description, logo, darkLogo, year); `delivery` (object: enabled, text, from, to); `policies` (list: title, url); `shopper` (object: language, market, currency); `page` (object: title, description, path); `pages` (list: title, description, path); `products` (list: title, description, featured_image, images.1.url, url, price_amount, compare_at_price_amount, vendor, type, available); `collections` (list: title, description, image.url, url); `articles` (list: title, excerpt, image, author, date, tags_text, url, blog_title, blog_url, blog_handle).
+- `product`: `product` (object: title, description, featured_image, images.1.url, url, price_amount, compare_at_price_amount, vendor, type, available, selected_variant.title, selected_variant.price_amount, selected_variant.image, selected_variant.available); `product.images` (list: url, alt); `product.variants` (list: title, price_amount, available).
+- `collection`: `collection` (object: title, description, image.url, url); `collection.products` (list: title, description, featured_image, images.1.url, url, price_amount, compare_at_price_amount, vendor, type, available).
+- `blog`: `blog` (object: title, description, url); `blog.articles` (list: title, excerpt, body, image, author, date, tags_text, url, blog_title, blog_url).
+- `article`: `blog` (object: title, description, url); `article` (object: title, excerpt, body, image, author, date, tags_text, url, blog_title, blog_url).
+- `search`: `search` (object: terms, message); `search.results` (list: title, description, featured_image, images.1.url, url, price_amount, compare_at_price_amount, vendor, type, available).
+- `cart`: `cart` (object: item_count, subtotal_text, discount_text, total_text, subtotal_amount); `cart.lines` (list: title, variant_title, image, url, quantity, price_text, compare_at_text, line_price_text, available).
+- `account`: `customer` (object: first_name, last_name, name, email, orders_count); `customer.orders` (list: name, url, date, status, total_text, items_text, item_count).
+- `gift-card`: `giftCard` (object: last4, balance_amount).
+- `order`: `order` (object: name, date, status, total_text, tracking_url); `order.line_items` (list: title, variant_title, image, quantity, price_text).
+<!-- /generated:sources -->
+
+**Compositions** (saved blocks) and code blocks travel in `compositions/` and `code-blocks/` when a
+store exports a theme; a layout links one with a node of type `composition` and `props.ref`. Build in
+the editor and export rather than writing these by hand.
+
+## 9. CSS
+
+`styles/theme.css` is Tailwind CSS v4 plus shadcn's variables, compiled at upload:
+
+```css
+:root { --radius: 8px; --huruf-button-radius: 8px; --page-width: 1200px; }
+.dark { --primary: #fafafa; }
+@utility page { inline-size: 100%; max-inline-size: var(--page-width); margin-inline: auto; padding-inline: 1.25rem; }
+@font-face { font-family: "Cairo"; font-weight: 200 1000; font-display: swap; src: url("../assets/cairo-latin.woff2") format("woff2"); }
+```
+
+- `:root` is the store's element, `.dark` its dark scheme. Utilities follow the scheme:
+  `bg-background text-foreground border-border bg-primary text-muted-foreground rounded-lg font-heading`.
+- Tailwind classes in your Liquid are compiled from the theme's files. **They apply only inside your
+  own markup**: theme utilities are wrapped in `@scope ([data-section-id], [data-huruf-t]) to ([data-huruf-b])`,
+  so they stop at built-in blocks. To style a built-in, write rules in the section's `style.css` on its
+  stable hooks: `[data-slot="…"]` (shadcn part names), `huruf-*` classes, `aria-*`/`data-*` attributes.
+  ```css
+  .section-faq [data-slot="collapsible-trigger"] { padding-block: 1.25rem; }
+  ```
+- **Design tokens (`--huruf-*`).** Every theme gets Shintro's design settings in its Theme panel: Text and
+  headings, Spacing and width, Buttons, Input fields, Cards, Badges, Pop-ups and dialogs, Icons (the table
+  below). A setting of yours that stands for one takes its place in that group, so each shows once. Each starts at "Theme default", which sets **nothing**; a value the merchant (or the
+  AI) picks becomes its variable on the store and restyles every built-in block. Make your own components follow
+  them too, with your own look as the fallback, and set your defaults for the built-in blocks in `:root`:
+  ```css
+  :root { --huruf-button-radius: var(--radius); --huruf-button-case: uppercase; }
+  .btn { min-block-size: var(--huruf-button-height, 3rem); padding-inline: var(--huruf-button-padding-x, 1.75rem);
+    border-radius: var(--huruf-button-radius, var(--radius)); font-size: var(--huruf-button-font-size, 0.75rem); }
+  .btn--sm { min-block-size: calc(var(--huruf-button-height, 3rem) - 0.5rem); }
+  ```
+  To make one of **your** settings drive a token (so the built-in blocks follow it), give it that token's
+  `css` (`"css": "--huruf-heading-weight"`): the design setting then steps aside, as it does for a setting of
+  yours with the same id. Or keep the platform setting and give it your default in settings.json
+  `design`. Colours are never tokens: they're the scheme roles.
+- **Other `--huruf-*` variables** the built-in blocks read: `--huruf-heading-font` and `--huruf-body-font` (point
+  your font settings' `css` at them), `--huruf-logo-height` and `--huruf-star` (review stars' colour). Set them in
+  `:root` or from a setting; the built-in look's values sit below both.
+- **Built-in blocks' colours** are scheme roles by name, as the scheme editor labels them: a heading's or
+  text's Colour offers Text, Muted text, Primary, Primary text, Secondary, Secondary text, Accent, Accent text,
+  Error, Card text, Pop-up text, Background; a section's, card's, flex's or grid's Background offers Background,
+  Card, Pop-up, Primary, Secondary, Muted, Accent (with the role's text colour). In a layout write the role:
+  `{ "type": "text", "props": { "tone": "muted" } }` (Muted text), `{ "tone": "primary" }`,
+  `{ "type": "section", "props": { "background": "secondary" } }`. They follow the section's scheme, light and dark.
+
+<!-- generated:design -->
+Generated from lib/themes/design.ts (every value is optional; "" is the theme's own). In the Theme
+panel they sit in the theme's own groups' places: a setting of the theme's that stands for one (same id
+or same `css`) takes its place in the design group, so each shows once.
+
+Sizes are CSS lengths stored as text: a number and a unit (`"2.5rem"`, `"40px"`, `"90%"`), or a plain
+number for line heights and multipliers (`"1.25"`). Every CSS length unit works: `rem`, `px`, `em`, `%`, `vw`, `vh`, `cm`, `mm`, `Q`, `in`, `pt`, `pc`, `vi`, `vb`, `vmin`, `vmax`, `svw`, `svh`, `svi`, `svb`, `svmin`, `svmax`, `lvw`, `lvh`, `lvi`, `lvb`, `lvmin`, `lvmax`, `dvw`, `dvh`, `dvi`, `dvb`, `dvmin`, `dvmax`, `cqw`, `cqh`, `cqi`, `cqb`, `cqmin`, `cqmax`, `ex`, `rex`, `ch`, `rch`, `cap`, `rcap`, `ic`, `ric`, `lh`, `rlh` (the editor shows rem, px, em, %, vw, vh first). The range is in px for the units with a fixed size
+(px, cm, mm, Q, in, pt, pc; rem and em count as 16px); the others get a generous bound: %, viewport
+(v*, sv*, lv*, dv*) and container (cq*) units 0 to 100, ex, ch, cap, ic and their r* 0 to 200, lh and rlh
+0 to 50 (from minus that where the range goes below 0). % only where the table says so. Nothing else
+(no calc(), no spaces).
+
+| Group | Setting id | Variable | Values |
+|---|---|---|---|
+| Text and headings | `huruf_heading_font` | `--huruf-heading-font` | a font family |
+| Text and headings | `huruf_body_font` | `--huruf-body-font` | a font family |
+| Text and headings | `huruf_text_scale` | `--huruf-text-scale` | number, 0.5 to 2 |
+| Text and headings | `huruf_body_leading` | `--huruf-body-leading` | number, 0.8 to 3 |
+| Text and headings | `huruf_heading_weight` | `--huruf-heading-weight` | `300`, `400`, `500`, `600`, `700`, `800`, `900` |
+| Text and headings | `huruf_heading_case` | `--huruf-heading-case` | `none`, `uppercase`, `lowercase`, `capitalize` |
+| Text and headings | `huruf_heading_tracking` | `--huruf-heading-tracking` | length, typed in `em` by default: -0.125 to 0.5 em (-2 to 8 px), no % |
+| Text and headings | `huruf_heading_leading` | `--huruf-heading-leading` | number, 0.8 to 3 |
+| Spacing and width | `huruf_radius` | `--radius` | length, typed in `rem` by default: 0 to 4 rem (0 to 64 px), or % |
+| Spacing and width | `huruf_spacing_scale` | `--huruf-spacing-scale` | number, 0.5 to 2 |
+| Spacing and width | `huruf_section_space` | `--huruf-section-space` | length, typed in `rem` by default: 0 to 25 rem (0 to 400 px), or % |
+| Spacing and width | `huruf_gutter` | `--huruf-gutter` | length, typed in `rem` by default: 0 to 10 rem (0 to 160 px), or % |
+| Spacing and width | `huruf_page_width` | `--huruf-page-width` | length, typed in `rem` by default: 20 to 240 rem (320 to 3840 px), or % |
+| Buttons | `huruf_button_height` | `--huruf-button-height` | length, typed in `rem` by default: 1 to 10 rem (16 to 160 px), or % |
+| Buttons | `huruf_button_padding_x` | `--huruf-button-padding-x` | length, typed in `rem` by default: 0 to 8 rem (0 to 128 px), or % |
+| Buttons | `huruf_button_font_size` | `--huruf-button-font-size` | length, typed in `rem` by default: 0.5 to 4 rem (8 to 64 px), or % |
+| Buttons | `huruf_button_tracking` | `--huruf-button-tracking` | length, typed in `em` by default: -0.125 to 0.5 em (-2 to 8 px), no % |
+| Buttons | `huruf_button_border_width` | `--huruf-button-border-width` | length, typed in `px` by default: 0 to 8 px, no % |
+| Buttons | `huruf_button_radius` | `--huruf-button-radius` | length, typed in `rem` by default: 0 to 624.9375 rem (0 to 9999 px), or % |
+| Buttons | `huruf_button_weight` | `--huruf-button-weight` | `300`, `400`, `500`, `600`, `700`, `800`, `900` |
+| Buttons | `huruf_button_case` | `--huruf-button-case` | `none`, `uppercase`, `lowercase`, `capitalize` |
+| Buttons | `huruf_button_shadow` | `--huruf-button-shadow` | `none`, `soft`, `strong` |
+| Buttons | `huruf_button_hover` | `--huruf-button-hover` | `lighten`, `darken`, `invert`, `outline` |
+| Input fields | `huruf_input_height` | `--huruf-input-height` | length, typed in `rem` by default: 1 to 10 rem (16 to 160 px), or % |
+| Input fields | `huruf_input_padding_x` | `--huruf-input-padding-x` | length, typed in `rem` by default: 0 to 8 rem (0 to 128 px), or % |
+| Input fields | `huruf_input_font_size` | `--huruf-input-font-size` | length, typed in `rem` by default: 0.5 to 4 rem (8 to 64 px), or % |
+| Input fields | `huruf_input_border_width` | `--huruf-input-border-width` | length, typed in `px` by default: 0 to 8 px, no % |
+| Input fields | `huruf_input_radius` | `--huruf-input-radius` | length, typed in `rem` by default: 0 to 624.9375 rem (0 to 9999 px), or % |
+| Cards | `huruf_card_radius` | `--huruf-card-radius` | length, typed in `rem` by default: 0 to 8 rem (0 to 128 px), or % |
+| Cards | `huruf_card_border_width` | `--huruf-card-border-width` | length, typed in `px` by default: 0 to 8 px, no % |
+| Cards | `huruf_card_shadow` | `--huruf-card-shadow` | `none`, `soft`, `strong` |
+| Badges | `huruf_badge_radius` | `--huruf-badge-radius` | length, typed in `rem` by default: 0 to 624.9375 rem (0 to 9999 px), or % |
+| Badges | `huruf_badge_case` | `--huruf-badge-case` | `none`, `uppercase`, `lowercase`, `capitalize` |
+| Pop-ups and dialogs | `huruf_popover_radius` | `--huruf-popover-radius` | length, typed in `rem` by default: 0 to 4 rem (0 to 64 px), or % |
+| Pop-ups and dialogs | `huruf_popover_shadow` | `--huruf-popover-shadow` | `none`, `soft`, `strong` |
+| Icons | `huruf_icon_stroke` | `--huruf-icon-stroke` | number, 0.5 to 4 |
+<!-- /generated:design -->
+- **Padding variables** (a platform convention, no setting needed): when the merchant sets a section's
+  padding in the editor (its Padding settings; a header's or footer's top-level section too), Shintro puts
+  it on the section's wrapper, per screen, as `--huruf-pad-block-start`, `--huruf-pad-block-end`,
+  `--huruf-pad-inline-start` and `--huruf-pad-inline-end` (px, logical sides: start/end follow the reading
+  direction). Unset ones aren't set. With a start or end, `--huruf-pad-inline-max: none` comes too: the sides
+  then count from the screen's edges (0 touches them), so your container drops its max width. Read them in
+  your container with your own spacing and width as the fallback, so nothing changes until the merchant sets
+  them:
+  ```css
+  @utility page {
+    --page-gutter: 1.25rem;
+    max-inline-size: var(--huruf-pad-inline-max, var(--page-width));
+    margin-inline: auto;
+    padding-inline-start: var(--huruf-pad-inline-start, var(--page-gutter));
+    padding-inline-end: var(--huruf-pad-inline-end, var(--page-gutter));
+  }
+  ```
+  and top and bottom where the section's own vertical space is
+  (`pt-[var(--huruf-pad-block-start,2.5rem)] pb-[var(--huruf-pad-block-end,2.5rem)]`, or a bar's height plus
+  them). Do this in your page container, header and footer.
+- **Renamed variables** (`css/renamed-variable`): Shintro's variables were `--store-*` before 2026-11-21.
+  Nothing reads those names now, so the validator refuses them in settings' `css`, CSS, Liquid, JS and
+  layouts (stored themes were migrated). Use today's name:
+<!-- generated:renamed -->
+Generated from lib/themes/validate.ts (RENAMED_VARIABLES).
+
+| Older name | Name now |
+|---|---|
+| `--store-primary` | `--huruf-primary` |
+| `--store-primary-foreground` | `--huruf-primary-foreground` |
+| `--store-accent` | `--huruf-accent` |
+| `--store-accent-foreground` | `--huruf-accent-foreground` |
+| `--store-background` | `--huruf-background` |
+| `--store-foreground` | `--huruf-foreground` |
+| `--store-dark-background` | `--huruf-dark-background` |
+| `--store-dark-foreground` | `--huruf-dark-foreground` |
+| `--store-dark-primary` | `--huruf-dark-primary` |
+| `--store-dark-primary-foreground` | `--huruf-dark-primary-foreground` |
+| `--store-dark-accent` | `--huruf-dark-accent` |
+| `--store-dark-accent-foreground` | `--huruf-dark-accent-foreground` |
+| `--store-heading-font` | `--huruf-heading-font` |
+| `--store-body-font` | `--huruf-body-font` |
+| `--store-heading-weight` | `--huruf-heading-weight` |
+| `--store-heading-case` | `--huruf-heading-case` |
+| `--store-heading-tracking` | `--huruf-heading-tracking` |
+| `--store-logo-height` | `--huruf-logo-height` |
+| `--store-page-width` | `--huruf-page-width` |
+| `--store-gutter` | `--huruf-gutter` |
+| `--store-gutter-wide` | `--huruf-gutter-wide` |
+| `--store-button-radius` | `--huruf-button-radius` |
+| `--store-button-weight` | `--huruf-button-weight` |
+| `--store-button-case` | `--huruf-button-case` |
+| `--store-input-radius` | `--huruf-input-radius` |
+| `--store-card-radius` | `--huruf-card-radius` |
+| `--store-card-shadow` | `--huruf-card-shadow` |
+| `--store-badge-radius` | `--huruf-badge-radius` |
+| `--store-badge-case` | `--huruf-badge-case` |
+| `--store-popover-radius` | `--huruf-popover-radius` |
+| `--store-popover-shadow` | `--huruf-popover-shadow` |
+| `--store-icon-stroke` | `--huruf-icon-stroke` |
+| `--store-star` | `--huruf-star` |
+| `--store-emphasis` | `--huruf-emphasis` |
+| `--store-input-border` | `--huruf-input-border-width` |
+| `--store-card-border` | `--huruf-card-border-width` |
+<!-- /generated:renamed -->
+- Rules (`css/rules`): no `@import @plugin @config @source @reference`; `url()` only to
+  `../assets/<file>` or `https://fonts.gstatic.com/…`; no `<`, `expression()`, `javascript:`. ≤ 512 KB a file.
+- Logical properties and classes only (`ms-4`, `pe-2`, `text-start`, `inset-inline-end`); flip
+  direction-specific icons with `[dir="rtl"] .section-x .icon { scale: -1 1; }` (`css/rtl-physical`); in a
+  section's `style.css` the rule must still contain `.section-<name>` (`[dir="rtl"] .section-x …` is fine),
+  in a block's, keep the block's class in it (`[dir="rtl"] .testimonial …`).
+- Your own CSS animations honour `@media (prefers-reduced-motion: reduce)`.
+
+## 10. Motion
+
+Motion is engine-neutral data the store runs for you; merchants change it in the Motion tab.
+
+- **Blocks**: `{{ block.editor_attributes }}` already carries the block's motion.
+- **Sections**: the wrapper carries it, unless your Liquid outputs `{{ section.motion_attributes }}` on
+  an element of your choice (the hero's content, not its background image); then only that element moves.
+  The section's schema keeps `motion` in `common` (the default for page sections).
+- **What moves**: `entrance`, `scroll`, `hover` move the element carrying the motion; a `text` reveal
+  splits **every text inside it** (eyebrow, heading, paragraph, button label alike). To reveal only a
+  heading, put the motion attributes on the heading's own element, or make the heading a built-in
+  `heading` block with its own motion. A section has **one** motion element, so "entrance on the
+  content, reveal on the heading only" isn't possible inside one section: choose the content (the
+  reveal then covers all its text) or the heading. `stagger` always has `children: true`;
+  `of`: `children` = that element's direct children, `items` = the items of the first grid or list
+  inside it, `named` (+`name`) = the blocks with that name in Layers (a layout node's `name`).
+- **Default motion** in a layout: `"common": { "motion": { … } }` on the node (per screen in
+  `responsive.<device>.common.motion`). Keep pages calm: at most one or two moving things above the
+  fold; ≤ 12 scroll effects a page.
+- **Theme presets**: `settings.json` `motion_presets` (≤ 20, `id` a slug, `name` a `t:` label, `motion`
+  a full value). Opt-in for merchants.
+- **Site-wide**: the reserved Motion settings (list in "constants"), declared in a `motion` group; a
+  theme without `smooth_scroll` scrolls natively.
+- **Marquee**: place the built-in `marquee` (items in its `items` slot) instead of animating a row.
+
+`common.motion` (`v: 1`), all parts optional:
+
+| Part | Values |
+|---|---|
+| `entrance` | `preset` `fade slide-up slide-down slide-start slide-end scale blur clip-up custom` (+`from`); `trigger` `in-view load`; `delay` 0–2000, `duration` 150–3000 ms; `easing`; `stagger` `{ children: true, each: 20–500, of?: children\|items\|named, name?, order?: first\|last\|center\|edges\|random }` |
+| `scroll` | `preset` `parallax` (`speed` −1…1, `axis` block\|inline) `reveal fade-through zoom custom` (`from`,`to`) `speed`; `range` `{ start, startAt, end, endAt }` (edges `entry contain cover exit`, 0–100); `smoothing` soft\|heavy; `velocity` `{ by: skew\|stretch\|offset, strength 1–100, clamp 1–100 }` |
+| `timeline` | `trigger` `load in-view hover click scroll-scrub`; 1–12 `steps` `{ at?, duration (≥ 200 ms when played), easing?, to, from?, target?: "children"\|"@items"\|<Layers name>, each?, path?: { points: [[x,y]…] (1–8), rotate? }, scatter? }`; `repeat` 0–20 or `"loop"`, `yoyo` |
+| `text` | `split` words\|lines\|chars; `reveal` rise fade blur typewriter scramble count rotate lit underline highlight; `each` 20–500; `trigger`; `duration`, `delay` |
+| `hover` | `preset` lift grow tilt glow magnetic (`strength` 5–100, `radius` 0–400) custom (`to`) |
+| `follow` | a child that follows the pointer while its parent is hovered: `lag` 0–1000, `area` parent\|section, `from` |
+| `sticky` | `offset` 0–400 px, `length` 25–400 % |
+
+Keyframes (`from`, `to`): `x`, `y` (number + `px % rem em vw vh`), `scale`, `scaleX`, `scaleY` (0–4),
+`rotate` (±360), `skewX`, `skewY` (±60), `opacity` (0–1), `blur` (0–40), `brightness`, `saturate`
+(0–3), `grayscale`, `clip` (`inset(…)`/`circle(…)`), `origin`. Easing: `standard emphasized spring
+linear` or `[x1, y1, x2, y2]`. Anything else is refused.
+
+The runtime guarantees: content is visible without JavaScript and to crawlers; reduced-motion shoppers
+get no movement; only transform/opacity/filter/clip move (no layout shift); letters never split joined
+scripts (Arabic falls back to words); text reveals keep the accessible text. The editor's library
+presets (apply in the Motion tab, or copy their `motion` into a layout):
+
+<!-- generated:motion -->
+Generated from the editor's preset library (by category):
+
+- entrance: `fade-up` (Fade up), `soft-fade` (Soft fade), `rise-focus` (Rise into focus), `wipe-up` (Curtain up), `pop-in` (Pop in), `slide-in` (Glide in), `drop-in` (Drop in), `glide-back` (Glide back), `into-focus` (Into focus), `cards-in-turn` (Cards in turn).
+- scroll: `gentle-parallax` (Gentle parallax), `deep-parallax` (Deep parallax), `drift-sideways` (Drift sideways), `reveal-on-scroll` (Reveal on scroll), `zoom-on-scroll` (Zoom on scroll), `cards-on-scroll` (Cards one by one), `fade-through` (Fade in and out), `lean-on-speed` (Lean with the scroll), `stretch-on-speed` (Stretch with the scroll), `lag-on-speed` (Lag behind the scroll).
+- timeline: `float` (Float), `breathe` (Breathe), `wave` (Wave), `press` (Press on click), `scroll-story` (Scroll story), `assemble` (Assemble), `swoop-in` (Swoop in), `orbit` (Orbit).
+- text: `words-rise` (Words rise), `lines-rise` (Lines rise), `words-focus` (Words into focus), `letters-fade` (Letters fade), `lines-on-load` (Lines on load), `typewriter` (Typewriter), `decode` (Decode), `count-up` (Count up), `rotating-words` (Rotating words), `scroll-lit` (Scroll-lit words), `underline-draw` (Underline draw), `highlight-draw` (Highlight draw).
+- hover: `lift` (Lift), `grow` (Scale up), `tilt` (Tilt), `glow` (Glow), `nudge` (Nudge), `magnetic` (Magnetic button), `magnetic-strong` (Strong pull).
+- follow: `image-follows` (Image follows cursor), `follow-close` (Sticks to the cursor), `follow-drift` (Drifts behind).
+<!-- /generated:motion -->
+
+## 11. One `<h1>` per page: `page_title`
+
+Every page has exactly one `<h1>`. If no block on the page renders one, the store adds a visually
+hidden `<h1>` with the page's title.
+
+- A section that prints `<h1>` declares `"page_title": true` in its schema (product, collection, page,
+  cart, 404 sections), or a filter when it depends on settings or position:
+  `{ "section.index": { "$eq": { "type": "number", "value": "1" } } }` for a hero that is the title
+  only at the top. Its Liquid prints `<h1>` under exactly that condition and `<h2>` otherwise.
+- Built-ins that can be the title say so in the catalog ("can be the page's h1": `heading` with level
+  h1, `product-title` (h1 by default; h3 in a repeated card), `collection-banner`). When one prints the
+  title, the section around it prints no `<h1>` of its own and drops `page_title` (or makes it a filter
+  that's false then).
+- Every other heading is `<h2>`–`<h4>` in order; cards in a grid use `<h3>`.
+
+## 12. Accessibility, direction, any language
+
+- `alt` on every `<img>` (`alt=""` for decoration), `width`/`height` (image_tag does both).
+- Real `<button>`s and `<a href>`s, visible focus, labels on inputs, `aria-label` from `| t` for icon
+  buttons, landmarks (`<nav aria-label>`), no positive `tabindex`.
+- Colour contrast at least 4.5:1 for text in every scheme and its dark set.
+- `<html lang dir>` is set by Shintro; never assume a direction. Logical CSS; mirrored icons via
+  `[dir="rtl"]`; scripts read `getComputedStyle(el).direction`. Use `Intl` in scripts for numbers and
+  dates; never concatenate translated strings (use variables in one key).
+- Any script: no `text-transform: uppercase` assumptions for non-Latin, no letter-spacing on Arabic,
+  fonts with coverage for the languages you list (ship `@font-face` files or use a library font).
+- Things that move on their own > 5 s need pause (the built-in Marquee has it).
+
+## 13. JavaScript
+
+- `script.js` per section/block (a module, once per page); global scripts from `layouts/head.liquid`
+  with `<script src="{{ 'theme.js' | asset_url }}" type="module"></script>`. Never on checkout.
+- Sections are rendered by React: change classes, attributes and listeners; don't move or remove
+  elements Liquid produced; add your own inside containers you created.
+- In the editor, re-init on `shintro:section:load` / clean up on `shintro:section:unload`
+  (`event.detail.sectionId`); show a selected slide on `shintro:block:select`. `window.Shintro?.designMode`
+  is true there: stop autoplay.
+- Cart: built-ins dispatch `shintro:cart` on `window` after changing the cart; listen and re-read
+  `/cart.js`; dispatch it yourself after your own `/cart/add.js` (guard against your own echo).
+- APIs: `/cart.js`, `/cart/add.js`, `/cart/change.js`, `/cart/update.js`, `/search/suggest.json?search=`,
+  `?section_id=<id>` / `?sections=a,b` (section rendering), filter URLs in createCRUD form
+  (`?filters[vendor][$in][]=Acme&sort[price]=1`). Prefer the built-in blocks that already use them.
+
+## 14. Editability checklist (do it before every check)
+
+- [ ] No literal shopper text in any `.liquid` file: every heading, label, button, placeholder and empty
+      state is a setting with a `t:` default, printed with `| editable`.
+- [ ] Every `t:` key exists in the default language's files and in every other language's.
+- [ ] Every section a merchant should add has a `preset`; header/footer sections are limited to their group.
+- [ ] Commerce and primitives are built-in blocks accepted by type; no theme block duplicates one.
+- [ ] Sections with children render them with `{% render block %}` (or `editor_attributes` inline).
+- [ ] Content settings that could show page data are `"dynamic": true`; layout toggles aren't.
+- [ ] Exactly one h1 per page (`page_title` where you print one).
+- [ ] Images: `image_tag` with `sizes`; the first one eager, the rest lazy; `alt` set.
+- [ ] Logical CSS; tested mentally in RTL; plurals have `other`.
+- [ ] Motion only as data, and the page still makes sense with motion off.
+- [ ] No settings that nothing reads; `visible_if` hides settings that don't apply.
+- [ ] Layout ids are stable and readable (`hero`, `hero-heading`).
+
+## 15. The validator
+
+Each finding has a file, a line where it means something, a rule id, a message and a fix. **Errors
+block an upload; warnings don't** (but fix them). Rules, generated from the validator:
+
+<!-- generated:rules -->
+| Rule | Severity | Fails when | Fix |
+|---|---|---|---|
+| `structure/path` | error | A path escapes the theme (`..`, absolute, `\`), or `assets/` has a sub-folder. | Use relative paths with '/' inside the theme folder. |
+| `structure/unknown-file` | error | A file outside the format's folders and names (a layout that isn't a kind or group, an alternate of a kind without alternates). | Move it into the folder it belongs in, or remove it (only README.md, LICENSE, llms.txt and AGENTS.md may sit at the top). |
+| `structure/name` | error | A section, block, snippet, layout or asset name breaks the naming rules. | Use lowercase letters, digits and single hyphens (asset names: letters, digits, '.', '_' and '-'). |
+| `structure/file-type` | error | A file type `assets/` doesn't allow. | Use one of the allowed asset types, or remove the file. |
+| `structure/size` | error | A file or the theme over its cap. | Make the file smaller (512 KB a code file, 20 MB an asset, 100 MB a video, 250 MB a theme). |
+| `structure/encoding` | error | A text file that isn't UTF-8. | Save the file as UTF-8. |
+| `structure/missing-file` | error | `theme.json`, `settings.json`, `styles/theme.css`, or a section's or block's Liquid or schema missing. | Add the file. |
+| `structure/required-layout` | error | A required layout or a declared group's layout missing. | Add the layout to layouts/. |
+| `structure/name-clash` | error | A section and a block with the same name. | Rename the section or the block: layouts name both theme:<name>. |
+| `json/invalid` | error | Any JSON file that doesn't parse. | Fix the JSON syntax. |
+| `theme/invalid` | error | A key missing or malformed (handle, semver version, languages, groups …), or a preview that isn't an image. | Fix theme.json as the spec's theme.json table describes. |
+| `theme/shintro-range` | error | `shintro` isn't a semver range including the platform version. | Use a semver range that includes 1.0.0, e.g. "^1.0.0". |
+| `theme/version-not-higher` | error | Upload: `version` not higher than the installed one. | Raise version in theme.json above the installed one. |
+| `theme/no-preview` | warning | No preview image. | Add a screenshot to assets/ and list it in theme.json previews. |
+| `schema/invalid` | error | `settings.json` or a `schema.json` malformed: unknown keys, missing `options`, `min` not below `max`, `limit` on `@theme`/`@app`, a preset over `max_blocks`. | Fix the schema as the spec describes. |
+| `schema/field-type` | error | An unknown field type. | Use one of the field types in the spec's Fields table. |
+| `schema/duplicate-id` | error | Two settings with one id. | Give every setting its own id. |
+| `schema/motion-setting` | error | A [Motion setting](#motion) (`smooth_scroll`, `motion_easing`, `motion_speed`, `motion_enabled`, `custom_cursor`, `cursor_blend`, `cursor_color`) of another type, or with option values the storefront doesn't know. | Declare the Motion settings as building-themes.md says: smooth_scroll, motion_easing, motion_speed, custom_cursor, cursor_blend and cursor_color a select or radio with those option values, motion_enabled a toggle. |
+| `schema/default` | error | A `default` or preset value the field can't hold (an option a `select` doesn't have, a number outside a `range`, an unknown scheme), or naming a setting that doesn't exist; a `t:` default on a setting other than a section's or block's `text`, `textarea` or `richtext`. | Use a default the field can hold. |
+| `schema/visible-if` | error | `visible_if` that isn't a createCRUD filter, or reads a setting that isn't there. | Write visible_if as a createCRUD filter on settings of the same schema, e.g. { "autoplay": { "$eq": { "type": "boolean", "value": "true" } } }. |
+| `schema/block-type` | error | `blocks` or presets naming a block type that doesn't exist or isn't accepted. | Name a theme block (theme:<name>), a built-in block, @theme or @app. |
+| `schema/enabled-on` | error | Unknown layout kinds or groups, or both `enabled_on` and `disabled_on`. | Name layout kinds and section groups that exist (or "*"), and use enabled_on or disabled_on, not both. |
+| `schema/color-scheme` | error | Two `color_scheme` settings in one schema, or `color_schemes` outside `settings.json` or twice. | Use one color_scheme setting per section, color_schemes only in settings.json, and scheme ids that exist. |
+| `schema/unused-setting` | warning | A setting no Liquid reads (settings with `css`, and colour schemes, count as read). | Read the setting in Liquid, give it a css variable, or remove it. |
+| `schema/css-ignored` | warning | `css` on a type or a block where it does nothing. | css works on theme and section settings of type color, number, range, select, radio, font and toggle. |
+| `section/no-presets` | warning | A section without `presets` (merchants can't add it). | Add a preset so merchants can add the section from "Add section". |
+| `block/primitive` | warning | A theme block that is only a built-in's job (an image, with or without a link; a text; a label with a link; a video) or has a built-in's name. Place the built-in instead. | Theme blocks are for your own design. Place the built-in block instead: sections accept built-ins by type. |
+| `layout/invalid` | error | Not a valid editor document, or children in the wrong slot. | Write the layout as an editor document: { "version": 2, "blocks": [...] }. |
+| `layout/unknown-type` | error | A type that's no section, theme block, built-in block or bundled code block (app blocks included), in a layout or a saved block. | Use a theme section or block (theme:<name>) or a built-in block; app blocks can't be placed by a theme. |
+| `layout/setting` | error | A prop the schema doesn't have, or a value it can't hold. | Use the settings the schema declares, with values they can hold. |
+| `layout/block-colour` | warning | Warning: a built-in block's colour of its own (`"custom"` with `backgroundColor` or `borderColorCustom`) became a [named colour](#named-colours) of the theme, or stayed as it was (no `color_schemes`, or more than 12 named colours). | Blocks don't have colours of their own: they use the theme's named colours (settings.json color_schemes, custom-<name>). Rename the ones made for you in Theme settings › Colours. |
+| `layout/not-accepted` | error | A child the parent doesn't accept; a section below the top level; a theme block at the top. | Place only block types the parent accepts (its schema's blocks). |
+| `layout/max-blocks` | error | More children than `max_blocks`, a type's `limit` or a built-in slot's maximum. | Remove blocks, or raise max_blocks / limit in the schema. |
+| `layout/placement` | error | A section where `enabled_on` / `disabled_on` forbids it. | Move the section where its enabled_on / disabled_on allows it. |
+| `layout/duplicate-id` | error | Two nodes with one id. | Give every node in the layout its own id. |
+| `layout/id-changed` | error | Upload: an id whose type changed since the installed version. | Keep an id's type across versions: use a new id for a different type. |
+| `layout/store-block` | warning | A layout or saved block links a saved block or code block the package doesn't bundle (a store's own, by id): it shows only in that store. | Export the theme from the store again so it bundles the block, or remove the block: another store doesn't have it. |
+| `composition/invalid` | error | A `compositions/` file that isn't `{ "name", "template" }` with a valid editor template, saved blocks that link back to themselves, or more than 300. | Write it as { "name": "…", "template": { "type": "…", "props": {} } }, linking only bundled saved blocks, never back to itself. |
+| `code-block/invalid` | error | A `code-blocks/` file that isn't a valid code block (name, Liquid template, CSS, settings, queries), or more than 200. | Export it from a store again, or fix it to the code block's settings (name, template, css, fields, queries). |
+| `page/invalid` | error | A `pages/` file that isn't `{ "title", "seo", "templateSuffix", "document", "translations" }` as [Pages](#pages) says: a block colour of its own, a script or an unsafe address, an alternate the theme doesn't have, translations in a language that isn't one of the theme's others, a handle over 80 characters, or more than 20 pages. Its blocks get the layout checks (`layout/…`). | Write it as { "title": "…", "seo": {}, "document": { "version": 2, "blocks": [] }, "translations": {} } with https:, mailto:, tel: or store-path links and no scripts (docs/themes/building-themes.md, "Pages"). |
+| `liquid/parse` | error | Liquid that doesn't parse. | Fix the Liquid syntax. |
+| `liquid/unknown-tag` | error | A tag not in the reference, `{% include %}` included. | Use the tags in the spec's Liquid reference. |
+| `liquid/unknown-filter` | error | A filter not in the reference. | Use the filters in the spec's Liquid reference. |
+| `liquid/inline-script` | error | `<script>` in a section, block or snippet; inline `<script>` in `head.liquid`. | Move the code to the section's script.js, or load a file from layouts/head.liquid with <script src>. |
+| `liquid/event-handler` | error | `on*=` attributes or `javascript:` links. | Attach listeners from script.js; don't use on*= attributes or javascript: links. |
+| `liquid/editor-attributes` | error | A section with blocks that outputs neither `{{ block.editor_attributes }}` nor `{% render block %}`; a `block.liquid` without `{{ block.editor_attributes }}`. | Output {{ block.editor_attributes }} on each block's outer element, or use {% render block %}. |
+| `liquid/missing-snippet` | error | `{% render 'name' %}` of a snippet that doesn't exist. | Add the snippet to snippets/, or fix its name. |
+| `liquid/head-reserved` | error | `head.liquid` setting `<title>`, the description, canonical or `<base>`. | Shintro sets the title, description and canonical tags; remove them from head.liquid. |
+| `liquid/t-missing` | error | A `\| t` key, or a setting's `t:` default, missing from the default language. | Add the key to the default language's locales/<lang>.json. |
+| `liquid/text-fallback` | warning | A section or block falls back to a locale string in Liquid (`if x == blank` … `assign x = 'key' \| t`) instead of giving the setting a `t:` default. | Give the setting the text as its default ("default": "t:<key>") and print the setting: the editor then shows the text, and it stays translatable. |
+| `asset/missing` | error | `\| asset_url`, a CSS `url()`, an image default or prop, a preview naming a file `assets/` doesn't have. | Add the file to assets/, or fix the name. |
+| `html/img-alt` | warning | `<img>` without `alt`. | Add alt="" for decorative images, or describe the image. |
+| `html/img-size` | warning | `<img>` without `width` and `height`. | Add width and height so the page doesn't jump while images load. |
+| `html/external-resource` | warning | Scripts or stylesheets from other sites (`head.liquid`, `import` in scripts). | Put the file in assets/: outside scripts and styles slow the store and can break. |
+| `css/rules` | error | A CSS file or `{% style %}` breaking the [CSS rules](#css-rules). | Follow the CSS rules: no @import/@plugin/@config/@source/@reference, url() only to theme assets or fonts.gstatic.com. |
+| `css/size` | error | A CSS file over 512 KB. | Keep each CSS file under 512 KB. |
+| `css/unprefixed` | warning | A `style.css` rule not starting from the section's class. | Start the selector with the section's class, e.g. .section-<name>. |
+| `css/rtl-physical` | warning | An `"rtl": true` theme using physical CSS (`margin-left`, `text-align: left` …) or Tailwind classes (`ml-4`, `text-left` …). | Use logical properties (margin-inline-start, inset-inline-end, text-align: start, ms-/me- classes). |
+| `css/renamed-variable` | error | A `--store-*` name (Shintro's variables before 2026-11-21) in a setting's `css`, CSS, Liquid, JS or a layout: the message names today's `--huruf-*` one (llms.txt, "Renamed variables"). | Use the --huruf-* name: Shintro's --store-* variables were renamed (llms.txt, "Renamed variables"), and nothing reads the old names. |
+| `locale/invalid` | error | A locale that isn't nested objects of strings, a bad key, a plural without `other`. | Locales are nested objects of strings; plurals have an "other" form. |
+| `locale/missing-file` | error | A language in `theme.json` without `locales/<lang>.json`. | Add locales/<lang>.json for every language in theme.json. |
+| `locale/missing-label` | error | A `t:` label missing from the default language's `.schema.json`. | Add the key to the default language's locales/<lang>.schema.json. |
+| `locale/untranslated` | warning | A key or label missing in a non-default language. | Add the key to this language's locale file (the default language shows meanwhile). |
+| `locale/unknown-language` | warning | A locale file for a language `theme.json` doesn't list. | Add the language to theme.json languages, or remove the file. |
+| `demo/invalid` | error | A `demo/` file that isn't the [demo format](#demo-content): a missing `store.json` or `products.json`, an unknown key (a cost, a SKU), a handle used twice, a variant whose options don't fit, a price with too many decimals, a translation in a language the theme hasn't, a link to an item the demo doesn't have. | Fix the file as building-themes.md's Demo content section describes. |
+| `demo/limit` | error | Over a [demo limit](#demo-content): products, variants, collections, menus and their links, pages, images, languages, a JSON file over 512 KB, `demo/` over 25 MB. | Demos stay small: remove items until it fits the limits (building-themes.md, Demo content). |
+| `demo/image` | error | A `demo/images` file that isn't a JPEG, PNG, WebP or AVIF by its bytes, over 2 MB or 4000 px, or a logo over 512 KB. | Use a JPEG, PNG, WebP or AVIF image of at most 2 MB and 4000 px on its longest side (the logo: 512 KB). |
+| `demo/missing-image` | error | A product, variant, collection or logo naming an image `demo/images` doesn't have. | Add the image to demo/images, or name one that's there. |
+| `demo/link` | error | A link or image in a text, or a menu `url`, that isn't a store path or an `https:` address. | Use a path on the store (/pages-handle, /products/handle) or an https:// address. |
+| `demo/reference` | warning | A product, collection, page or menu the layouts show (pickers, the Menu block) that the demo doesn't have: the preview shows it empty. | Add the item to the demo, so the preview shows it filled. |
+<!-- /generated:rules -->
+
+## 16. Testing
+
+```
+deno task theme:check path/to/my-theme      # a folder
+deno task theme:check my-theme-1.0.0.zip    # or a zip
+```
+
+Without the repo, use the Developer MCP (`check_theme`, Streamable HTTP at `/mcp/dev` on the Shintro
+storefront) or `POST /themeCheck/api/` on the API with the zip as the body. Upload in **Online store ›
+Themes › Upload theme**; open every page in the editor, select every text and type on it, switch the
+language to one written right to left, and toggle dark mode.
+
+## 17. Pitfalls we hit building Orion (and the fix)
+
+1. **Hard-coded texts.** Headings and buttons written in Liquid or as `| t` couldn't be edited or
+   translated. → Settings with `t:` defaults and `| editable` (Orion 2.0.1).
+2. **Liquid fallbacks** (`if heading == blank` → locale text) made fields look empty in the editor.
+   → `t:` default on the setting (`liquid/text-fallback`).
+3. **Look-alike theme blocks** (image, text, link, question, rich text, tab, logo, announcement) beside
+   the built-ins; a gallery block named "Image" that couldn't connect to data. → Built-ins accepted by
+   type; Orion's `quote` renamed `testimonial` because `quote` is a built-in (2.0.5).
+4. **Store content in theme settings**: social links and swatch colours lived in settings.json.
+   → The `social-links` block; swatches are product option data (2.0.3, 2.0.5).
+5. **Rebuilt commerce**: a Liquid gallery, filters, sort, pagination, predictive search, cart upsell,
+   free-shipping bar and payment badges drifted from the platform. → Built-in blocks placed by the
+   sections (2.0.7).
+6. **A hand-animated marquee** had no pause and read every copy aloud. → The built-in Marquee.
+7. **A cart count that only heard its own event** stayed stale after built-in Add to cart.
+   → Listen for `shintro:cart` and re-read `/cart.js` (2.0.4).
+8. **Theme utilities overriding built-ins** (a theme `hidden` beat a built-in's `md:flex`). → Theme
+   Tailwind is scoped to theme markup; style built-ins from `style.css` on `data-slot`/`huruf-*` (2.0.8).
+9. **Two h1s** (hero + product title). → `page_title` with `section.index`; h2 elsewhere (2.0.9).
+10. **Settings that did nothing** and fallbacks hidden in Liquid. → Every default is a schema default
+    or preset value; `visible_if` audit; unused settings removed (2.0.2).
+11. **Blog description and article author rendered by Liquid** weren't editable. → Built-in Rich text
+    and Text blocks bound to `blog.description` / `article.author` (2.0.9).
+12. **An empty product page in the editor** when a store had no products. → An editor-only empty state
+    under `request.design_mode`.
+13. **HTML entities**: only common named entities are decoded in theme HTML; write `→`, `€`, `·`
+    as characters, not `&rarr;`.
+14. **Changing a released theme**: renamed ids and settings lose merchants' edits. Keep ids, setting ids
+    and names stable; when a version must move data, Shintro's own themes add a migration
+    (lib/themes/migrate.ts) that runs when the merchant clicks Update.

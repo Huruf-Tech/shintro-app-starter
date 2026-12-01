@@ -1,0 +1,144 @@
+# Shintro app starter (llms.txt)
+
+> A working external Shintro app (Deno, TypeScript, no framework, no SDK) that uses every kind of
+> integration Shintro has: providers (tax, payments, shipping), checkout fields and checks, discounts,
+> post hooks, dashboard screens, cards and actions, storefront blocks and embeds, the app proxy,
+> checkout embeds and a pixel. Written for an AI (or a person) turning it into a real app.
+
+## Read first
+
+1. This file: the rules and the map.
+2. `docs/app-types.md`: every kind of app Shintro supports.
+   - §2: a recipe per app type (providers, checkout and cart logic, operations, marketing,
+     storefront).
+   - §3: exactly what the Admin API can read and write.
+   - §4: what isn't possible yet.
+   - §5: a step-by-step checklist. Start every new app there.
+3. `docs/apps-llms.txt`: Shintro's app guide for AI tools.
+   - §0: the rules.
+   - §12–18: every hook's input, answer and limits, the provider contracts, scopes, the app.json
+     reference, the app check's rules and the pixel events.
+   - Never guess a hook's fields or answer: look them up there.
+4. `docs/design.md`: the dashboard look (kit.css / kit.js), the checkout look and the storefront look.
+5. `docs/themes-llms.txt`: blocks and embeds follow the theme format (Liquid objects and filters,
+   schema settings, `t:` texts, `--huruf-*` tokens, validator rules).
+6. `docs/apps-guide.md`: the long form, with Node and Python code, when something is unclear.
+
+## The rules that matter most
+
+1. **An external app is any HTTPS server** at `app.json` `url` (an origin, port 443). Shintro posts
+   signed hooks to `url + webhook.path`, frames `url + screen` in the dashboard, forwards the store's
+   `/apps/<handle>/*` to `url + /proxy/*`, and frames `url + checkout screen` at checkout. Your server
+   calls the Admin API at `https://shintro.com/appApi/api/*`, signed.
+2. **Verify everything Shintro sends** with `server/shintro.ts`:
+   - hooks: `verifyHook`;
+   - the proxy: `verifyProxy`, plus a request id seen only once;
+   - screens: `verifyIdToken` (`dest` = the store).
+   - Never trust a store id sent by a page or a shopper.
+3. **Pre hooks:**
+   - answer 200 + JSON that fits the answer schema **exactly** (unknown keys are refused), within
+     2 s (15 s for payments, booking, 3PL, e-invoicing);
+   - shopper text is plain text in the shopper's language;
+   - broadcast hooks fall back to their safe answer on error (`{ action: "allow" }`).
+4. **Post hooks:** answer 2xx at once, then work. They come at least once and in any order: dedupe
+   by the envelope `id`.
+5. **Ask for the fewest fields and scopes.** Only approved fields arrive (an unticked optional field
+   is absent: handle it missing). A personal field needs a `reason`, and then `listing.privacy`.
+6. **Every app lists the 8 lifecycle and privacy webhooks** (post, no fields) and honours them.
+7. **A provider lists every hook of its contract.** Money and bookings happen once per
+   `idempotencyKey`.
+8. **`test: true` = do nothing real.**
+9. **Money is integer minor units** (cents) everywhere: in hooks, the API and settings. Rates are
+   basis points (1800 = 18%).
+10. **Screens use the dashboard kit** (`server/static/kit.css` + `kit.js`), never a design of their
+    own:
+    - every string in `COPY` (en + ar …), RTL-safe;
+    - skeletons, empty states and toasts;
+    - the save bar, or a card's `dirty`/`save` messages.
+11. **Blocks use the store's theme tokens** and logical CSS:
+    - every shopper text is a setting with a `t:` default (`| editable`) or `| t`;
+    - CSS is scoped to the app automatically;
+    - `script.js` never runs in checkout or on account and order pages.
+12. **Secrets stay on the server.** Install data (`app.settings`), checkout `config` and block markup
+    are public.
+13. **Check before you finish:**
+    - `deno task test`;
+    - `deno task pack`, then upload (Apps › Private apps): the app check must report 0 errors;
+    - Send test event on every hook you handle;
+    - raise `version` on every upload.
+
+## Map: where each capability lives
+
+| Capability | app.json | Server |
+|---|---|---|
+| Hook routing + safe fallbacks | `webhooks[]` (path `/hooks/<topic>`) | `server/hooks/index.ts` (`PRE`, `POST` tables) |
+| Tax provider | `provides: ["tax"]`, `tax/calculate` | `server/hooks/tax.ts` |
+| Payment provider | `provides[{ module: "payments", currencies, refunds, methods }]`, `payments/start|confirm|check|refund`, scope `write_payments` | `server/hooks/payments.ts`; gateway page `server/screens/pay.ts` |
+| Checkout card fields (payment apps) | `embeds.checkout[{ target: "payment.method" }]`, field `embedded` on `payments/start` | `server/screens/checkout-payment.ts`, `POST /checkout/confirm` in `server/main.ts`; switched on by `PUT /checkout` in `server/screens/api.ts` |
+| Shipping provider | `provides: ["shipping"]`, `shipping/rates`, `shipping/book` | `server/hooks/shipping.ts` |
+| Checkout fields + validation | `checkoutFields[]`, `checkout/validate` (`critical: false`) | `server/hooks/checkout.ts` `validate` |
+| Discounts | `discounts/calculate` (`critical: false`) | `server/hooks/checkout.ts` `discounts` |
+| Post hook + Admin API writes | `orders/paid`, scope `write_orders` | `server/hooks/orders.ts`, `server/api.ts` |
+| Lifecycle and privacy | 8 webhooks | `server/hooks/lifecycle.ts`, `eraseStore` in `server/store.ts` |
+| Sidebar screen | `screens[]` | `server/screens/settings.ts` + `server/screens/api.ts` |
+| Record card that saves with the page | `embeds.dashboard[{ target: "product.sidebar" }]`, `metafields[]` | `server/screens/product-card.ts` |
+| Menu and bulk dialogs | `embeds.dashboard[{ target: "order.menu" | "orders.bulk", label }]` | `server/screens/order-note.ts` |
+| Storefront block + app proxy | `blocks`, `"proxy": true` | `package/blocks/banner/`, `server/proxy.ts` |
+| Site-wide embed | `embeds.storefront[{ target, name }]` | `package/embeds/announcement/` |
+| Pixel | `pixels[]`, `csp.connect` | `package/pixels/events.js`, `POST /pixel` in `server/main.ts` |
+| Per-store data | — | `server/store.ts` (Deno KV under `["store", id, …]`) |
+
+## Recipes
+
+- **A new pre hook:**
+  1. Add the webhook (topic, phase `pre`, path `/hooks/<topic>`, fields from apps-llms §12) to
+     `app.json`.
+  2. Add a handler file and an entry in `PRE` (with `fallback` for broadcast hooks).
+  3. Answer exactly the schema.
+- **A new post hook:** the same, with an entry in `POST`. Do the work after answering.
+- **Another provider** (fulfilment, stock, messages, gift-cards, e-invoicing, fraud, address, rates,
+  search, translation, b2b-terms): add the module to `provides` with every hook of its contract
+  (apps-llms §13), plus its scopes and options; then handle each hook.
+- **A storefront block:**
+  1. Create `package/blocks/<name>/` with `schema.json`, `block.liquid` (root prints
+     `{{ block.editor_attributes }}`), `style.css` and optionally `script.js`.
+  2. Add the labels to `locales/*.schema.json` and the default texts to `locales/*.json`, in every
+     language.
+  3. Add `<name>` to `blocks`.
+  4. Data: `app.settings` (install data), `queries` on your `contentTypes`, products, collections or
+     pages, and the page's objects.
+- **Shopper submissions** (reviews, questions):
+  1. Add a `contentTypes[]` entry with `acceptsSubmissions: true`.
+  2. Post the form to `/__shintro/action` with `_action=content:create` and `_type=app_<handle>_<key>`.
+  3. Moderate entries with `/content/<key>/entries`.
+- **A dashboard card / action / bulk action:**
+  1. Add the `embeds.dashboard` entry.
+  2. Write a page with `page()` from `server/screens/page.ts`.
+  3. Read `kit.context.ids`.
+  4. For cards, answer `save` with `saved` or `save-failed` within 10 s.
+- **Settings the storefront reads:** write them with `PUT /install-data` (public, 16 KB), and read them
+  in Liquid as `app.settings.*` and in pixels as `shintro.settings`.
+- **A paid app:** add `pricing` (apps-llms §0 rule 10), and report usage with `POST /billing/usage`.
+- **Port to Node / Python / another stack:** keep the routes in `server/main.ts`, and port
+  `server/shintro.ts` (apps-guide §5–6 have Node and Python versions). The tests in
+  `server/shintro_test.ts` use Shintro's own signing examples.
+
+## Not available yet (don't build on these)
+
+The full list is in `docs/app-types.md` §4. The ones people hit most:
+
+- **Courier delivery status and transfer bookings:** not live yet, but planned
+  (`docs/planned-couriers.md`).
+  - Today a courier books orders and returns `trackingUrl`, and shoppers track there.
+  - Don't declare the planned hooks yet: the app check refuses them. Keep the courier's API behind one
+    module and the bookings in your own database, so they slot in later.
+- **Admin API writes with no route:** creating discounts, customers, draft orders, store credit,
+  refunds, cancellations, pages or translations. Some scopes exist without routes (`docs/app-types.md`
+  §3): don't ask for them.
+
+- **Checkout embed targets:** `form.footer`, `summary.footer`, `shipping.rate` and `order-status` are
+  validated in app.json but not drawn. `payment.method` and `form.header` are drawn.
+- **Editor embeds** (`embeds.editor`: panel, action, block.action): validated, not drawn.
+- **Your own JavaScript in checkout or on account and order pages:** never, by design.
+- **Reading an app metafield in a block's Liquid:** not documented yet. Read it through the Admin
+  API, or put what blocks need in install data or a content type.

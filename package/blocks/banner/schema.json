@@ -1,0 +1,21 @@
+{
+  "name": "t:blocks.banner.name",
+  "settings": [
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "t:blocks.banner.heading",
+      "default": "t:blocks.banner.heading_default"
+    },
+    {
+      "type": "select",
+      "id": "tone",
+      "label": "t:blocks.banner.tone",
+      "options": [
+        { "value": "card", "label": "t:blocks.banner.tone_card" },
+        { "value": "primary", "label": "t:blocks.banner.tone_primary" }
+      ],
+      "default": "card"
+    }
+  ]
+}

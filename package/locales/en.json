@@ -1,0 +1,17 @@
+{
+  "app": { "name": "Starter app" },
+  "listing": {
+    "tagline": "A sample of everything a Shintro app can do.",
+    "description": "A starting point for Shintro app developers. It calculates tax per shipping country, quotes a flat shipping rate and books shipments, takes pretend payments with Demo Pay (on its own page or in checkout's card fields), adds a gift-wrap field and a multi-buy discount to checkout, puts a card on the product page and a note action on orders, and adds a block, a site-wide announcement and an analytics pixel to the store.\n\nFor development stores only: Demo Pay never moves money."
+  },
+  "screens": { "settings": "Settings" },
+  "actions": { "note": "Add a timeline note", "noteMany": "Add a timeline note" },
+  "metafields": { "care": "Care instructions" },
+  "checkout": { "giftWrap": "Gift wrap this order", "giftMessage": "Gift message" },
+  "blocks": {
+    "banner": {
+      "heading_default": "Made with care",
+      "signed_in": "Welcome back! You're signed in."
+    }
+  }
+}
