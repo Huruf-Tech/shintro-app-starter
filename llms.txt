@@ -76,6 +76,7 @@
 | Payment provider | `provides[{ module: "payments", currencies, refunds, methods }]`, `payments/start|confirm|check|refund`, scope `write_payments` | `server/hooks/payments.ts`; gateway page `server/screens/pay.ts` |
 | Checkout card fields (payment apps) | `embeds.checkout[{ target: "payment.method" }]`, field `embedded` on `payments/start` | `server/screens/checkout-payment.ts`, `POST /checkout/confirm` in `server/main.ts`; switched on by `PUT /checkout` in `server/screens/api.ts` |
 | Shipping provider | `provides: ["shipping"]`, `shipping/rates`, `shipping/book` | `server/hooks/shipping.ts` |
+| Courier options under its rate (time slot, pickup point; they re-price the rate) | `embeds.checkout[{ target: "shipping.rate" }]`, field `quote.options` on `shipping/rates` | `server/screens/rate-options.ts`, priced in `server/hooks/shipping.ts`; docs/couriers.md |
 | Stock transfers (courier) | `shipping/quote-transfer`, `shipping/book-transfer`, `shipping/cancel-transfer` | `server/hooks/shipping.ts` (`docs/couriers.md`) |
 | Delivery updates | scope `write_fulfillments` (orders) | `reportDelivery()` in `server/hooks/shipping.ts`; demo card in `server/screens/settings.ts` |
 | Checkout fields + validation | `checkoutFields[]`, `checkout/validate` (`critical: false`) | `server/hooks/checkout.ts` `validate` |
@@ -129,14 +130,12 @@
 
 The full list is in `docs/app-types.md` §4. The ones people hit most:
 
-- **A courier's pickup-point or time-slot picker at checkout** (`embeds.checkout` `shipping.rate`):
-  validated, not drawn.
 - **Admin API writes with no route:** creating discounts, customers, draft orders, store credit,
   refunds, cancellations, pages or translations. Some scopes exist without routes (`docs/app-types.md`
   §3): don't ask for them.
 
-- **Checkout embed targets:** `form.footer`, `summary.footer`, `shipping.rate` and `order-status` are
-  validated in app.json but not drawn. `payment.method` and `form.header` are drawn.
+- **Checkout embed targets:** `form.footer`, `summary.footer` and `order-status` are validated in
+  app.json but not drawn. `payment.method`, `form.header` and `shipping.rate` are drawn.
 - **Editor embeds** (`embeds.editor`: panel, action, block.action): validated, not drawn.
 - **Your own JavaScript in checkout or on account and order pages:** never, by design.
 - **Reading an app metafield in a block's Liquid:** not documented yet. Read it through the Admin

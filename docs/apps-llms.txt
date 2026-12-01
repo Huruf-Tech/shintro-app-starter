@@ -199,9 +199,14 @@ Lines, ≤ 5 MB, ≤ 5 000 lines), `GET /bulk/:id` (status, line errors, a 15-mi
     `init.context` names the record (none on a new one) or the selected ids. A card's edits join the
     page's save bar: send `dirty`, then answer `save` (the record saved first, its id in
     `context.ids`) with `saved` or `save-failed`.
-  - `checkout`: `payment.method` (payment apps: their own card fields under their method) and
-    `form.header` (express wallet buttons) are drawn; `form.footer`, `summary.footer`,
-    `shipping.rate` (carrier apps) and `order-status` are validated, drawn later. Switch them on per
+  - `checkout`: `payment.method` (payment apps: their own card fields under their method),
+    `form.header` (express wallet buttons) and `shipping.rate` (carrier apps: their options under
+    their rate) are drawn; `form.footer`, `summary.footer` and `order-status` are validated, drawn
+    later. `shipping.rate`: the same bridge plus `init.rate` and `init.values`, page `change
+    { values }` (≤ 10 keys `a-z0-9_`, strings ≤ 200: saved on the cart, every carrier re-quoted),
+    checkout `rate { rate }`; your `shipping/rates` gets `quote.options` (`{ <handle>: values }`) and
+    sets the price (never the frame); the order keeps `shippingOptions`; `shipping/book` gets
+    `shipment.options`; `submit` → `submitted { ok, message? }` can stop the order. Switch them on per
     store with `PUT /checkout { on: [targets], config?: { public strings } }`; not shown in test
     mode. The frame is NOT sandboxed, loads `<url><screen>?sid=<install id>` (send
     `frame-ancestors` for the store's addresses; `https:` until the API lists domains) and talks
@@ -1749,6 +1754,7 @@ Input (`data`):
 - quote.origin.zip?: string length ≤ 20 [store]
 - quote.origin.country: country [store]
 - quote.destination: Address
+- quote.options?: { [string length ≤ 40]: { [string /^[a-z][a-z0-9_]{0,39}$/]: string length ≤ 200 } } [order]
 Answer: {
   rates: {
     id: string length 1–100;
@@ -2268,6 +2274,7 @@ Input (`data`):
 - shipment.height?: number ≥ 0 [order]
 - shipment.codAmount?: money [order]
 - shipment.service?: string length ≤ 100 [order]
+- shipment.options?: { [string length ≤ 40]: string length ≤ 200 } [order]
 - from: Location
 - to: Address
 - test: boolean [order]

@@ -20,20 +20,27 @@
 import type { TEnvelope } from "./index.ts";
 import { admin } from "../api.ts";
 import { kv, settingsOf } from "../store.ts";
+import { config } from "../config.ts";
 
 const DAYS_14 = 14 * 24 * 60 * 60 * 1000;
 const HOUR = 60 * 60 * 1000;
 const trackingNumber = () => `DEMO${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
 
-export async function rates(data: { quote: { currency: string } }, envelope: TEnvelope) {
+export async function rates(
+  data: { quote: { currency: string; options?: Record<string, Record<string, string>> } },
+  envelope: TEnvelope,
+) {
   const { shipping } = await settingsOf(envelope.store);
   // One flat rate in one currency (a real carrier prices by weight and destination: quote.parcel, quote.destination).
   if (data.quote.currency !== shipping.currency) return { rates: [] };
+  // The shopper's choices in this app's frame under its rate (server/screens/rate-options.ts): an evening
+  // slot costs half as much again. Only our own handle's choices are ours to use.
+  const evening = data.quote.options?.[config.handle]?.slot === "evening";
   return {
     rates: [{
       id: "standard",
       name: shipping.name,
-      price: shipping.price,
+      price: evening ? Math.round(shipping.price * 1.5) : shipping.price,
       estimate: { minDays: shipping.minDays, maxDays: shipping.maxDays },
     }],
   };

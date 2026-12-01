@@ -36,7 +36,11 @@ export async function screenApi(req: Request, path: string): Promise<Response> {
       // Install data: blocks, embeds and pixels read it as app.settings / shintro.settings. Public: no secrets.
       await admin(store, "PUT", "/install-data", { banner: settings.banner });
       // Checkout embeds: which targets are on, and their public config (sent to the frame's init).
-      await admin(store, "PUT", "/checkout", { on: settings.payOnCheckout ? ["payment.method"] : [], config: {} });
+      // Demo Pay's card fields, and the courier's delivery-time options under its rate (shipping.rate).
+      await admin(store, "PUT", "/checkout", {
+        on: [...(settings.payOnCheckout ? ["payment.method"] : []), "shipping.rate"],
+        config: {},
+      });
       return json(settings);
     }
 

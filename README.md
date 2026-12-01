@@ -119,7 +119,7 @@ and a plan that includes private apps.
 | you → Shintro | **Admin API**: `https://shintro.com/appApi/api/<route>` | HMAC signature per request (`api.ts`); no OAuth, no tokens |
 | dashboard → you | **Screens and embeds**: your pages in a sandboxed iframe, `?id_token=<jwt>&language=&theme=` | the ID token (HS256, 60 s), sent to your API in `X-Shintro-Id-Token` |
 | store → you | **App proxy**: `https://<store>/apps/<handle>/<path>` → `<url>/proxy/<path>` | HMAC signature with store and customer (`verifyProxy`) |
-| checkout → you | **Checkout frames**: your page under your payment method | the bridge; it only talks to the origin `init` came from |
+| checkout → you | **Checkout frames**: your page under your payment method or courier rate | the bridge; it only talks to the origin `init` came from |
 | Shintro → shoppers | **Blocks, embeds, pixels**: your Liquid, CSS and JS from the package, run by Shintro | scoped CSS, reviewed scripts, sandboxed pixels |
 
 The shared secret signs all of it. Keep it on your server only; rotate it in the app's page (the old
@@ -183,6 +183,7 @@ Your code never runs on checkout's own page. What you can do there today:
 | Check addresses | the `address` provider (`address/check`) |
 | Fraud screening | the `fraud` provider (`checkout/risk`) |
 | Card fields or wallet buttons on checkout | **checkout embeds** (payment apps): `payment.method` under your method, `form.header` for express buttons. Switched on with `PUT /checkout`; the bridge is in `server/screens/checkout-payment.ts` and the guide §7 |
+| Courier options under the rate (time slot, pickup point) that change the price | **checkout embed** `shipping.rate` + `quote.options` in `shipping/rates`; example `server/screens/rate-options.ts`, docs/couriers.md |
 | After the order | post hooks (`checkouts/completed`, `orders/created`, `orders/paid` …) and the `checkout_completed` pixel event |
 
 These checkout embed targets are accepted in `app.json` but **not drawn yet**: `form.footer`,

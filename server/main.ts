@@ -21,6 +21,7 @@ import { settingsScreen } from "./screens/settings.ts";
 import { productCard } from "./screens/product-card.ts";
 import { orderNote } from "./screens/order-note.ts";
 import { checkoutPayment } from "./screens/checkout-payment.ts";
+import { rateOptions } from "./screens/rate-options.ts";
 import { pay } from "./screens/pay.ts";
 
 const STATIC = new URL("./static", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
@@ -36,6 +37,7 @@ Deno.serve({ port: config.port }, async (req) => {
     if (path === "/screens/product-card") return productCard();
     if (path === "/screens/order-note") return orderNote();
     if (path === "/checkout/payment") return checkoutPayment();
+    if (path === "/checkout/options") return rateOptions();
     if (path === "/checkout/confirm" && req.method === "POST") return await confirmEmbedded(req);
     const payPath = path.match(/^\/pay\/([^/]+)\/([^/]+)$/);
     if (payPath) return await pay(req, payPath[1], payPath[2]);

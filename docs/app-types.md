@@ -92,6 +92,8 @@ Fields are dotted paths into the hook's input (`cart.lines.total`; arrays add no
 
 #### Courier / carrier (`provides: ["shipping"]`, several per store)
 - **Rates:** `shipping/rates` (non-critical, every carrier at once, checkout's 3 s budget).
+  - Options under your rate (a time slot, a pickup point) that can change its price: the `shipping.rate`
+    checkout embed and `quote.options` (docs/couriers.md; example `server/screens/rate-options.ts`).
   - Fields to ask for:
     - `quote.currency`, `quote.subtotal`;
     - `quote.parcel.weight` (and `length`, `width`, `height`);
@@ -306,8 +308,9 @@ isn't possible either. Don't ask for a scope you can't use; it only makes the in
 
 ## 4. Not possible yet
 
-- **Checkout embed targets** `form.footer`, `summary.footer`, `shipping.rate` and `order-status`: they
-  are validated but not drawn. Only `payment.method` and `form.header` (express buttons) are drawn.
+- **Checkout embed targets** `form.footer`, `summary.footer` and `order-status`: they are validated but
+  not drawn. `payment.method`, `form.header` (express buttons) and `shipping.rate` (a carrier's options
+  under its rate) are drawn.
 - **Editor embeds** (`embeds.editor`): validated, not drawn.
 - **Your own code in checkout, or on account and order pages:** never, by design. Use checkout fields,
   hooks, checkout embeds (payments) and Liquid-only blocks.

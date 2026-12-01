@@ -27,6 +27,25 @@ The starter does all three: `server/hooks/shipping.ts` handles them, and the Set
   - Answer `{ trackingNumber, carrier, trackingUrl?, labelUrl? }`, with https links.
   - Book once per `idempotencyKey`, and use your courier's sandbox when `test` is true.
   - `shipment.codAmount` is the cash to collect on delivery, and `shipment.service` is your rate's id.
+  - `shipment.options` are the shopper's choices from your options frame (below).
+
+### Options under your rate (a time slot, a pickup point)
+
+A small page of yours shows under your rate at checkout while it's selected, like a payment app's
+card fields. The shopper's choices can change your price:
+
+1. Declare `{ "target": "shipping.rate", "screen": "/checkout/options" }` in `embeds.checkout`, and
+   ask for `quote.options` in `shipping/rates` (and `shipment.options` in `shipping/book`).
+2. Switch it on per store: `PUT /checkout { "on": ["shipping.rate"] }`.
+3. Your page sends `change { values }` (up to 10 keys like `slot`, string values up to 200 characters).
+   Checkout saves them and asks `shipping/rates` again with `quote.options = { "<your handle>": values }`,
+   so you price the rate for them. The frame never sets a price.
+4. On Pay, checkout asks your page `submit`; answer `submitted { ok }` (`ok: false` with a `message`
+   stops the order). The placed order keeps the choices (`shippingOptions`), shown on the merchant's
+   order page and sent to `shipping/book` as `shipment.options`.
+
+The starter's page is `server/screens/rate-options.ts` (Any time / Evening, evening costs 1.5×,
+priced in `server/hooks/shipping.ts`). The guide's "Checkout embeds" section has the whole bridge.
 
 ## 2. Stock transfers
 

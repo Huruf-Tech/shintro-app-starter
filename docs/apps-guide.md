@@ -603,7 +603,7 @@ write: you get a 400 with its message (or a 502 or 503 when it failed).
 | `GET/PUT /install-data` | your own | up to 16 KB of JSON per install |
 | `GET /billing` | your own | the price this store approved, its period, usage so far (`charged: false`: none) |
 | `POST /billing/usage` `{ amount, description, key }` | your own | usage in the store's billing currency's minor units; `key` (8–80 of `A-Za-z0-9_.:-`) makes it once; 422 `cap_reached` past the approved monthly cap |
-| `PUT /checkout` `{ on, config? }` | your own | which of your checkout embeds are on, and their public settings (§7) |
+| `PUT /checkout` `{ on, config? }` | your own | which of your checkout embeds are on (`payment.method`, `form.header`, `shipping.rate`), and their public settings (§7) |
 | `POST /shipments/:trackingNumber/events` `{ id, status, at, message?, location? }` | `write_fulfillments` for orders; none for transfers | a delivery update for a shipment you booked (§12) |
 | `GET /payments/sessions/:id` | `write_payments` | a payment session of yours |
 | `POST /payments/sessions/:id/resolve` `{ reference?, amount?, currency? }` | `write_payments` | paid (§11) |
@@ -694,8 +694,8 @@ their lists: `orders`, `products`, `customers`, `collections`, `draft-orders`.
 Cards are titled with your app's name and logo (Shintro draws the card; your page fills its body).
 A card shows on the record's page and on its new-record page (with no id until it's saved).
 
-**Checkout** (`payment.method` and `form.header` are drawn today; the others are validated, drawn
-in a later release):
+**Checkout** (`payment.method`, `form.header` and `shipping.rate` are drawn today; the others are
+validated, drawn in a later release):
 
 | Target | Where | Who |
 |---|---|---|
@@ -706,8 +706,38 @@ in a later release):
 | `shipping.rate` | Under your own courier rate, while it's selected (a pickup point, a time slot) | carrier apps (`provides: shipping`) |
 | `order-status` | The order status (thank-you) page | any app |
 
-Checkout embeds never change totals (that's what hooks are for), and see only what their target
-gives them. Lookalike payment buttons and the like are refused in app review.
+Checkout embeds never set a price themselves (that's what hooks are for), and see only what their
+target gives them. Lookalike payment buttons and the like are refused in app review.
+
+### Checkout embeds: a carrier's options under its rate
+
+A carrier app can show its own options under its rate while the shopper has it picked: a pickup
+point, a delivery time slot, a building code. Choices can change the price, which **your
+`shipping/rates` sets**, never the frame.
+
+1. **Declare** `{ "target": "shipping.rate", "screen": "/checkout/options" }` in `embeds.checkout`,
+   and ask for the `quote.options` field in your `shipping/rates` webhook (and
+   `shipment.options` in `shipping/book`).
+2. **Switch it on** per store with `PUT /checkout { "on": ["shipping.rate"], "config"?: { … } }`
+   (public strings only). Not shown in test mode.
+3. **Your page** loads under your rate (`?sid=<install id>`: let only that store frame it, as for
+   payment frames), with a transparent background. The bridge, as for payment frames (say `hello`
+   until `init`, then use `init`'s origin both ways):
+
+| From | Message | Meaning |
+|---|---|---|
+| your page | `{ type: "hello" }` | loaded; repeat every few hundred ms until `init` |
+| checkout | `{ type: "init", target: "shipping.rate", rate: { id, name, price }, currency, language, dir, theme, config, values }` | `values`: the shopper's choices so far (what the rates are priced for) |
+| your page | `{ type: "ready" }`, `{ type: "empty" }`, `{ type: "resize", height }` | as for payment frames (`empty`: nothing to choose here) |
+| your page | `{ type: "change", values }` | the shopper's choices: up to 10 keys (`a-z 0-9 _`, starting with a letter), each a string of up to 200 characters. Checkout saves them on the cart and asks every carrier for its rates again |
+| checkout | `{ type: "rate", rate }` | the rate as priced now (after a change, or another of your rates picked) |
+| checkout | `{ type: "submit", id }` | the shopper pressed Pay: check your options |
+| your page | `{ type: "submitted", id, ok, message? }` | `ok: false` stops the order, with your `message` (the shopper's language, up to 300) |
+
+4. **Pricing:** `shipping/rates` gets `quote.options` as `{ "<your handle>": values }`: price your
+   rates for them (another carrier's choices aren't yours to use). Answer as always.
+5. **The order** keeps the choices for your rate (`shippingOptions`, shown on the order page), and
+   `shipping/book` gets them as `shipment.options`.
 
 ### Checkout embeds: paying on Shintro's checkout
 
@@ -3682,6 +3712,7 @@ A carrier quotes its rates for a cart (every enabled carrier at once, non-critic
 | `quote.origin.zip` (optional) | string length ≤ 20 | store |
 | `quote.origin.country` | country | store |
 | `quote.destination` | [Address](#address) |  |
+| `quote.options` (optional) | { [string length ≤ 40]: { [string /^[a-z][a-z0-9_]{0,39}$/]: string length ≤ 200 } } | order |
 
 **Answer** (strict: unknown keys are refused):
 
@@ -6532,6 +6563,7 @@ The shipment's carrier books it and returns its tracking number and label.
 | `shipment.height` (optional) | number ≥ 0 | order |
 | `shipment.codAmount` (optional) | money | order |
 | `shipment.service` (optional) | string length ≤ 100 | order |
+| `shipment.options` (optional) | { [string length ≤ 40]: string length ≤ 200 } | order |
 | `from` | [Location](#location) |  |
 | `to` | [Address](#address) |  |
 | `test` | boolean | order |

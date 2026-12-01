@@ -1,7 +1,7 @@
 {
   "handle": "starter-app",
   "name": "t:app.name",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "developer": {
     "name": "Your company",
     "email": "dev@example.com",
@@ -100,6 +100,10 @@
         {
           "path": "quote.currency",
           "required": true
+        },
+        {
+          "path": "quote.options",
+          "required": false
         }
       ]
     },
@@ -115,6 +119,10 @@
         {
           "path": "test",
           "required": true
+        },
+        {
+          "path": "shipment.options",
+          "required": false
         }
       ]
     },
@@ -391,6 +399,10 @@
       {
         "target": "payment.method",
         "screen": "/checkout/payment"
+      },
+      {
+        "target": "shipping.rate",
+        "screen": "/checkout/options"
       }
     ],
     "storefront": [
