@@ -44,6 +44,10 @@ card fields. The shopper's choices can change your price:
    stops the order). The placed order keeps the choices (`shippingOptions`), shown on the merchant's
    order page and sent to `shipping/book` as `shipment.options`.
 
+Also: say `ready` within 8 s (else the frame is removed), answer `submit` within 10 s (else the order
+stops), `change {}` clears your choices, and the cart keeps one carrier's choices at a time (the last
+to send `change`). Values are text only: never prices, personal data or secrets.
+
 The starter's page is `server/screens/rate-options.ts` (Any time / Evening, evening costs 1.5×,
 priced in `server/hooks/shipping.ts`). The guide's "Checkout embeds" section has the whole bridge.
 

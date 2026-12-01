@@ -191,6 +191,13 @@ Lines, ≤ 5 MB, ≤ 5 000 lines), `GET /bulk/:id` (status, line errors, a 15-mi
   id } }` (pages `order`, `product`, `customer`, `collection`, `draft-order`), `close` (dialogs),
   `resize { height }` (dialogs and cards, 120 to 2 000), `dirty { dirty }`, `saved { id }`,
   `save-failed { id, message }` (cards: answer `save` within 10 s), `reload` (cards and dialogs).
+- `open { url, popup? }`: the dashboard opens any `https` page outside the sandbox (new tab, or a small
+  window with `popup: true`), with no opener or referrer; only right after a click in the screen.
+  OAuth: the screen gets a one-time start link from its server (random ticket, single use, 5 min,
+  bound to store + staff; never the ID token in a URL) and opens it; the start page sets `state` +
+  PKCE and redirects to the provider; the callback (on your own address) checks `state`, exchanges
+  the code server-side and keeps the tokens encrypted on the server; the screen polls its own API
+  until connected. Never redirect or open popups from the screen itself (they stay sandboxed).
 - `embed.<surface>[]` (`{ target, label?, icon?, screen }`, each target once per app; several apps
   stack on one target). `screen`: any path under the app (needn't be in `screens`).
   - `dashboard` (drawn): `<record>.form.header|form.footer|sidebar` (cards; titled with the app's
@@ -206,7 +213,11 @@ Lines, ≤ 5 MB, ≤ 5 000 lines), `GET /bulk/:id` (status, line errors, a 15-mi
     { values }` (≤ 10 keys `a-z0-9_`, strings ≤ 200: saved on the cart, every carrier re-quoted),
     checkout `rate { rate }`; your `shipping/rates` gets `quote.options` (`{ <handle>: values }`) and
     sets the price (never the frame); the order keeps `shippingOptions`; `shipping/book` gets
-    `shipment.options`; `submit` → `submitted { ok, message? }` can stop the order. Switch them on per
+    `shipment.options`; `submit` → `submitted { ok, message? }` can stop the order. Timing: `ready`
+    within 8 s (else the frame is removed), `change` debounced 400 ms, `submit` answered within 10 s
+    (else the order stops). The cart keeps one carrier's choices (the last frame to send `change`);
+    `change {}` clears them. Values are text only: no prices, personal data or secrets. Internal
+    couriers: `courierApp` has no options frame yet; add the embed, page and pricing yourself. Switch them on per
     store with `PUT /checkout { on: [targets], config?: { public strings } }`; not shown in test
     mode. The frame is NOT sandboxed, loads `<url><screen>?sid=<install id>` (send
     `frame-ancestors` for the store's addresses; `https:` until the API lists domains) and talks
@@ -560,7 +571,7 @@ privacy/store-erase | post | mandatory |  | queue |
 - embeds.dashboard[].target: string length ≤ 40 (Not a dashboard target: use <record>.form.header, .form.footer, .sidebar or .menu (order, product, customer, collection, draft-order), or <list>.bulk (orders, products …)). `<record>.form.header`, `.form.footer`, `.sidebar` or `.menu` (order, product, customer, collection, draft-order), or `<list>.bulk` (orders, products, customers, collections, draft-orders). Once each.
 - embeds.dashboard[].label?: string length 1–60 (Write a t: key as t:<letters, digits, _ . ->). The menu item's or bulk action's text (required there); cards are titled with the app's name.
 - embeds.dashboard[].screen: string /^\/(?:[A-Za-z0-9_~-][A-Za-z0-9._~-]*(?:\/[A-Za-z0-9_~-][A-Za-z0-9._~-]*)*)?$/ length ≤ 200. The page it opens: any path under the app (it needn't be in `screens`).
-- embeds.checkout?: list of objects (≤ 6). Checkout embeds: `payment.method` and `form.header` are drawn; the others are validated, drawn in a later release.
+- embeds.checkout?: list of objects (≤ 6). Checkout embeds: `payment.method`, `form.header` and `shipping.rate` are drawn; the others are validated, drawn in a later release.
 - embeds.checkout[].target: string length ≤ 40 (Not a checkout target: use form.header, form.footer, summary.footer, payment.method, shipping.rate, order-status). `form.header`, `form.footer`, `summary.footer`, `payment.method` (payment apps), `shipping.rate` (carrier apps) or `order-status`. Once each.
 - embeds.checkout[].screen: string /^\/(?:[A-Za-z0-9_~-][A-Za-z0-9._~-]*(?:\/[A-Za-z0-9_~-][A-Za-z0-9._~-]*)*)?$/ length ≤ 200. The page it shows: any path under the app.
 - embeds.editor?: list of objects (≤ 3). Page editor embeds (validated, not drawn yet).

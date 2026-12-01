@@ -10,6 +10,7 @@
  *   kit.t(key, vars?)          a string of COPY in the dashboard's language ("{name}" placeholders)
  *   kit.api(path, { method, body })   this server's screen API (/api + path), JSON both ways
  *   kit.toast(text, error?)    kit.title(text)    kit.loading(on)
+ *   kit.open(url, popup?)      a page outside the dashboard (OAuth sign-in), from a click handler
  *   kit.money(minor, currency) kit.date(iso)      kit.lang    kit.context ({ page, ids, target? } in cards and dialogs)
  *   kit.ready(fn)              called after every init (theme or language change): redraw strings there
  *   kit.on(type, fn)           other dashboard messages ("save" and "discard" in cards)
@@ -77,6 +78,8 @@ const kit = {
   toast: (message, error) => kit.send({ type: "toast", message: String(message), ...(error ? { error: true } : {}) }),
   title: (title) => kit.send({ type: "title", title }),
   loading: (loading) => kit.send({ type: "loading", loading }),
+  // Opens a page outside the dashboard (an OAuth sign-in, your own site): call it in a click handler.
+  open: (url, popup) => kit.send({ type: "open", url: String(url), ...(popup ? { popup: true } : {}) }),
   digits: (currency) => MINOR_UNITS[String(currency).toUpperCase()] ?? 2,
   money(minor, currency) {
     const digits = kit.digits(currency);

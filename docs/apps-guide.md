@@ -739,6 +739,26 @@ point, a delivery time slot, a building code. Choices can change the price, whic
 5. **The order** keeps the choices for your rate (`shippingOptions`, shown on the order page), and
    `shipping/book` gets them as `shipment.options`.
 
+What else to know:
+
+- **Timing:** say `ready` within 8 s or checkout removes your frame (your rate stays, with no
+  options). `change` is sent on after 400 ms without another one, then the rates are asked again (your
+  `shipping/rates` within checkout's 3 s, as always). Answer `submit` within 10 s: no answer stops the
+  order with checkout's own "Choose your delivery options to continue." message.
+- **One carrier's choices at a time:** the cart keeps the choices of the carrier whose frame sent them
+  last. Another carrier's `change` replaces them, and an order placed with another carrier's rate
+  doesn't carry them.
+- **Values are text:** strings only (numbers and choices as text), checked by Shintro for size and
+  shape only; check them yourself in `shipping/rates` and `shipping/book`. Never put personal data,
+  prices or secrets in them (the merchant sees them on the order).
+- **Clearing:** send `change` with `{}` to remove your choices (the rates are asked again without them).
+- **Not shown** in test mode, nor when your app isn't linked as a carrier, nor without
+  `"shipping.rate"` in your `PUT /checkout` `on` list. The frame's origin is allowed in checkout's
+  `frame-src` while it's on.
+- **Internal apps:** the courier kit (`courierApp`, `apps/_shared/courier.ts`) has no options frame yet.
+  An internal carrier that needs one adds the embed to its `package/app.json`, serves the page in
+  `src/screens.ts` and prices `quote.options` in `src/hooks.ts`, as above.
+
 ### Checkout embeds: paying on Shintro's checkout
 
 A payment app can take the payment on checkout itself (the gateway's own card fields, wallet
@@ -854,6 +874,7 @@ Your page sends:
 | `{ type: "loading", loading }` | a spinner by the title |
 | `{ type: "navigate", to: { screen: "/path" } }` | opens another of your screens (listed in `screens`) |
 | `{ type: "navigate", to: { page, id } }` | opens a Shintro page: `order`, `product`, `customer`, `collection` or `draft-order`, by its 24-hex id |
+| `{ type: "open", url, popup? }` | opens a page outside the dashboard: any `https` address, in a new tab (`popup: true`: a small window, for a sign-in). Send it from a click handler (an `error` otherwise). The page gets no opener and no referrer |
 | `{ type: "close" }` | closes a dialog |
 | `{ type: "resize", height }` | a dialog's or card's height, 120 to 2 000 px |
 | `{ type: "dirty", dirty }` | a card has unsaved changes (`true`): the page's save bar shows; `false` when they're gone |
@@ -903,6 +924,42 @@ Refresh the token through the bridge (`{ type: "token" }`) when it's older than 
 
 Internal apps' screens and embeds are served by Shintro at `/apps/<handle><path>` and call their
 own **screen API** at `/apps/<handle>/api/…` with the token in `X-Shintro-Id-Token`.
+
+### Signing in to another service (OAuth)
+
+Your screens run in a sandbox: a page that redirects or opens a popup itself stays sandboxed, and a
+provider's sign-in page can't work there. Ask the dashboard to open it instead, with `open`. A
+window the dashboard opens is a normal one, with no way back to the dashboard or your screen.
+
+1. **The screen** gets a one-time start link from your server first, then opens it on the merchant's
+   click (`kit` is the screen kit of the starter and the internal apps; without it, send
+   `{ type: "open", url, popup: true }` yourself):
+
+   ```js
+   let start = await kit.api("/oauth/start", { method: "POST" }) // your screen API, with the ID token
+   connect.onclick = () => {
+     kit.open(start.url, true) // straight from the click: a page opens only right after one
+     waitForConnected()        // poll your own API (5 below)
+   }
+   ```
+
+   Ask for the link before the click, not in it: some browsers allow a window only within a second
+   of the click. Get a new one when it expires or after it was used.
+2. **Your server** makes the start link: a random ticket, single use, valid for 5 minutes, kept with
+   the store and staff member from the ID token. Never put the ID token, a secret or a store's data
+   in the link.
+3. **The start page** (`/oauth/start?ticket=…`, on your own address) spends the ticket, keeps a random
+   `state` and a PKCE verifier with the store, then redirects to the provider's sign-in.
+4. **The callback** (an exact redirect address registered with the provider, on your own address):
+   check `state` once, exchange the code with the PKCE verifier and your client secret on your
+   server, and keep the tokens there, encrypted, never in a browser. Show "Connected. You can close
+   this window." and call `window.close()`.
+5. **The screen** finds out by asking your own API every couple of seconds (for up to 5 minutes)
+   whether the store is connected. The window and your screen can't talk to each other (no opener,
+   and browsers keep their storage apart).
+
+Internal apps: the start page and the callback are endpoints (`/hooks/in/<handle>/<install>/<name>`,
+§9), and the tokens are kept with `ctx.db.encrypt`.
 
 ## 8. The app proxy
 
@@ -11523,7 +11580,7 @@ access) to approve it. Hook payloads need no scope.
 | `embeds.dashboard[].target` | string length ≤ 40 (Not a dashboard target: use <record>.form.header, .form.footer, .sidebar or .menu (order, product, customer, collection, draft-order), or <list>.bulk (orders, products …)) | yes | `<record>.form.header`, `.form.footer`, `.sidebar` or `.menu` (order, product, customer, collection, draft-order), or `<list>.bulk` (orders, products, customers, collections, draft-orders). Once each. |
 | `embeds.dashboard[].label` | string length 1–60 (Write a t: key as t:<letters, digits, _ . ->) |  | The menu item's or bulk action's text (required there); cards are titled with the app's name. |
 | `embeds.dashboard[].screen` | string /^\/(?:[A-Za-z0-9_~-][A-Za-z0-9._~-]*(?:\/[A-Za-z0-9_~-][A-Za-z0-9._~-]*)*)?$/ length ≤ 200 | yes | The page it opens: any path under the app (it needn't be in `screens`). |
-| `embeds.checkout` | list of objects (≤ 6) |  | Checkout embeds: `payment.method` and `form.header` are drawn; the others are validated, drawn in a later release. |
+| `embeds.checkout` | list of objects (≤ 6) |  | Checkout embeds: `payment.method`, `form.header` and `shipping.rate` are drawn; the others are validated, drawn in a later release. |
 | `embeds.checkout[].target` | string length ≤ 40 (Not a checkout target: use form.header, form.footer, summary.footer, payment.method, shipping.rate, order-status) | yes | `form.header`, `form.footer`, `summary.footer`, `payment.method` (payment apps), `shipping.rate` (carrier apps) or `order-status`. Once each. |
 | `embeds.checkout[].screen` | string /^\/(?:[A-Za-z0-9_~-][A-Za-z0-9._~-]*(?:\/[A-Za-z0-9_~-][A-Za-z0-9._~-]*)*)?$/ length ≤ 200 | yes | The page it shows: any path under the app. |
 | `embeds.editor` | list of objects (≤ 3) |  | Page editor embeds (validated, not drawn yet). |

@@ -184,6 +184,7 @@ Your code never runs on checkout's own page. What you can do there today:
 | Fraud screening | the `fraud` provider (`checkout/risk`) |
 | Card fields or wallet buttons on checkout | **checkout embeds** (payment apps): `payment.method` under your method, `form.header` for express buttons. Switched on with `PUT /checkout`; the bridge is in `server/screens/checkout-payment.ts` and the guide §7 |
 | Courier options under the rate (time slot, pickup point) that change the price | **checkout embed** `shipping.rate` + `quote.options` in `shipping/rates`; example `server/screens/rate-options.ts`, docs/couriers.md |
+| Sign in to another service (OAuth) from a screen | `kit.open(url, true)` from a click: the dashboard opens it outside the sandbox. Start link, `state`, PKCE and server-side tokens: the guide's "Signing in to another service (OAuth)" |
 | After the order | post hooks (`checkouts/completed`, `orders/created`, `orders/paid` …) and the `checkout_completed` pixel event |
 
 These checkout embed targets are accepted in `app.json` but **not drawn yet**: `form.footer`,
