@@ -673,7 +673,7 @@ else (a catalog on Facebook and Instagram, TikTok Shop, a marketplace) declares 
 "channel": { "name": "Facebook & Instagram", "screen": "/channel" }
 ```
 
-- **The sidebar:** the store gets an item under Sales channels, with your logo and `name`, opening
+- **The sidebar:** the store gets an item under Sales channels, with your `icon` (else your logo) and `name`, opening
   your `screen` (your channel's own page: connection, catalog sync, its status).
 - **Products:** each product's Sales channels card gets a switch for your channel (key
   `app:<your handle>`), on by default; the products list's bulk actions turn it on or off for many.
@@ -1234,10 +1234,12 @@ Every store has one cookie banner (Settings › Customer privacy): the shopper c
   `order.attribution` as far as it allows: `visitorId`, `landing`, `referrer`, `utm` with analytics or
   marketing; `clickIds` and apps' cookies with marketing. Send a server-side ad or tracking event (Meta's
   Conversions API) only when `order.consent.marketing` is true.
-- **Your own cookies on the order:** list the first-party cookies your scripts set in `cookies` (`["_fbp",
-  "_fbc"]`); with marketing consent, checkout keeps their values as `attribution.cookies.<your handle>`.
-  You only ever get your own app's.
-- **Personal data:** `attribution` and the context's `visitorId` and `clickIds` are personal: ask for them
+- **Your own cookies:** list the first-party cookies your scripts set in `cookies` (`["_fbp", "_fbc"]`);
+  with marketing consent, checkout keeps their values as `attribution.cookies.<your handle>`, and your
+  pixels' events carry them as `context.cookies` (`{ "_fbp": "fb.1…" }`, read as each event is sent; ask
+  for `context.cookies` in the event's fields). Any cookie your scripts set works this way, with no setup
+  per network. You only ever get your own app's.
+- **Personal data:** `attribution` and the context's `visitorId`, `clickIds` and `cookies` are personal: ask for them
   with a `reason`.
 - **Checkout's steps:** pixels never run in checkout, so its steps reach you as post hooks, from the server:
   `checkouts/contact-submitted` (email and address in), `checkouts/shipping-submitted` (a delivery chosen),
@@ -12575,7 +12577,7 @@ access) to approve it. Hook payloads need no scope.
 | `channel` | object |  | A sales channel app: its item under Sales channels in the sidebar, and a switch on each product (see Sales channel apps). |
 | `channel.name` | string length 1–40 (Write a t: key as t:<letters, digits, _ . ->) | yes | The channel's name in the sidebar and on products (Facebook & Instagram). |
 | `channel.screen` | string /^\/(?:[A-Za-z0-9_~-][A-Za-z0-9._~-]*(?:\/[A-Za-z0-9_~-][A-Za-z0-9._~-]*)*)?$/ length ≤ 200 | yes | The page its sidebar item opens: any path under the app. |
-| `channel.icon` | string /^[a-z0-9-]+:[a-z0-9-]+$/ length ≤ 80 |  | Not shown yet: the item shows the app's logo. |
+| `channel.icon` | string /^[a-z0-9-]+:[a-z0-9-]+$/ length ≤ 80 |  | Its sidebar item's icon, `<set>:<name>` (`tabler:brand-facebook`); without one, the app's logo. |
 | `screens` | list of objects (≤ 20) |  | Pages listed under the app in the sidebar (see Screens, embeds and the bridge). |
 | `screens[].path` | string /^\/(?:[A-Za-z0-9_~-][A-Za-z0-9._~-]*(?:\/[A-Za-z0-9_~-][A-Za-z0-9._~-]*)*)?$/ length ≤ 200 | yes | Under the app's url (internal: `/apps/<handle><path>`). |
 | `screens[].title` | string length 1–60 (Write a t: key as t:<letters, digits, _ . ->) | yes | The sidebar's title. |
@@ -12653,7 +12655,7 @@ access) to approve it. Hook payloads need no scope.
 | `csp` | object |  | Content security. |
 | `csp.connect` | list of string length ≤ 300 (≤ 20 items) | yes | Origins its block scripts and pixels may call; internal apps' Workers may fetch only these. |
 | `csp.script` | list of string length ≤ 300 (≤ 10 items) |  | Outside scripts its storefront scripts load (an ad network's), checked in app review and shown on the install screen. |
-| `cookies` | list of string /^[A-Za-z0-9_.-]{1,64}$/ (≤ 10 items) |  | First-party cookies its scripts set (`_fbp`): with marketing consent, orders keep them as `attribution.cookies.<handle>`. |
+| `cookies` | list of string /^[A-Za-z0-9_.-]{1,64}$/ (≤ 10 items) |  | First-party cookies its scripts set (`_fbp`): with marketing consent, orders keep them as `attribution.cookies.<handle>` and its pixels' events carry them as `context.cookies`. |
 <!-- /generated:manifest -->
 
 ### App check rules
@@ -12714,6 +12716,7 @@ has `context`.
 | `context.visitorId` (optional) | string length ≤ 64 | personal |
 | `context.clickIds` (optional) | { [string length ≤ 20]: string length ≤ 500 } | personal |
 | `context.utm` (optional) | { [string length ≤ 20]: string length ≤ 200 } | order |
+| `context.cookies` (optional) | { [string length ≤ 64]: string length ≤ 500 } | personal |
 
 #### `search_submitted`
 
@@ -12729,6 +12732,7 @@ has `context`.
 | `context.visitorId` (optional) | string length ≤ 64 | personal |
 | `context.clickIds` (optional) | { [string length ≤ 20]: string length ≤ 500 } | personal |
 | `context.utm` (optional) | { [string length ≤ 20]: string length ≤ 200 } | order |
+| `context.cookies` (optional) | { [string length ≤ 64]: string length ≤ 500 } | personal |
 | `search.query` | string length ≤ 500 | order |
 
 #### `product_viewed`
@@ -12745,6 +12749,7 @@ has `context`.
 | `context.visitorId` (optional) | string length ≤ 64 | personal |
 | `context.clickIds` (optional) | { [string length ≤ 20]: string length ≤ 500 } | personal |
 | `context.utm` (optional) | { [string length ≤ 20]: string length ≤ 200 } | order |
+| `context.cookies` (optional) | { [string length ≤ 64]: string length ≤ 500 } | personal |
 | `product.id` | id | store |
 | `product.title` | string length ≤ 255 | store |
 | `product.handle` | string length ≤ 100 | store |
@@ -12769,6 +12774,7 @@ has `context`.
 | `context.visitorId` (optional) | string length ≤ 64 | personal |
 | `context.clickIds` (optional) | { [string length ≤ 20]: string length ≤ 500 } | personal |
 | `context.utm` (optional) | { [string length ≤ 20]: string length ≤ 200 } | order |
+| `context.cookies` (optional) | { [string length ≤ 64]: string length ≤ 500 } | personal |
 | `collection.id` | id | store |
 | `collection.title` | string length ≤ 255 | store |
 | `collection.handle` | string length ≤ 100 | store |
@@ -12787,6 +12793,7 @@ has `context`.
 | `context.visitorId` (optional) | string length ≤ 64 | personal |
 | `context.clickIds` (optional) | { [string length ≤ 20]: string length ≤ 500 } | personal |
 | `context.utm` (optional) | { [string length ≤ 20]: string length ≤ 200 } | order |
+| `context.cookies` (optional) | { [string length ≤ 64]: string length ≤ 500 } | personal |
 | `cart.lines` | list (≤ 250 items) |  |
 | `cart.lines.productId` | id | order |
 | `cart.lines.variantId` | string length ≤ 64 | order |
@@ -12812,6 +12819,7 @@ has `context`.
 | `context.visitorId` (optional) | string length ≤ 64 | personal |
 | `context.clickIds` (optional) | { [string length ≤ 20]: string length ≤ 500 } | personal |
 | `context.utm` (optional) | { [string length ≤ 20]: string length ≤ 200 } | order |
+| `context.cookies` (optional) | { [string length ≤ 64]: string length ≤ 500 } | personal |
 | `line.productId` | id | order |
 | `line.variantId` | string length ≤ 64 | order |
 | `line.title` | string length ≤ 255 | order |
@@ -12834,6 +12842,7 @@ has `context`.
 | `context.visitorId` (optional) | string length ≤ 64 | personal |
 | `context.clickIds` (optional) | { [string length ≤ 20]: string length ≤ 500 } | personal |
 | `context.utm` (optional) | { [string length ≤ 20]: string length ≤ 200 } | order |
+| `context.cookies` (optional) | { [string length ≤ 64]: string length ≤ 500 } | personal |
 | `line.productId` | id | order |
 | `line.variantId` | string length ≤ 64 | order |
 | `line.title` | string length ≤ 255 | order |
@@ -12856,6 +12865,7 @@ has `context`.
 | `context.visitorId` (optional) | string length ≤ 64 | personal |
 | `context.clickIds` (optional) | { [string length ≤ 20]: string length ≤ 500 } | personal |
 | `context.utm` (optional) | { [string length ≤ 20]: string length ≤ 200 } | order |
+| `context.cookies` (optional) | { [string length ≤ 64]: string length ≤ 500 } | personal |
 | `checkout.lines` | list (≤ 250 items) |  |
 | `checkout.lines.productId` | id | order |
 | `checkout.lines.variantId` | string length ≤ 64 | order |
@@ -12881,6 +12891,7 @@ has `context`.
 | `context.visitorId` (optional) | string length ≤ 64 | personal |
 | `context.clickIds` (optional) | { [string length ≤ 20]: string length ≤ 500 } | personal |
 | `context.utm` (optional) | { [string length ≤ 20]: string length ≤ 200 } | order |
+| `context.cookies` (optional) | { [string length ≤ 64]: string length ≤ 500 } | personal |
 | `order.id` | id | order |
 | `order.number` | integer ≥ 1 | order |
 | `order.total` | money | order |
