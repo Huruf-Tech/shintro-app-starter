@@ -23,6 +23,9 @@
 5. `docs/themes-llms.txt`: blocks and embeds follow the theme format (Liquid objects and filters,
    schema settings, `t:` texts, `--huruf-*` tokens, validator rules).
 6. `docs/apps-guide.md`: the long form, with Node and Python code, when something is unclear.
+7. **Building an internal app** (Shintro's team, in Shintro's repo): `docs/apps-guide.md` §18, with
+   "Settings and credentials" (the merchant's keys, sealed per store with `ctx.db.encrypt`: nothing
+   to set up) and "Long work" (10-second calls; post hooks, endpoints and screens, no scheduled jobs).
 
 ## The rules that matter most
 
@@ -139,5 +142,8 @@ The full list is in `docs/app-types.md` §4. The ones people hit most:
   app.json but not drawn. `payment.method`, `form.header` and `shipping.rate` are drawn.
 - **Editor embeds** (`embeds.editor`: panel, action, block.action): validated, not drawn.
 - **Your own JavaScript in checkout or on account and order pages:** never, by design.
+- **Internal apps: scheduled or delayed jobs, env or Shintro-held accounts:** none. Keys are the
+  merchant's, entered per store (`docs/apps-guide.md` §18 "Settings and credentials"); long work runs
+  from post hooks or the settings screen in pages (§18 "Long work").
 - **Reading an app metafield in a block's Liquid:** not documented yet. Read it through the Admin
   API, or put what blocks need in install data or a content type.

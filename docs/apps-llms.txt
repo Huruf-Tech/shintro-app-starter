@@ -329,6 +329,17 @@ lifecycle })` (`@/lib/apps/worker.ts`; handlers typed from the catalogue). `ctx`
 `apps/registry.ts`; env `APP_<HANDLE>_DATABASE_URL`, `APP_WORKER_DB_POOL`, `APP_WORKER_IDLE_MS`.
 Endpoints: `/hooks/in/<handle>/<install>/<name>`. Pack: `deno task app:pack <handle>`.
 
+Credentials: no env or Shintro-held accounts; the merchant enters keys and ids on the settings screen,
+per store. One `settings` document in `ctx.db`: plain values as fields, secrets sealed together
+(`ctx.db.encrypt(JSON.stringify(secrets))`, opened with `decrypt`, bound to app + store); the screen API
+never sends a secret back (only set or last 4), an empty one keeps the saved one; `mode` test | live;
+erased on `app/uninstalled` and `privacy/store-erase`. Copy `apps/whatsapp/src/settings.ts` (payment
+apps: the payments kit's `fields`, `secret: true`).
+
+Long work: every call ≤ 10 s, nothing runs on its own. Keep a service in step with post hooks (queued,
+retried; throw to retry); a first full sync runs from the settings screen page by page (a cursor in
+`ctx.db`, the screen loops with progress). Scheduled or delayed jobs: not available yet.
+
 Samples in the repo: `apps/sample-tax` (tax provider + screen), `apps/stripe` and the other gateways
 (payments, webhooks, vault), `apps/tcs` / `leopards` / `postex` (carriers), `apps/whatsapp` (post hook,
 inbound webhook), `apps/testimonials` (content type, blocks).

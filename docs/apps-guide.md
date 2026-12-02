@@ -1368,6 +1368,58 @@ projection and limits as the signed Admin API.
    the apps' secrets and keys derive from it).
 6. **Pack and upload:** `deno task app:pack <handle>`, then upload the zip in Platform › Apps.
 
+### Settings and credentials (internal apps)
+
+An internal app has no env, files or Shintro-held accounts of its own: everything a store connects with
+(an API key, an access token, an account or pixel id) is the merchant's, entered on the app's settings
+screen, per store. Nothing new is needed for it; every app here does it the same way:
+
+- **One `settings` document** in `ctx.db` (every query is already the store's). Plain values (ids, test
+  or live) as fields; the secrets together, sealed: `sealed: await ctx.db.encrypt(JSON.stringify(secrets))`,
+  opened with `ctx.db.decrypt`. The seal is bound to the app and the store: a copied value opens nowhere else.
+- **The screen API** (`screenApi`): `GET /settings` sends the plain values and only whether each secret is
+  set (or its last 4), never a secret; `PUT /settings` checks the body with zod (`strictObject`), and an
+  empty secret keeps the saved one. Say which field is wrong (`{ error, field }`) so the screen shows it.
+- **Test and live:** `mode: "test" | "live"`; live only once every value it needs is there. Test mode
+  answers from sample data, so a merchant can try the app before connecting.
+- **Erase** the document on `app/uninstalled` and `privacy/store-erase`.
+
+```ts
+// src/settings.ts
+export const settingsOf = async (ctx: TContext): Promise<TSettings> =>
+  (await ctx.db.collection<TSettings>("settings").findOne({}, { projection: { _id: 0, tenant: 0 } })) ??
+    { mode: "test" };
+export const secretsOf = async (ctx: TContext, settings: TSettings): Promise<TSecrets> =>
+  settings.sealed ? JSON.parse(await ctx.db.decrypt(settings.sealed)) : {};
+
+// src/screens.ts, PUT /settings: keep the saved secrets the merchant left empty, then seal them all.
+const secrets = await secretsOf(ctx, saved);
+if (input.accessToken) secrets.accessToken = input.accessToken;
+await ctx.db.collection("settings").updateOne({}, {
+  $set: { mode: input.mode, pixelId: input.pixelId, sealed: await ctx.db.encrypt(JSON.stringify(secrets)) },
+}, { upsert: true });
+```
+
+Copy it from `apps/whatsapp/src/settings.ts` and its settings screen (`src/screens.ts`), a Meta API
+app with an access token, app secret and verify token. Payment apps get all of it from the payments
+kit: list the `fields` (`secret: true` for a sealed one) in `src/settings.ts`, as `apps/stripe` does.
+
+### Long work (internal apps)
+
+Every call (a hook, an endpoint, a screen request) has 10 seconds, and nothing runs on its own: no
+timers, schedules or work after the answer. Work arrives three ways:
+
+- **Post hooks** are queued and retried (1, 2, 5, 10, 30, 60, 120 minutes): keep a service in step with
+  them (`products/create`, `products/update`, `products/delete`, up to 100 products a delivery). Throw
+  when the service is busy, and the delivery comes again.
+- **Endpoints** take the service's own webhooks and status callbacks.
+- **Screens:** a first full sync (a whole catalogue) runs from the settings screen in pages: each screen
+  API call does one page (`GET /products?limit=…`, then the service), saves where it got to in `ctx.db`,
+  and the screen calls again with a progress bar until it's done; it picks up from the saved place if
+  the merchant leaves and comes back.
+
+Scheduled or delayed jobs aren't available yet: ask Shintro's team before designing around them.
+
 ### The app layout
 
 Every internal app has the same layout, with the same file for the same concern, so a new app starts
