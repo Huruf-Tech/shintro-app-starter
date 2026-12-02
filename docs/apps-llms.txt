@@ -338,7 +338,7 @@ apps: the payments kit's `fields`, `secret: true`).
 
 Long work: every call ≤ 10 s, nothing runs on its own. Keep a service in step with post hooks (queued,
 retried; throw to retry); a first full sync runs from the settings screen page by page (a cursor in
-`ctx.db`, the screen loops with progress). Scheduled or delayed jobs: not available yet.
+`ctx.db`, the screen loops with progress). Scheduled, delayed or background jobs: never (by design: they share Shintro's servers).
 
 Samples in the repo: `apps/sample-tax` (tax provider + screen), `apps/stripe` and the other gateways
 (payments, webhooks, vault), `apps/tcs` / `leopards` / `postex` (carriers), `apps/whatsapp` (post hook,

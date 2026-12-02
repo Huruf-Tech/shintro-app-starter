@@ -1418,7 +1418,8 @@ timers, schedules or work after the answer. Work arrives three ways:
   and the screen calls again with a progress bar until it's done; it picks up from the saved place if
   the merchant leaves and comes back.
 
-Scheduled or delayed jobs aren't available yet: ask Shintro's team before designing around them.
+Internal apps never get scheduled, delayed or background jobs, by design: they share Shintro's servers,
+so their work only ever answers something (a hook, an endpoint, a screen). Design around that.
 
 ### The app layout
 
