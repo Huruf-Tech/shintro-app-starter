@@ -580,7 +580,7 @@ guard (409). Each route then needs its scope (403 `scope`). Errors are always:
 ```
 
 Codes: `unauthorized`, `invalid_json`, `invalid`, `scope`, `forbidden`, `not_found`, `conflict`,
-`replayed`, `rate_limited`, `too_large`, `expired`. A pre hook of another app can also refuse your
+`replayed`, `rate_limited`, `too_large`, `expired`, `invalid_channel` (a `channel` that isn't yours). A pre hook of another app can also refuse your
 write: you get a 400 with its message (or a 502 or 503 when it failed).
 
 ### Routes
@@ -589,7 +589,7 @@ write: you get a 400 with its message (or a 502 or 503 when it failed).
 |---|---|---|
 | `GET /shop` | any install | the store's name, currency, languages |
 | `GET /markets` | `read_markets` | the store's markets |
-| `GET /:resource`, `GET /:resource/:id` | read of it | `products`, `collections`, `inventory`, `orders`, `customers`, `companies`, `discounts`, `giftCards` |
+| `GET /:resource`, `GET /:resource/:id` | read of it | `products`, `collections`, `inventory`, `orders`, `customers`, `companies`, `discounts`, `giftCards`; `GET /products?channel=app:<your handle>` lists only the products on your sales channel (§7) |
 | `POST /products`, `PATCH /products/:id` | `write_products` | create and change products (the dashboard's rules and hooks) |
 | `POST /collections`, `PATCH /collections/:id` | `write_products` | create and change collections |
 | `POST /inventory/adjust` `{ locationId?, changes[≤100] }` | `write_inventory` | adjust stock |
@@ -644,6 +644,8 @@ your own metafields come as `metafields`.
 Your app shows its own pages inside Shintro in two ways:
 
 - **Screens** (`screens`): pages listed under your app in the sidebar, each a full page.
+- **A sales channel** (`channel`): your item under **Sales channels** in the sidebar, for an app that
+  sells somewhere else (Facebook and Instagram, TikTok, a marketplace). See Sales channel apps below.
 - **Embeds** (`embeds`): your pages placed inside Shintro's own pages: a card on a product page, an
   item in an order's actions menu, a bulk action on a list, and later a payment form at checkout
   or a panel in the page editor. The same field lists your site-wide storefront widgets
@@ -652,6 +654,29 @@ Your app shows its own pages inside Shintro in two ways:
 Both are your HTML pages, at a path under your app, shown in a sandboxed frame that Shintro draws.
 An embed's `screen` is any path under your app; it doesn't have to be listed in `screens` (only
 those show in the sidebar).
+
+### Sales channel apps
+
+A sales channel is a place a store sells: its online store, its Buy Buttons, its mobile apps and
+headless storefronts (Headless), and channel apps. An app that shows the store's products somewhere
+else (a catalog on Facebook and Instagram, TikTok Shop, a marketplace) declares itself a channel:
+
+```json
+"channel": { "name": "Facebook & Instagram", "screen": "/channel" }
+```
+
+- **The sidebar:** the store gets an item under Sales channels, with your logo and `name`, opening
+  your `screen` (your channel's own page: connection, catalog sync, its status).
+- **Products:** each product's Sales channels card gets a switch for your channel (key
+  `app:<your handle>`), on by default; the products list's bulk actions turn it on or off for many.
+  A product turned off has your key in `channelsOff`.
+- **Read only your products:** `GET /products?channel=app:<your handle>` (with `read_products`)
+  lists the products on your channel (still filter `status: active` for what's for sale). Another
+  channel's key answers 400 `invalid_channel`.
+- **Stay in step:** a product's switch changing is a `products/update` (post) like any edit; read the
+  product again (its `channelsOff`) and add or remove it from your catalog.
+- **Orders:** shoppers from your channel buy on the store (its checkout), so their orders are the
+  online store's. Orders created by apps, with their channel, come later.
 
 ### Embeds
 
@@ -11571,6 +11596,10 @@ access) to approve it. Hook payloads need no scope.
 | `webhooks[].fields[].path` | string /^[A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z][A-Za-z0-9]*)*$/ length ≤ 200 | yes | A field path from the hook's input, dotted (`cart.lines.price`). |
 | `webhooks[].fields[].required` | boolean | yes | Refusing a required field aborts the install; optional ones can be unticked (and are then absent). |
 | `webhooks[].fields[].reason` | string length 1–500 (Write a t: key as t:<letters, digits, _ . ->) |  | Why the app needs it, shown on the consent screen. Required for personal fields. |
+| `channel` | object |  | A sales channel app: its item under Sales channels in the sidebar, and a switch on each product (see Sales channel apps). |
+| `channel.name` | string length 1–40 (Write a t: key as t:<letters, digits, _ . ->) | yes | The channel's name in the sidebar and on products (Facebook & Instagram). |
+| `channel.screen` | string /^\/(?:[A-Za-z0-9_~-][A-Za-z0-9._~-]*(?:\/[A-Za-z0-9_~-][A-Za-z0-9._~-]*)*)?$/ length ≤ 200 | yes | The page its sidebar item opens: any path under the app. |
+| `channel.icon` | string /^[a-z0-9-]+:[a-z0-9-]+$/ length ≤ 80 |  | Not shown yet: the item shows the app's logo. |
 | `screens` | list of objects (≤ 20) |  | Pages listed under the app in the sidebar (see Screens, embeds and the bridge). |
 | `screens[].path` | string /^\/(?:[A-Za-z0-9_~-][A-Za-z0-9._~-]*(?:\/[A-Za-z0-9_~-][A-Za-z0-9._~-]*)*)?$/ length ≤ 200 | yes | Under the app's url (internal: `/apps/<handle><path>`). |
 | `screens[].title` | string length 1–60 (Write a t: key as t:<letters, digits, _ . ->) | yes | The sidebar's title. |

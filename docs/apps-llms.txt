@@ -191,6 +191,11 @@ Lines, ≤ 5 MB, ≤ 5 000 lines), `GET /bulk/:id` (status, line errors, a 15-mi
   id } }` (pages `order`, `product`, `customer`, `collection`, `draft-order`), `close` (dialogs),
   `resize { height }` (dialogs and cards, 120 to 2 000), `dirty { dirty }`, `saved { id }`,
   `save-failed { id, message }` (cards: answer `save` within 10 s), `reload` (cards and dialogs).
+- Sales channel apps: app.json `channel { name, screen, icon? }` gives the store an item under
+  Sales channels (logo + name, opening `screen`) and a switch for the app's channel (key
+  `app:<handle>`) on every product (on by default; off adds the key to the product's `channelsOff`).
+  `GET /products?channel=app:<handle>` lists only the products on it (another key: 400
+  `invalid_channel`); a switch change is a `products/update` (post). Shoppers buy on the store.
 - `open { url, popup? }`: the dashboard opens any `https` page outside the sandbox (new tab, or a small
   window with `popup: true`), with no opener or referrer; only right after a click in the screen.
   OAuth: the screen gets a one-time start link from its server (random ticket, single use, 5 min,
@@ -562,6 +567,10 @@ privacy/store-erase | post | mandatory |  | queue |
 - webhooks[].fields[].path: string /^[A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z][A-Za-z0-9]*)*$/ length ≤ 200. A field path from the hook's input, dotted (`cart.lines.price`).
 - webhooks[].fields[].required: boolean. Refusing a required field aborts the install; optional ones can be unticked (and are then absent).
 - webhooks[].fields[].reason?: string length 1–500 (Write a t: key as t:<letters, digits, _ . ->). Why the app needs it, shown on the consent screen. Required for personal fields.
+- channel?: object. A sales channel app: its item under Sales channels in the sidebar, and a switch on each product (see Sales channel apps).
+- channel.name: string length 1–40 (Write a t: key as t:<letters, digits, _ . ->). The channel's name in the sidebar and on products (Facebook & Instagram).
+- channel.screen: string /^\/(?:[A-Za-z0-9_~-][A-Za-z0-9._~-]*(?:\/[A-Za-z0-9_~-][A-Za-z0-9._~-]*)*)?$/ length ≤ 200. The page its sidebar item opens: any path under the app.
+- channel.icon?: string /^[a-z0-9-]+:[a-z0-9-]+$/ length ≤ 80. Not shown yet: the item shows the app's logo.
 - screens?: list of objects (≤ 20). Pages listed under the app in the sidebar (see Screens, embeds and the bridge).
 - screens[].path: string /^\/(?:[A-Za-z0-9_~-][A-Za-z0-9._~-]*(?:\/[A-Za-z0-9_~-][A-Za-z0-9._~-]*)*)?$/ length ≤ 200. Under the app's url (internal: `/apps/<handle><path>`).
 - screens[].title: string length 1–60 (Write a t: key as t:<letters, digits, _ . ->). The sidebar's title.

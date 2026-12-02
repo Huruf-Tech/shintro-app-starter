@@ -253,6 +253,7 @@ use.
 | **Email / SMS marketing sync** | post hooks `customers/create|update|delete`, `orders/paid`, `checkouts/completed`; respect `acceptsMarketing`; tag customers with `POST /customers/:id/tags` |
 | **Loyalty / VIP tiers** | post hooks on orders + customer tags and notes; a block for the storefront; discounts through `discounts/calculate` |
 | **Analytics, ads pixels** | `pixels` (9 events, approved fields only, after consent, `csp.connect` only) and post hooks for server-side conversions |
+| **Sales channels: Facebook & Instagram, TikTok, marketplaces** | app.json `channel { name, screen }`: an item under Sales channels and a switch on every product (key `app:<handle>`); sync `GET /products?channel=app:<handle>` (with `read_products`) and keep in step on `products/update` (post). Shoppers buy on the store. Guide §7 "Sales channel apps" |
 | **Chat, support, pop-ups** | a storefront embed (`body.end`) + the app proxy for data; a dashboard screen for the inbox |
 | **Subscriptions** | subscriptions run on Shintro's selling plans; apps take part through `subscriptions/*` (pre to block, post to react), and payment apps through `payments/vault|charge|revoke` |
 | **B2B** | `companies/*` hooks and the `b2b-terms` provider |
@@ -317,6 +318,8 @@ isn't possible either. Don't ask for a scope you can't use; it only makes the in
 - **Registering hooks at runtime:** they're declared in `app.json`, and changing them is a new version.
 - **Reading an app metafield in a block's Liquid:** not documented yet. Use install data, a content
   type or the app proxy.
+- **Orders created by a channel app** (with its channel): shoppers from a channel buy on the store, so
+  those orders are the online store's for now.
 - **The writes in §3 that have no route.**
 
 When a merchant needs one of these, tell them it isn't available rather than working around it.
