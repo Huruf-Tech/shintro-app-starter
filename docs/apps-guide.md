@@ -580,16 +580,17 @@ guard (409). Each route then needs its scope (403 `scope`). Errors are always:
 ```
 
 Codes: `unauthorized`, `invalid_json`, `invalid`, `scope`, `forbidden`, `not_found`, `conflict`,
-`replayed`, `rate_limited`, `too_large`, `expired`, `invalid_channel` (a `channel` that isn't yours). A pre hook of another app can also refuse your
+`replayed`, `rate_limited`, `too_large`, `expired`, `invalid_channel` (a `channel` that isn't yours),
+`invalid_market` (no active market has that handle). A pre hook of another app can also refuse your
 write: you get a 400 with its message (or a 502 or 503 when it failed).
 
 ### Routes
 
 | Route | Needs | Does |
 |---|---|---|
-| `GET /shop` | any install | the store's name, currency, languages |
-| `GET /markets` | `read_markets` | the store's markets |
-| `GET /:resource`, `GET /:resource/:id` | read of it | `products`, `collections`, `inventory`, `orders`, `customers`, `companies`, `discounts`, `giftCards`; `GET /products?channel=app:<your handle>` lists only the products on your sales channel (§7) |
+| `GET /shop` | any install | the store's name, currency, languages, and its public `domain` and `url` (its live primary domain, else its Shintro address) |
+| `GET /markets` | `read_markets` | the store's markets, each with `addresses`: per language, the `prefix` its pages take (`""`, `/ar`, `/en-ae`) and its home `url` |
+| `GET /:resource`, `GET /:resource/:id` | read of it | `products`, `collections`, `inventory`, `orders`, `customers`, `companies`, `discounts`, `giftCards`; `GET /products?channel=app:<your handle>` lists only the products on your sales channel (§7); products carry their page's `url`, and `?market=<handle>` (on lists and one product) keeps those the market sells, with that market's `url` and each variant's `marketPrice` `{ price, compareAtPrice }` in its currency (`market.currency`) |
 | `POST /products`, `PATCH /products/:id` | `write_products` | create and change products (the dashboard's rules and hooks) |
 | `POST /collections`, `PATCH /collections/:id` | `write_products` | create and change collections |
 | `POST /inventory/adjust` `{ locationId?, changes[≤100] }` | `write_inventory` | adjust stock |
@@ -612,6 +613,13 @@ write: you get a 400 with its message (or a 502 or 503 when it failed).
 | `POST /bulk/exports` `{ resource, filters? }` | read of it | 202 `{ id }` |
 | `POST /bulk/imports?resource=products` or `inventory` (JSON Lines) | write of it | 202 `{ id }` |
 | `GET /bulk/:id` | your own | `queued`, `running`, `completed` or `failed`; count, line errors, `url` |
+
+**Product data for feeds.** Products can carry `productData` (all optional, set by the merchant in
+Products › Product data, or by you with `PATCH /products/:id`): `googleCategory` (Google's id or path; empty:
+use `category`), `condition` (`new`, `refurbished`, `used`), `brand` (empty: the `vendor`), `ageGroup`,
+`gender`, `material`, `pattern`, `sizeSystem`, `sizeType`, `multipack`, `bundle`, `adult` and
+`customLabels` (up to 5). Each variant's `barcode` is its GTIN and `mpn` its manufacturer part number. Read
+them for a feed instead of asking the merchant again in your app.
 
 **Stock.** Prefer `POST /inventory/adjust` (a change by difference). A `PATCH /products/:id` (or a
 bulk import line) that sends `variants` should send `stockWas` too: per variant you send, the stock
@@ -1194,14 +1202,47 @@ key), so you can block the order with a message. The order keeps them as
   with the embed on). Never on the account and order pages (Liquid only there) and never in checkout.
   They run on the store's origin as reviewed app code: call your server through the app proxy.
 - **Site-wide embeds** (`embeds/<name>/`, listed in `embeds.storefront` as `{ "target": "body.start"
-  | "body.end", "name": "<name>" }`): widgets at the start or end of `<body>`, switched on per
-  store in the editor's App embeds.
+  | "body.end", "name": "<name>", "consent"?: "analytics" | "marketing" }`): widgets at the start or end of
+  `<body>`, switched on per store in the editor's App embeds. With `consent`, the embed's `script.js` loads
+  only once the shopper allows that kind (below); its markup still renders.
 - **Pixels** (`pixels/<name>.js`): customer-event code, each in its own hidden
   `<iframe sandbox="allow-scripts">` with a CSP allowing only your `csp.connect` origins. Nothing
-  loads before the shopper accepts the consent banner. Inside: `shintro.analytics.subscribe(<event>
-  | "all_events", (event) => …)` and `shintro.settings` (install data). Events carry only the fields
-  the merchant approved for each event (see [pixel events](#pixel-events)); secret links (order
-  pages) never reach a pixel.
+  loads before the shopper allows it: `pixels[].consent` names the kind it needs (absent: either).
+  Inside: `shintro.analytics.subscribe(<event> | "all_events", (event) => …)` and `shintro.settings`
+  (install data). Events carry only the fields the merchant approved for each event (see [pixel
+  events](#pixel-events)); secret links (order pages) never reach a pixel.
+
+### Consent and attribution
+
+Every store has one cookie banner (Settings › Customer privacy): the shopper chooses **analytics** and
+**marketing** once, kept a year, changeable from "Cookie choices". Never show a banner of your own.
+
+- **Read it** in any storefront script: `Shintro.consent.get()` → `{ analytics, marketing, given }`;
+  `Shintro.consent.onChange((choice) => …)` (returns a function that stops listening);
+  `Shintro.consent.open()` opens the choices. When a choice is withdrawn, stop what it allowed (an ad
+  network's own consent call, such as `fbq('consent', 'revoke')`).
+- **Load outside scripts only through a consent embed:** an embed with `"consent": "marketing"` whose
+  `script.js` loads the ad network's script (Meta's `fbevents.js`). List those origins in
+  `csp.script`: app review checks them, and the install screen shows them.
+- **Each pixel event** has an `id` (the same for every pixel): send it with your server's event so the
+  network counts it once (Meta's `event_id`). `checkout_completed`'s is `order-<order number>`, so your
+  server's purchase event for the order uses the same one. Its `context` can carry `visitorId` (a random
+  id for the browser, a year), `utm` (campaign tags) and, with marketing consent, `clickIds` (`fbclid`,
+  `gclid`, `ttclid`, `msclkid` …, kept 90 days, the latest click winning); `context.url` keeps those
+  from the query and nothing else.
+- **Orders keep the choice**: `order.consent { analytics, marketing }` (absent: no choice was made), and
+  `order.attribution` as far as it allows: `visitorId`, `landing`, `referrer`, `utm` with analytics or
+  marketing; `clickIds` and apps' cookies with marketing. Send a server-side ad or tracking event (Meta's
+  Conversions API) only when `order.consent.marketing` is true.
+- **Your own cookies on the order:** list the first-party cookies your scripts set in `cookies` (`["_fbp",
+  "_fbc"]`); with marketing consent, checkout keeps their values as `attribution.cookies.<your handle>`.
+  You only ever get your own app's.
+- **Personal data:** `attribution` and the context's `visitorId` and `clickIds` are personal: ask for them
+  with a `reason`.
+- **Checkout's steps:** pixels never run in checkout, so its steps reach you as post hooks, from the server:
+  `checkouts/contact-submitted` (email and address in), `checkouts/shipping-submitted` (a delivery chosen),
+  `checkouts/payment-submitted` (Pay pressed: Meta's AddPaymentInfo). Each once per cart, with the cart, the
+  choice and the visit as far as it allows, and an `eventId` (`<step>-<cart id>`) for deduplication.
 
 ## 15. App data
 
@@ -1463,6 +1504,9 @@ data class), its answer, its business limits and a sample. Index:
 | [`checkout/validate`](#checkoutvalidate-pre) | pre | broadcast | any-blocks | checkout |  |
 | [`checkout/risk`](#checkoutrisk-pre) | pre | provider (fraud) | one-app | checkout |  |
 | [`checkouts/completed`](#checkoutscompleted-post) | post | broadcast |  | queue |  |
+| [`checkouts/contact-submitted`](#checkoutscontact-submitted-post) | post | broadcast |  | queue |  |
+| [`checkouts/shipping-submitted`](#checkoutsshipping-submitted-post) | post | broadcast |  | queue |  |
+| [`checkouts/payment-submitted`](#checkoutspayment-submitted-post) | post | broadcast |  | queue |  |
 | [`payments/start`](#paymentsstart-pre) | pre | provider (payments) | one-app | slow |  |
 | [`payments/confirm`](#paymentsconfirm-pre) | pre | provider (payments) | one-app | slow |  |
 | [`payments/check`](#paymentscheck-pre) | pre | provider (payments) | one-app | slow |  |
@@ -4370,6 +4414,27 @@ The fraud and risk app rates an order as it's placed; staff see its recommendati
     "checkoutFields": {
       "gift-wrap.message": "Happy birthday, Sara!"
     },
+    "consent": {
+      "analytics": true,
+      "marketing": true
+    },
+    "attribution": {
+      "visitorId": "v_6f2c1a9b4d",
+      "landing": "https://shop.example.com/products/linen-shirt",
+      "referrer": "https://www.facebook.com/",
+      "clickIds": {
+        "fbclid": "IwAR2xQ7"
+      },
+      "utm": {
+        "utm_source": "facebook",
+        "utm_campaign": "spring"
+      },
+      "cookies": {
+        "meta-ads": {
+          "_fbp": "fb.1.1767225600000.123456789"
+        }
+      }
+    },
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   },
@@ -4495,8 +4560,426 @@ A checkout was completed and its order placed.
     "checkoutFields": {
       "gift-wrap.message": "Happy birthday, Sara!"
     },
+    "consent": {
+      "analytics": true,
+      "marketing": true
+    },
+    "attribution": {
+      "visitorId": "v_6f2c1a9b4d",
+      "landing": "https://shop.example.com/products/linen-shirt",
+      "referrer": "https://www.facebook.com/",
+      "clickIds": {
+        "fbclid": "IwAR2xQ7"
+      },
+      "utm": {
+        "utm_source": "facebook",
+        "utm_campaign": "spring"
+      },
+      "cookies": {
+        "meta-ads": {
+          "_fbp": "fb.1.1767225600000.123456789"
+        }
+      }
+    },
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
+  }
+}
+```
+
+</details>
+
+#### `checkouts/contact-submitted` (post)
+
+Checkout's first step was filled in: the shopper's email and address (Google's begin_checkout).
+
+| | |
+|---|---|
+| Kind | broadcast: every subscribed app is told |
+| Critical | no: it's sent after the change commits |
+| Time | queued in the change's transaction, sent after it commits: 5,000 ms per try, retried after 1, 2, 5, 10, 30, 60, 120 minutes (`HOOK_RETRY_SCHEDULE`) |
+| Batched | no |
+
+**Input** (the envelope's `data`):
+
+| Field | Type | Data |
+|---|---|---|
+| `eventId` | string length ≤ 80 | store |
+| `cart` | [Cart](#cart) |  |
+| `paymentMethod` (optional) | string length ≤ 60 | order |
+| `consent` (optional) | object |  |
+| `consent.analytics` | boolean | order |
+| `consent.marketing` | boolean | order |
+| `attribution` (optional) | object |  |
+| `attribution.visitorId` (optional) | string length ≤ 64 | personal |
+| `attribution.landing` (optional) | string length ≤ 2,000 | personal |
+| `attribution.referrer` (optional) | string length ≤ 2,000 | personal |
+| `attribution.clickIds` (optional) | { [string length ≤ 20]: string length ≤ 500 } | personal |
+| `attribution.utm` (optional) | { [string length ≤ 20]: string length ≤ 200 } | personal |
+| `attribution.cookies` (optional) | { [string length ≤ 40]: { [string length ≤ 64]: string length ≤ 500 } } | personal |
+
+**Answer:** none. Any 2xx acknowledges it.
+
+<details><summary>Sample</summary>
+
+```json
+{
+  "eventId": "contact-6f2c1a9b4d7e8f0a1b2c3d4e",
+  "cart": {
+    "id": "674a1f2e9b1c4d0012a3f001",
+    "currency": "PKR",
+    "market": "pk",
+    "language": "en",
+    "lines": [
+      {
+        "id": "674a1f2e9b1c4d0012a3c001",
+        "productId": "674a1f2e9b1c4d0012a3b001",
+        "variantId": "674a1f2e9b1c4d0012a3c001",
+        "title": "Lawn kurta",
+        "variantTitle": "M / Sand",
+        "sku": "LK-M-SND",
+        "quantity": 2,
+        "price": 450000,
+        "total": 900000,
+        "requiresShipping": true,
+        "giftCard": false
+      },
+      {
+        "id": "674a1f2e9b1c4d0012a3c002",
+        "productId": "674a1f2e9b1c4d0012a3b002",
+        "variantId": "674a1f2e9b1c4d0012a3c002",
+        "title": "Leather wallet",
+        "variantTitle": "Brown",
+        "sku": "LW-BRN",
+        "quantity": 1,
+        "price": 250000,
+        "total": 250000,
+        "requiresShipping": true,
+        "giftCard": false,
+        "properties": {
+          "Engraving": "A.K."
+        }
+      }
+    ],
+    "subtotal": 1150000,
+    "note": "Please call before delivery.",
+    "email": "ayesha@example.com",
+    "shippingAddress": {
+      "name": "Ayesha Khan",
+      "address1": "House 14, Street 7, Block 5",
+      "address2": "Clifton",
+      "city": "Karachi",
+      "province": "Sindh",
+      "zip": "75600",
+      "country": "PK",
+      "phone": "+923001234567"
+    },
+    "customer": {
+      "id": "674a1f2e9b1c4d0012a3e001",
+      "email": "ayesha@example.com",
+      "firstName": "Ayesha",
+      "lastName": "Khan",
+      "phone": "+923001234567",
+      "tags": [
+        "vip"
+      ],
+      "ordersCount": 3,
+      "acceptsMarketing": true,
+      "taxExempt": false
+    },
+    "discountCodes": [
+      "SUMMER10"
+    ],
+    "shippingRate": {
+      "id": "tcs:overnight",
+      "name": "TCS Overnight",
+      "price": 25000,
+      "carrier": "tcs"
+    }
+  },
+  "consent": {
+    "analytics": true,
+    "marketing": true
+  },
+  "attribution": {
+    "visitorId": "v_6f2c1a9b4d",
+    "utm": {
+      "utm_source": "facebook",
+      "utm_campaign": "spring"
+    },
+    "clickIds": {
+      "fbclid": "IwAR2xQ7"
+    },
+    "cookies": {
+      "meta-ads": {
+        "_fbp": "fb.1.1767225600000.123456789"
+      }
+    }
+  }
+}
+```
+
+</details>
+
+#### `checkouts/shipping-submitted` (post)
+
+A delivery choice was made at checkout (Google's add_shipping_info).
+
+| | |
+|---|---|
+| Kind | broadcast: every subscribed app is told |
+| Critical | no: it's sent after the change commits |
+| Time | queued in the change's transaction, sent after it commits: 5,000 ms per try, retried after 1, 2, 5, 10, 30, 60, 120 minutes (`HOOK_RETRY_SCHEDULE`) |
+| Batched | no |
+
+**Input** (the envelope's `data`):
+
+| Field | Type | Data |
+|---|---|---|
+| `eventId` | string length ≤ 80 | store |
+| `cart` | [Cart](#cart) |  |
+| `paymentMethod` (optional) | string length ≤ 60 | order |
+| `consent` (optional) | object |  |
+| `consent.analytics` | boolean | order |
+| `consent.marketing` | boolean | order |
+| `attribution` (optional) | object |  |
+| `attribution.visitorId` (optional) | string length ≤ 64 | personal |
+| `attribution.landing` (optional) | string length ≤ 2,000 | personal |
+| `attribution.referrer` (optional) | string length ≤ 2,000 | personal |
+| `attribution.clickIds` (optional) | { [string length ≤ 20]: string length ≤ 500 } | personal |
+| `attribution.utm` (optional) | { [string length ≤ 20]: string length ≤ 200 } | personal |
+| `attribution.cookies` (optional) | { [string length ≤ 40]: { [string length ≤ 64]: string length ≤ 500 } } | personal |
+
+**Answer:** none. Any 2xx acknowledges it.
+
+<details><summary>Sample</summary>
+
+```json
+{
+  "eventId": "shipping-6f2c1a9b4d7e8f0a1b2c3d4e",
+  "cart": {
+    "id": "674a1f2e9b1c4d0012a3f001",
+    "currency": "PKR",
+    "market": "pk",
+    "language": "en",
+    "lines": [
+      {
+        "id": "674a1f2e9b1c4d0012a3c001",
+        "productId": "674a1f2e9b1c4d0012a3b001",
+        "variantId": "674a1f2e9b1c4d0012a3c001",
+        "title": "Lawn kurta",
+        "variantTitle": "M / Sand",
+        "sku": "LK-M-SND",
+        "quantity": 2,
+        "price": 450000,
+        "total": 900000,
+        "requiresShipping": true,
+        "giftCard": false
+      },
+      {
+        "id": "674a1f2e9b1c4d0012a3c002",
+        "productId": "674a1f2e9b1c4d0012a3b002",
+        "variantId": "674a1f2e9b1c4d0012a3c002",
+        "title": "Leather wallet",
+        "variantTitle": "Brown",
+        "sku": "LW-BRN",
+        "quantity": 1,
+        "price": 250000,
+        "total": 250000,
+        "requiresShipping": true,
+        "giftCard": false,
+        "properties": {
+          "Engraving": "A.K."
+        }
+      }
+    ],
+    "subtotal": 1150000,
+    "note": "Please call before delivery.",
+    "email": "ayesha@example.com",
+    "shippingAddress": {
+      "name": "Ayesha Khan",
+      "address1": "House 14, Street 7, Block 5",
+      "address2": "Clifton",
+      "city": "Karachi",
+      "province": "Sindh",
+      "zip": "75600",
+      "country": "PK",
+      "phone": "+923001234567"
+    },
+    "customer": {
+      "id": "674a1f2e9b1c4d0012a3e001",
+      "email": "ayesha@example.com",
+      "firstName": "Ayesha",
+      "lastName": "Khan",
+      "phone": "+923001234567",
+      "tags": [
+        "vip"
+      ],
+      "ordersCount": 3,
+      "acceptsMarketing": true,
+      "taxExempt": false
+    },
+    "discountCodes": [
+      "SUMMER10"
+    ],
+    "shippingRate": {
+      "id": "tcs:overnight",
+      "name": "TCS Overnight",
+      "price": 25000,
+      "carrier": "tcs"
+    }
+  },
+  "consent": {
+    "analytics": true,
+    "marketing": true
+  },
+  "attribution": {
+    "visitorId": "v_6f2c1a9b4d",
+    "utm": {
+      "utm_source": "facebook",
+      "utm_campaign": "spring"
+    },
+    "clickIds": {
+      "fbclid": "IwAR2xQ7"
+    },
+    "cookies": {
+      "meta-ads": {
+        "_fbp": "fb.1.1767225600000.123456789"
+      }
+    }
+  }
+}
+```
+
+</details>
+
+#### `checkouts/payment-submitted` (post)
+
+The shopper pressed Pay with a way to pay, before the order is placed (Meta's AddPaymentInfo, Google's add_payment_info).
+
+| | |
+|---|---|
+| Kind | broadcast: every subscribed app is told |
+| Critical | no: it's sent after the change commits |
+| Time | queued in the change's transaction, sent after it commits: 5,000 ms per try, retried after 1, 2, 5, 10, 30, 60, 120 minutes (`HOOK_RETRY_SCHEDULE`) |
+| Batched | no |
+
+**Input** (the envelope's `data`):
+
+| Field | Type | Data |
+|---|---|---|
+| `eventId` | string length ≤ 80 | store |
+| `cart` | [Cart](#cart) |  |
+| `paymentMethod` (optional) | string length ≤ 60 | order |
+| `consent` (optional) | object |  |
+| `consent.analytics` | boolean | order |
+| `consent.marketing` | boolean | order |
+| `attribution` (optional) | object |  |
+| `attribution.visitorId` (optional) | string length ≤ 64 | personal |
+| `attribution.landing` (optional) | string length ≤ 2,000 | personal |
+| `attribution.referrer` (optional) | string length ≤ 2,000 | personal |
+| `attribution.clickIds` (optional) | { [string length ≤ 20]: string length ≤ 500 } | personal |
+| `attribution.utm` (optional) | { [string length ≤ 20]: string length ≤ 200 } | personal |
+| `attribution.cookies` (optional) | { [string length ≤ 40]: { [string length ≤ 64]: string length ≤ 500 } } | personal |
+
+**Answer:** none. Any 2xx acknowledges it.
+
+<details><summary>Sample</summary>
+
+```json
+{
+  "eventId": "payment-6f2c1a9b4d7e8f0a1b2c3d4e",
+  "cart": {
+    "id": "674a1f2e9b1c4d0012a3f001",
+    "currency": "PKR",
+    "market": "pk",
+    "language": "en",
+    "lines": [
+      {
+        "id": "674a1f2e9b1c4d0012a3c001",
+        "productId": "674a1f2e9b1c4d0012a3b001",
+        "variantId": "674a1f2e9b1c4d0012a3c001",
+        "title": "Lawn kurta",
+        "variantTitle": "M / Sand",
+        "sku": "LK-M-SND",
+        "quantity": 2,
+        "price": 450000,
+        "total": 900000,
+        "requiresShipping": true,
+        "giftCard": false
+      },
+      {
+        "id": "674a1f2e9b1c4d0012a3c002",
+        "productId": "674a1f2e9b1c4d0012a3b002",
+        "variantId": "674a1f2e9b1c4d0012a3c002",
+        "title": "Leather wallet",
+        "variantTitle": "Brown",
+        "sku": "LW-BRN",
+        "quantity": 1,
+        "price": 250000,
+        "total": 250000,
+        "requiresShipping": true,
+        "giftCard": false,
+        "properties": {
+          "Engraving": "A.K."
+        }
+      }
+    ],
+    "subtotal": 1150000,
+    "note": "Please call before delivery.",
+    "email": "ayesha@example.com",
+    "shippingAddress": {
+      "name": "Ayesha Khan",
+      "address1": "House 14, Street 7, Block 5",
+      "address2": "Clifton",
+      "city": "Karachi",
+      "province": "Sindh",
+      "zip": "75600",
+      "country": "PK",
+      "phone": "+923001234567"
+    },
+    "customer": {
+      "id": "674a1f2e9b1c4d0012a3e001",
+      "email": "ayesha@example.com",
+      "firstName": "Ayesha",
+      "lastName": "Khan",
+      "phone": "+923001234567",
+      "tags": [
+        "vip"
+      ],
+      "ordersCount": 3,
+      "acceptsMarketing": true,
+      "taxExempt": false
+    },
+    "discountCodes": [
+      "SUMMER10"
+    ],
+    "shippingRate": {
+      "id": "tcs:overnight",
+      "name": "TCS Overnight",
+      "price": 25000,
+      "carrier": "tcs"
+    }
+  },
+  "paymentMethod": "cod",
+  "consent": {
+    "analytics": true,
+    "marketing": true
+  },
+  "attribution": {
+    "visitorId": "v_6f2c1a9b4d",
+    "utm": {
+      "utm_source": "facebook",
+      "utm_campaign": "spring"
+    },
+    "clickIds": {
+      "fbclid": "IwAR2xQ7"
+    },
+    "cookies": {
+      "meta-ads": {
+        "_fbp": "fb.1.1767225600000.123456789"
+      }
+    }
   }
 }
 ```
@@ -5229,6 +5712,27 @@ A payment succeeded.
     "checkoutFields": {
       "gift-wrap.message": "Happy birthday, Sara!"
     },
+    "consent": {
+      "analytics": true,
+      "marketing": true
+    },
+    "attribution": {
+      "visitorId": "v_6f2c1a9b4d",
+      "landing": "https://shop.example.com/products/linen-shirt",
+      "referrer": "https://www.facebook.com/",
+      "clickIds": {
+        "fbclid": "IwAR2xQ7"
+      },
+      "utm": {
+        "utm_source": "facebook",
+        "utm_campaign": "spring"
+      },
+      "cookies": {
+        "meta-ads": {
+          "_fbp": "fb.1.1767225600000.123456789"
+        }
+      }
+    },
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   },
@@ -5349,6 +5853,27 @@ A payment failed or expired.
     "note": "Please call before delivery.",
     "checkoutFields": {
       "gift-wrap.message": "Happy birthday, Sara!"
+    },
+    "consent": {
+      "analytics": true,
+      "marketing": true
+    },
+    "attribution": {
+      "visitorId": "v_6f2c1a9b4d",
+      "landing": "https://shop.example.com/products/linen-shirt",
+      "referrer": "https://www.facebook.com/",
+      "clickIds": {
+        "fbclid": "IwAR2xQ7"
+      },
+      "utm": {
+        "utm_source": "facebook",
+        "utm_campaign": "spring"
+      },
+      "cookies": {
+        "meta-ads": {
+          "_fbp": "fb.1.1767225600000.123456789"
+        }
+      }
     },
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
@@ -5471,6 +5996,27 @@ Money went back to a payment at the gateway.
     "checkoutFields": {
       "gift-wrap.message": "Happy birthday, Sara!"
     },
+    "consent": {
+      "analytics": true,
+      "marketing": true
+    },
+    "attribution": {
+      "visitorId": "v_6f2c1a9b4d",
+      "landing": "https://shop.example.com/products/linen-shirt",
+      "referrer": "https://www.facebook.com/",
+      "clickIds": {
+        "fbclid": "IwAR2xQ7"
+      },
+      "utm": {
+        "utm_source": "facebook",
+        "utm_campaign": "spring"
+      },
+      "cookies": {
+        "meta-ads": {
+          "_fbp": "fb.1.1767225600000.123456789"
+        }
+      }
+    },
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   },
@@ -5592,6 +6138,27 @@ An order was placed (checkout, a draft, or an app).
     "checkoutFields": {
       "gift-wrap.message": "Happy birthday, Sara!"
     },
+    "consent": {
+      "analytics": true,
+      "marketing": true
+    },
+    "attribution": {
+      "visitorId": "v_6f2c1a9b4d",
+      "landing": "https://shop.example.com/products/linen-shirt",
+      "referrer": "https://www.facebook.com/",
+      "clickIds": {
+        "fbclid": "IwAR2xQ7"
+      },
+      "utm": {
+        "utm_source": "facebook",
+        "utm_campaign": "spring"
+      },
+      "cookies": {
+        "meta-ads": {
+          "_fbp": "fb.1.1767225600000.123456789"
+        }
+      }
+    },
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   }
@@ -5703,6 +6270,27 @@ An order became paid.
     "checkoutFields": {
       "gift-wrap.message": "Happy birthday, Sara!"
     },
+    "consent": {
+      "analytics": true,
+      "marketing": true
+    },
+    "attribution": {
+      "visitorId": "v_6f2c1a9b4d",
+      "landing": "https://shop.example.com/products/linen-shirt",
+      "referrer": "https://www.facebook.com/",
+      "clickIds": {
+        "fbclid": "IwAR2xQ7"
+      },
+      "utm": {
+        "utm_source": "facebook",
+        "utm_campaign": "spring"
+      },
+      "cookies": {
+        "meta-ads": {
+          "_fbp": "fb.1.1767225600000.123456789"
+        }
+      }
+    },
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   }
@@ -5813,6 +6401,27 @@ An unpaid order's way to pay changed: the customer chose another (an app, cash o
     "note": "Please call before delivery.",
     "checkoutFields": {
       "gift-wrap.message": "Happy birthday, Sara!"
+    },
+    "consent": {
+      "analytics": true,
+      "marketing": true
+    },
+    "attribution": {
+      "visitorId": "v_6f2c1a9b4d",
+      "landing": "https://shop.example.com/products/linen-shirt",
+      "referrer": "https://www.facebook.com/",
+      "clickIds": {
+        "fbclid": "IwAR2xQ7"
+      },
+      "utm": {
+        "utm_source": "facebook",
+        "utm_campaign": "spring"
+      },
+      "cookies": {
+        "meta-ads": {
+          "_fbp": "fb.1.1767225600000.123456789"
+        }
+      }
     },
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
@@ -5937,6 +6546,27 @@ Before an order is cancelled: allow or block.
     "checkoutFields": {
       "gift-wrap.message": "Happy birthday, Sara!"
     },
+    "consent": {
+      "analytics": true,
+      "marketing": true
+    },
+    "attribution": {
+      "visitorId": "v_6f2c1a9b4d",
+      "landing": "https://shop.example.com/products/linen-shirt",
+      "referrer": "https://www.facebook.com/",
+      "clickIds": {
+        "fbclid": "IwAR2xQ7"
+      },
+      "utm": {
+        "utm_source": "facebook",
+        "utm_campaign": "spring"
+      },
+      "cookies": {
+        "meta-ads": {
+          "_fbp": "fb.1.1767225600000.123456789"
+        }
+      }
+    },
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   },
@@ -6058,6 +6688,27 @@ An order was cancelled.
     "note": "Please call before delivery.",
     "checkoutFields": {
       "gift-wrap.message": "Happy birthday, Sara!"
+    },
+    "consent": {
+      "analytics": true,
+      "marketing": true
+    },
+    "attribution": {
+      "visitorId": "v_6f2c1a9b4d",
+      "landing": "https://shop.example.com/products/linen-shirt",
+      "referrer": "https://www.facebook.com/",
+      "clickIds": {
+        "fbclid": "IwAR2xQ7"
+      },
+      "utm": {
+        "utm_source": "facebook",
+        "utm_campaign": "spring"
+      },
+      "cookies": {
+        "meta-ads": {
+          "_fbp": "fb.1.1767225600000.123456789"
+        }
+      }
     },
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z",
@@ -6188,6 +6839,27 @@ Before an order's lines change (added, removed, quantities): allow or block.
     "note": "Please call before delivery.",
     "checkoutFields": {
       "gift-wrap.message": "Happy birthday, Sara!"
+    },
+    "consent": {
+      "analytics": true,
+      "marketing": true
+    },
+    "attribution": {
+      "visitorId": "v_6f2c1a9b4d",
+      "landing": "https://shop.example.com/products/linen-shirt",
+      "referrer": "https://www.facebook.com/",
+      "clickIds": {
+        "fbclid": "IwAR2xQ7"
+      },
+      "utm": {
+        "utm_source": "facebook",
+        "utm_campaign": "spring"
+      },
+      "cookies": {
+        "meta-ads": {
+          "_fbp": "fb.1.1767225600000.123456789"
+        }
+      }
     },
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
@@ -6324,6 +6996,27 @@ An order's lines changed.
     "checkoutFields": {
       "gift-wrap.message": "Happy birthday, Sara!"
     },
+    "consent": {
+      "analytics": true,
+      "marketing": true
+    },
+    "attribution": {
+      "visitorId": "v_6f2c1a9b4d",
+      "landing": "https://shop.example.com/products/linen-shirt",
+      "referrer": "https://www.facebook.com/",
+      "clickIds": {
+        "fbclid": "IwAR2xQ7"
+      },
+      "utm": {
+        "utm_source": "facebook",
+        "utm_campaign": "spring"
+      },
+      "cookies": {
+        "meta-ads": {
+          "_fbp": "fb.1.1767225600000.123456789"
+        }
+      }
+    },
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   }
@@ -6449,6 +7142,27 @@ The location's fulfilment app (3PL) is asked to fulfil lines of an order.
     "note": "Please call before delivery.",
     "checkoutFields": {
       "gift-wrap.message": "Happy birthday, Sara!"
+    },
+    "consent": {
+      "analytics": true,
+      "marketing": true
+    },
+    "attribution": {
+      "visitorId": "v_6f2c1a9b4d",
+      "landing": "https://shop.example.com/products/linen-shirt",
+      "referrer": "https://www.facebook.com/",
+      "clickIds": {
+        "fbclid": "IwAR2xQ7"
+      },
+      "utm": {
+        "utm_source": "facebook",
+        "utm_campaign": "spring"
+      },
+      "cookies": {
+        "meta-ads": {
+          "_fbp": "fb.1.1767225600000.123456789"
+        }
+      }
     },
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
@@ -6602,6 +7316,27 @@ Ask the fulfilment app to stop a fulfilment it accepted.
     "checkoutFields": {
       "gift-wrap.message": "Happy birthday, Sara!"
     },
+    "consent": {
+      "analytics": true,
+      "marketing": true
+    },
+    "attribution": {
+      "visitorId": "v_6f2c1a9b4d",
+      "landing": "https://shop.example.com/products/linen-shirt",
+      "referrer": "https://www.facebook.com/",
+      "clickIds": {
+        "fbclid": "IwAR2xQ7"
+      },
+      "utm": {
+        "utm_source": "facebook",
+        "utm_campaign": "spring"
+      },
+      "cookies": {
+        "meta-ads": {
+          "_fbp": "fb.1.1767225600000.123456789"
+        }
+      }
+    },
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   },
@@ -6745,6 +7480,27 @@ The shipment's carrier books it and returns its tracking number and label.
     "note": "Please call before delivery.",
     "checkoutFields": {
       "gift-wrap.message": "Happy birthday, Sara!"
+    },
+    "consent": {
+      "analytics": true,
+      "marketing": true
+    },
+    "attribution": {
+      "visitorId": "v_6f2c1a9b4d",
+      "landing": "https://shop.example.com/products/linen-shirt",
+      "referrer": "https://www.facebook.com/",
+      "clickIds": {
+        "fbclid": "IwAR2xQ7"
+      },
+      "utm": {
+        "utm_source": "facebook",
+        "utm_campaign": "spring"
+      },
+      "cookies": {
+        "meta-ads": {
+          "_fbp": "fb.1.1767225600000.123456789"
+        }
+      }
     },
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
@@ -7200,6 +7956,27 @@ Lines of an order were fulfilled.
     "checkoutFields": {
       "gift-wrap.message": "Happy birthday, Sara!"
     },
+    "consent": {
+      "analytics": true,
+      "marketing": true
+    },
+    "attribution": {
+      "visitorId": "v_6f2c1a9b4d",
+      "landing": "https://shop.example.com/products/linen-shirt",
+      "referrer": "https://www.facebook.com/",
+      "clickIds": {
+        "fbclid": "IwAR2xQ7"
+      },
+      "utm": {
+        "utm_source": "facebook",
+        "utm_campaign": "spring"
+      },
+      "cookies": {
+        "meta-ads": {
+          "_fbp": "fb.1.1767225600000.123456789"
+        }
+      }
+    },
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   },
@@ -7331,6 +8108,27 @@ A fulfilment's tracking changed.
     "checkoutFields": {
       "gift-wrap.message": "Happy birthday, Sara!"
     },
+    "consent": {
+      "analytics": true,
+      "marketing": true
+    },
+    "attribution": {
+      "visitorId": "v_6f2c1a9b4d",
+      "landing": "https://shop.example.com/products/linen-shirt",
+      "referrer": "https://www.facebook.com/",
+      "clickIds": {
+        "fbclid": "IwAR2xQ7"
+      },
+      "utm": {
+        "utm_source": "facebook",
+        "utm_campaign": "spring"
+      },
+      "cookies": {
+        "meta-ads": {
+          "_fbp": "fb.1.1767225600000.123456789"
+        }
+      }
+    },
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   },
@@ -7461,6 +8259,27 @@ A fulfilment was delivered.
     "note": "Please call before delivery.",
     "checkoutFields": {
       "gift-wrap.message": "Happy birthday, Sara!"
+    },
+    "consent": {
+      "analytics": true,
+      "marketing": true
+    },
+    "attribution": {
+      "visitorId": "v_6f2c1a9b4d",
+      "landing": "https://shop.example.com/products/linen-shirt",
+      "referrer": "https://www.facebook.com/",
+      "clickIds": {
+        "fbclid": "IwAR2xQ7"
+      },
+      "utm": {
+        "utm_source": "facebook",
+        "utm_campaign": "spring"
+      },
+      "cookies": {
+        "meta-ads": {
+          "_fbp": "fb.1.1767225600000.123456789"
+        }
+      }
     },
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
@@ -7605,6 +8424,27 @@ Before a customer's return request is accepted: allow or block.
     "checkoutFields": {
       "gift-wrap.message": "Happy birthday, Sara!"
     },
+    "consent": {
+      "analytics": true,
+      "marketing": true
+    },
+    "attribution": {
+      "visitorId": "v_6f2c1a9b4d",
+      "landing": "https://shop.example.com/products/linen-shirt",
+      "referrer": "https://www.facebook.com/",
+      "clickIds": {
+        "fbclid": "IwAR2xQ7"
+      },
+      "utm": {
+        "utm_source": "facebook",
+        "utm_campaign": "spring"
+      },
+      "cookies": {
+        "meta-ads": {
+          "_fbp": "fb.1.1767225600000.123456789"
+        }
+      }
+    },
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   },
@@ -7735,6 +8575,27 @@ A customer asked to return lines of an order.
     "checkoutFields": {
       "gift-wrap.message": "Happy birthday, Sara!"
     },
+    "consent": {
+      "analytics": true,
+      "marketing": true
+    },
+    "attribution": {
+      "visitorId": "v_6f2c1a9b4d",
+      "landing": "https://shop.example.com/products/linen-shirt",
+      "referrer": "https://www.facebook.com/",
+      "clickIds": {
+        "fbclid": "IwAR2xQ7"
+      },
+      "utm": {
+        "utm_source": "facebook",
+        "utm_campaign": "spring"
+      },
+      "cookies": {
+        "meta-ads": {
+          "_fbp": "fb.1.1767225600000.123456789"
+        }
+      }
+    },
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   },
@@ -7862,6 +8723,27 @@ Before a refund is recorded: allow or block.
     "note": "Please call before delivery.",
     "checkoutFields": {
       "gift-wrap.message": "Happy birthday, Sara!"
+    },
+    "consent": {
+      "analytics": true,
+      "marketing": true
+    },
+    "attribution": {
+      "visitorId": "v_6f2c1a9b4d",
+      "landing": "https://shop.example.com/products/linen-shirt",
+      "referrer": "https://www.facebook.com/",
+      "clickIds": {
+        "fbclid": "IwAR2xQ7"
+      },
+      "utm": {
+        "utm_source": "facebook",
+        "utm_campaign": "spring"
+      },
+      "cookies": {
+        "meta-ads": {
+          "_fbp": "fb.1.1767225600000.123456789"
+        }
+      }
     },
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
@@ -7994,6 +8876,27 @@ A refund was recorded on an order.
     "note": "Please call before delivery.",
     "checkoutFields": {
       "gift-wrap.message": "Happy birthday, Sara!"
+    },
+    "consent": {
+      "analytics": true,
+      "marketing": true
+    },
+    "attribution": {
+      "visitorId": "v_6f2c1a9b4d",
+      "landing": "https://shop.example.com/products/linen-shirt",
+      "referrer": "https://www.facebook.com/",
+      "clickIds": {
+        "fbclid": "IwAR2xQ7"
+      },
+      "utm": {
+        "utm_source": "facebook",
+        "utm_campaign": "spring"
+      },
+      "cookies": {
+        "meta-ads": {
+          "_fbp": "fb.1.1767225600000.123456789"
+        }
+      }
     },
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
@@ -8386,6 +9289,27 @@ A draft order's invoice was paid, and its order made.
     "note": "Please call before delivery.",
     "checkoutFields": {
       "gift-wrap.message": "Happy birthday, Sara!"
+    },
+    "consent": {
+      "analytics": true,
+      "marketing": true
+    },
+    "attribution": {
+      "visitorId": "v_6f2c1a9b4d",
+      "landing": "https://shop.example.com/products/linen-shirt",
+      "referrer": "https://www.facebook.com/",
+      "clickIds": {
+        "fbclid": "IwAR2xQ7"
+      },
+      "utm": {
+        "utm_source": "facebook",
+        "utm_campaign": "spring"
+      },
+      "cookies": {
+        "meta-ads": {
+          "_fbp": "fb.1.1767225600000.123456789"
+        }
+      }
     },
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
@@ -9586,6 +10510,27 @@ A gift card paid part or all of an order.
     "checkoutFields": {
       "gift-wrap.message": "Happy birthday, Sara!"
     },
+    "consent": {
+      "analytics": true,
+      "marketing": true
+    },
+    "attribution": {
+      "visitorId": "v_6f2c1a9b4d",
+      "landing": "https://shop.example.com/products/linen-shirt",
+      "referrer": "https://www.facebook.com/",
+      "clickIds": {
+        "fbclid": "IwAR2xQ7"
+      },
+      "utm": {
+        "utm_source": "facebook",
+        "utm_campaign": "spring"
+      },
+      "cookies": {
+        "meta-ads": {
+          "_fbp": "fb.1.1767225600000.123456789"
+        }
+      }
+    },
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   }
@@ -10708,6 +11653,27 @@ The market's e-invoicing app issues the order's legal invoice (retried through t
     "checkoutFields": {
       "gift-wrap.message": "Happy birthday, Sara!"
     },
+    "consent": {
+      "analytics": true,
+      "marketing": true
+    },
+    "attribution": {
+      "visitorId": "v_6f2c1a9b4d",
+      "landing": "https://shop.example.com/products/linen-shirt",
+      "referrer": "https://www.facebook.com/",
+      "clickIds": {
+        "fbclid": "IwAR2xQ7"
+      },
+      "utm": {
+        "utm_source": "facebook",
+        "utm_campaign": "spring"
+      },
+      "cookies": {
+        "meta-ads": {
+          "_fbp": "fb.1.1767225600000.123456789"
+        }
+      }
+    },
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   },
@@ -11128,6 +12094,16 @@ Records many hooks share. A field inside one is asked for by its full path (`ord
 | `shippingAddress` (optional) | [Address](#address) |  |
 | `note` (optional) | string length ≤ 2,000 | personal |
 | `checkoutFields` (optional) | { [string length ≤ 81]: string length ≤ 1,000 } | order |
+| `consent` (optional) | object |  |
+| `consent.analytics` | boolean | order |
+| `consent.marketing` | boolean | order |
+| `attribution` (optional) | object |  |
+| `attribution.visitorId` (optional) | string length ≤ 64 | personal |
+| `attribution.landing` (optional) | string length ≤ 2,000 | personal |
+| `attribution.referrer` (optional) | string length ≤ 2,000 | personal |
+| `attribution.clickIds` (optional) | { [string length ≤ 20]: string length ≤ 500 } | personal |
+| `attribution.utm` (optional) | { [string length ≤ 20]: string length ≤ 200 } | personal |
+| `attribution.cookies` (optional) | { [string length ≤ 40]: { [string length ≤ 64]: string length ≤ 500 } } | personal |
 | `cancelledAt` (optional) | date-time | order |
 | `cancelReason` (optional) | string length ≤ 500 | order |
 | `createdAt` | date-time | order |
@@ -11620,6 +12596,7 @@ access) to approve it. Hook payloads need no scope.
 | `embeds.storefront` | list of objects (≤ 10) |  | Site-wide storefront widgets (`embeds/<name>/`), each switched on per store in the editor's App embeds. |
 | `embeds.storefront[].target` | "body.start" \| "body.end" | yes | `body.start` or `body.end` of every page. |
 | `embeds.storefront[].name` | string /^[a-z0-9]+(?:-[a-z0-9]+)*$/ length ≤ 64 | yes | The `embeds/<name>/` folder. |
+| `embeds.storefront[].consent` | "analytics" \| "marketing" |  | `analytics` or `marketing`: its script.js loads only once the shopper allows it (see Consent and attribution). |
 | `contentTypes` | list of objects (≤ 20) |  | App-owned data types and their entries (like Shopify's metaobjects), made on install, deleted on uninstall. |
 | `contentTypes[].key` | string /^[a-z][a-z0-9_]{0,29}$/ | yes | Its key, unique in the app (stored as `app_<handle>_<key>`). |
 | `contentTypes[].name` | string length 1–60 (Write a t: key as t:<letters, digits, _ . ->) | yes | Its name in the dashboard. |
@@ -11638,6 +12615,7 @@ access) to approve it. Hook payloads need no scope.
 | `blocks` | list of string /^[a-z0-9]+(?:-[a-z0-9]+)*$/ length ≤ 64 (≤ 50 items) |  | The `blocks/` folders offered in the editor; absent: all of them. |
 | `pixels` | list of objects (≤ 5) |  | Sandboxed customer-event code (`pixels/<name>.js`) and the event fields each needs. |
 | `pixels[].name` | string /^[a-z0-9]+(?:-[a-z0-9]+)*$/ length ≤ 64 | yes | The file's name, without `.js`. |
+| `pixels[].consent` | "analytics" \| "marketing" |  | `analytics` or `marketing`: the consent it needs (absent: either). |
 | `pixels[].events` | list of objects (1–9) | yes | The customer events it subscribes to. |
 | `pixels[].events[].event` | "page_viewed" \| "search_submitted" \| "product_viewed" \| "collection_viewed" \| "cart_viewed" \| "product_added_to_cart" \| "product_removed_from_cart" \| "checkout_started" \| "checkout_completed" | yes | A customer event (see Pixel events). |
 | `pixels[].events[].fields` | list of objects (≤ 100) |  | The event's fields it needs, as for webhooks. |
@@ -11674,6 +12652,8 @@ access) to approve it. Hook payloads need no scope.
 | `pricing.usage.terms` | string length 1–300 (Write a t: key as t:<letters, digits, _ . ->) | yes | What's charged for, as the approval screen shows it ("$0.01 per SMS"; a `t:` key or text). |
 | `csp` | object |  | Content security. |
 | `csp.connect` | list of string length ≤ 300 (≤ 20 items) | yes | Origins its block scripts and pixels may call; internal apps' Workers may fetch only these. |
+| `csp.script` | list of string length ≤ 300 (≤ 10 items) |  | Outside scripts its storefront scripts load (an ad network's), checked in app review and shown on the install screen. |
+| `cookies` | list of string /^[A-Za-z0-9_.-]{1,64}$/ (≤ 10 items) |  | First-party cookies its scripts set (`_fbp`): with marketing consent, orders keep them as `attribution.cookies.<handle>`. |
 <!-- /generated:manifest -->
 
 ### App check rules
@@ -11724,35 +12704,47 @@ has `context`.
 
 | Field | Type | Data |
 |---|---|---|
+| `id` | string length ≤ 64 | store |
 | `context.url` | string length ≤ 2,000 | order |
 | `context.title` | string length ≤ 300 | order |
 | `context.referrer` (optional) | string length ≤ 2,000 | order |
 | `context.language` | string length ≤ 20 | store |
 | `context.currency` | currency | store |
 | `context.market` (optional) | string length ≤ 40 | store |
+| `context.visitorId` (optional) | string length ≤ 64 | personal |
+| `context.clickIds` (optional) | { [string length ≤ 20]: string length ≤ 500 } | personal |
+| `context.utm` (optional) | { [string length ≤ 20]: string length ≤ 200 } | order |
 
 #### `search_submitted`
 
 | Field | Type | Data |
 |---|---|---|
+| `id` | string length ≤ 64 | store |
 | `context.url` | string length ≤ 2,000 | order |
 | `context.title` | string length ≤ 300 | order |
 | `context.referrer` (optional) | string length ≤ 2,000 | order |
 | `context.language` | string length ≤ 20 | store |
 | `context.currency` | currency | store |
 | `context.market` (optional) | string length ≤ 40 | store |
+| `context.visitorId` (optional) | string length ≤ 64 | personal |
+| `context.clickIds` (optional) | { [string length ≤ 20]: string length ≤ 500 } | personal |
+| `context.utm` (optional) | { [string length ≤ 20]: string length ≤ 200 } | order |
 | `search.query` | string length ≤ 500 | order |
 
 #### `product_viewed`
 
 | Field | Type | Data |
 |---|---|---|
+| `id` | string length ≤ 64 | store |
 | `context.url` | string length ≤ 2,000 | order |
 | `context.title` | string length ≤ 300 | order |
 | `context.referrer` (optional) | string length ≤ 2,000 | order |
 | `context.language` | string length ≤ 20 | store |
 | `context.currency` | currency | store |
 | `context.market` (optional) | string length ≤ 40 | store |
+| `context.visitorId` (optional) | string length ≤ 64 | personal |
+| `context.clickIds` (optional) | { [string length ≤ 20]: string length ≤ 500 } | personal |
+| `context.utm` (optional) | { [string length ≤ 20]: string length ≤ 200 } | order |
 | `product.id` | id | store |
 | `product.title` | string length ≤ 255 | store |
 | `product.handle` | string length ≤ 100 | store |
@@ -11767,12 +12759,16 @@ has `context`.
 
 | Field | Type | Data |
 |---|---|---|
+| `id` | string length ≤ 64 | store |
 | `context.url` | string length ≤ 2,000 | order |
 | `context.title` | string length ≤ 300 | order |
 | `context.referrer` (optional) | string length ≤ 2,000 | order |
 | `context.language` | string length ≤ 20 | store |
 | `context.currency` | currency | store |
 | `context.market` (optional) | string length ≤ 40 | store |
+| `context.visitorId` (optional) | string length ≤ 64 | personal |
+| `context.clickIds` (optional) | { [string length ≤ 20]: string length ≤ 500 } | personal |
+| `context.utm` (optional) | { [string length ≤ 20]: string length ≤ 200 } | order |
 | `collection.id` | id | store |
 | `collection.title` | string length ≤ 255 | store |
 | `collection.handle` | string length ≤ 100 | store |
@@ -11781,12 +12777,16 @@ has `context`.
 
 | Field | Type | Data |
 |---|---|---|
+| `id` | string length ≤ 64 | store |
 | `context.url` | string length ≤ 2,000 | order |
 | `context.title` | string length ≤ 300 | order |
 | `context.referrer` (optional) | string length ≤ 2,000 | order |
 | `context.language` | string length ≤ 20 | store |
 | `context.currency` | currency | store |
 | `context.market` (optional) | string length ≤ 40 | store |
+| `context.visitorId` (optional) | string length ≤ 64 | personal |
+| `context.clickIds` (optional) | { [string length ≤ 20]: string length ≤ 500 } | personal |
+| `context.utm` (optional) | { [string length ≤ 20]: string length ≤ 200 } | order |
 | `cart.lines` | list (≤ 250 items) |  |
 | `cart.lines.productId` | id | order |
 | `cart.lines.variantId` | string length ≤ 64 | order |
@@ -11802,12 +12802,16 @@ has `context`.
 
 | Field | Type | Data |
 |---|---|---|
+| `id` | string length ≤ 64 | store |
 | `context.url` | string length ≤ 2,000 | order |
 | `context.title` | string length ≤ 300 | order |
 | `context.referrer` (optional) | string length ≤ 2,000 | order |
 | `context.language` | string length ≤ 20 | store |
 | `context.currency` | currency | store |
 | `context.market` (optional) | string length ≤ 40 | store |
+| `context.visitorId` (optional) | string length ≤ 64 | personal |
+| `context.clickIds` (optional) | { [string length ≤ 20]: string length ≤ 500 } | personal |
+| `context.utm` (optional) | { [string length ≤ 20]: string length ≤ 200 } | order |
 | `line.productId` | id | order |
 | `line.variantId` | string length ≤ 64 | order |
 | `line.title` | string length ≤ 255 | order |
@@ -11820,12 +12824,16 @@ has `context`.
 
 | Field | Type | Data |
 |---|---|---|
+| `id` | string length ≤ 64 | store |
 | `context.url` | string length ≤ 2,000 | order |
 | `context.title` | string length ≤ 300 | order |
 | `context.referrer` (optional) | string length ≤ 2,000 | order |
 | `context.language` | string length ≤ 20 | store |
 | `context.currency` | currency | store |
 | `context.market` (optional) | string length ≤ 40 | store |
+| `context.visitorId` (optional) | string length ≤ 64 | personal |
+| `context.clickIds` (optional) | { [string length ≤ 20]: string length ≤ 500 } | personal |
+| `context.utm` (optional) | { [string length ≤ 20]: string length ≤ 200 } | order |
 | `line.productId` | id | order |
 | `line.variantId` | string length ≤ 64 | order |
 | `line.title` | string length ≤ 255 | order |
@@ -11838,12 +12846,16 @@ has `context`.
 
 | Field | Type | Data |
 |---|---|---|
+| `id` | string length ≤ 64 | store |
 | `context.url` | string length ≤ 2,000 | order |
 | `context.title` | string length ≤ 300 | order |
 | `context.referrer` (optional) | string length ≤ 2,000 | order |
 | `context.language` | string length ≤ 20 | store |
 | `context.currency` | currency | store |
 | `context.market` (optional) | string length ≤ 40 | store |
+| `context.visitorId` (optional) | string length ≤ 64 | personal |
+| `context.clickIds` (optional) | { [string length ≤ 20]: string length ≤ 500 } | personal |
+| `context.utm` (optional) | { [string length ≤ 20]: string length ≤ 200 } | order |
 | `checkout.lines` | list (≤ 250 items) |  |
 | `checkout.lines.productId` | id | order |
 | `checkout.lines.variantId` | string length ≤ 64 | order |
@@ -11859,12 +12871,16 @@ has `context`.
 
 | Field | Type | Data |
 |---|---|---|
+| `id` | string length ≤ 64 | store |
 | `context.url` | string length ≤ 2,000 | order |
 | `context.title` | string length ≤ 300 | order |
 | `context.referrer` (optional) | string length ≤ 2,000 | order |
 | `context.language` | string length ≤ 20 | store |
 | `context.currency` | currency | store |
 | `context.market` (optional) | string length ≤ 40 | store |
+| `context.visitorId` (optional) | string length ≤ 64 | personal |
+| `context.clickIds` (optional) | { [string length ≤ 20]: string length ≤ 500 } | personal |
+| `context.utm` (optional) | { [string length ≤ 20]: string length ≤ 200 } | order |
 | `order.id` | id | order |
 | `order.number` | integer ≥ 1 | order |
 | `order.total` | money | order |
