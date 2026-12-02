@@ -1,0 +1,47 @@
+{
+  "handle": "example-crm",
+  "name": "t:app.name",
+  "version": "1.0.0",
+  "developer": {
+    "name": "Shintro",
+    "email": "support@shintro.com",
+    "website": "https://shintro.com"
+  },
+  "url": "shintro://example-crm",
+  "languages": ["en", "ar"],
+  "listing": {
+    "tagline": "t:listing.tagline",
+    "description": "t:listing.description",
+    "categories": ["marketing"],
+    "markets": ["*"],
+    "screenshots": [],
+    "support": "https://shintro.com/support",
+    "privacy": "https://shintro.com/privacy"
+  },
+  "scopes": ["read_orders", "write_orders"],
+  "webhooks": [
+    {
+      "topic": "orders/paid",
+      "phase": "post",
+      "fields": [
+        { "path": "order.id", "required": true },
+        { "path": "order.number", "required": true },
+        { "path": "order.total", "required": true },
+        { "path": "order.currency", "required": true },
+        { "path": "order.email", "required": true, "reason": "t:reasons.email" }
+      ]
+    },
+    { "topic": "app/installed", "phase": "post" },
+    { "topic": "app/updated", "phase": "post" },
+    { "topic": "app/disabled", "phase": "post" },
+    { "topic": "app/enabled", "phase": "post" },
+    { "topic": "app/uninstalled", "phase": "post" },
+    { "topic": "privacy/customer-export", "phase": "post" },
+    { "topic": "privacy/customer-erase", "phase": "post" },
+    { "topic": "privacy/store-erase", "phase": "post" }
+  ],
+  "screens": [
+    { "path": "/settings", "title": "t:screens.settings", "icon": "tabler:address-book" }
+  ],
+  "csp": { "connect": ["https://api.example-crm.com"] }
+}

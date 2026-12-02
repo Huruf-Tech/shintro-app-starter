@@ -694,10 +694,6 @@ Microsoft all fetch it from an address on their own schedule (hourly or daily). 
 your app never uploads a whole catalog itself, and needs no background work for it (internal apps
 never get any).
 
-> Status: the address works today for the store's primary market in its own language. The `market`,
-> `language` and `channel` parameters and the product data fields below arrive with the feed upgrade
-> (docs/marketing/FEED-PLAN.md, in progress); build on them as written here.
-
 **The address:** `<store url>/feeds/products.xml`, the store's `url` from `GET /shop`:
 
 | Parameter | Value | Without it |
@@ -705,13 +701,15 @@ never get any).
 | `market` | a market's `handle` (`GET /markets`) | the primary market |
 | `language` | one of the market's languages | the market's default language |
 | `channel` | `app:<your handle>`: only the products on your channel | the online store's products |
+| `page` | 2, 3 …: the next 10,000 products of a bigger catalog (past the last page: 404) | the first 10,000 |
 
 ```
 https://examplestudio.com/feeds/products.xml?market=gulf&language=ar&channel=app:meta
 ```
 
 An unknown market, language or channel answers 404 (never another market's prices), and so does a
-store that's closed, suspended or a theme demo.
+theme's demo store; a password-protected or suspended store answers with its password or offline
+page, like every other address on it.
 
 **The format:** RSS 2.0 with Google's product fields (`xmlns:g="http://base.google.com/ns/1.0"`), which
 every network reads. One item per variant:
@@ -1277,7 +1275,8 @@ key), so you can block the order with a message. The order keeps them as
   loads before the shopper allows it: `pixels[].consent` names the kind it needs (absent: either).
   Inside: `shintro.analytics.subscribe(<event> | "all_events", (event) => …)` and `shintro.settings`
   (install data). Events carry only the fields the merchant approved for each event (see [pixel
-  events](#pixel-events)); secret links (order pages) never reach a pixel.
+  events](#pixel-events)); secret links (order pages) never reach a pixel. With marketing consent,
+  `shintro.browser.cookie` reaches your app's own first-party cookies on the store (below).
 
 ### Consent and attribution
 
@@ -1306,6 +1305,19 @@ Every store has one cookie banner (Settings › Customer privacy): the shopper c
   pixels' events carry them as `context.cookies` (`{ "_fbp": "fb.1…" }`, read as each event is sent; ask
   for `context.cookies` in the event's fields). Any cookie your scripts set works this way, with no setup
   per network. You only ever get your own app's.
+- **Set them from your pixel** (as Shopify's web pixels can), with no storefront script of your own:
+
+  ```js
+  const fbp = await shintro.browser.cookie.get("_fbp") // "" when unset
+  if (!fbp) await shintro.browser.cookie.set("_fbp", `fb.1.${Date.now()}.${Math.floor(Math.random() * 1e10)}`)
+  await shintro.browser.cookie.set("_fbc", `fb.1.${Date.now()}.${fbclid}`, 90 * 86400) // max age in seconds
+  ```
+
+  `set` resolves `true`, or `false` when refused: only names you list in `cookies`, never Shintro's own
+  (`shintro…`, refused in app.json too) or `__Host-` / `__Secure-`; only cookie characters (no spaces,
+  quotes, commas, `;` or `\`), up to 500; 90 days by default, 400 at most; 20 sets a page. They're
+  first-party on the store's address. Only with the shopper's marketing consent: without it `get` gives
+  `""`, `set` refuses, and when consent is withdrawn Shintro deletes your cookies.
 - **Personal data:** `attribution` and the context's `visitorId`, `clickIds` and `cookies` are personal: ask for them
   with a `reason`.
 - **Checkout's steps:** pixels never run in checkout, so its steps reach you as post hooks, from the server:
@@ -1434,6 +1446,11 @@ projection and limits as the signed Admin API.
    default 3), `APP_WORKER_IDLE_MS` (default 10 minutes), and `APPS_MASTER_KEY` (process env only:
    the apps' secrets and keys derive from it).
 6. **Pack and upload:** `deno task app:pack <handle>`, then upload the zip in Platform › Apps.
+7. **Outside this repo:** the app starter's `internal/` has a complete internal app to copy
+   (`internal/example-crm/`, this layout), the runtime's exact types (`internal/types/worker.ts`, every
+   hook's input and answer) and the screen kit, generated from this repo by `deno task
+   generate:starter-worker`; tests/apps/starterWorker.test.ts fails while they're stale, and type-checks
+   the example against the real runtime. A folder that checks there (`deno task check:internal`) checks here.
 
 ### Settings and credentials (internal apps)
 
@@ -12775,7 +12792,7 @@ access) to approve it. Hook payloads need no scope.
 | `csp` | object |  | Content security. |
 | `csp.connect` | list of string length ≤ 300 (≤ 20 items) | yes | Origins its block scripts and pixels may call; internal apps' Workers may fetch only these. |
 | `csp.script` | list of string length ≤ 300 (≤ 10 items) |  | Outside scripts its storefront scripts load (an ad network's), checked in app review and shown on the install screen. |
-| `cookies` | list of string /^[A-Za-z0-9_.-]{1,64}$/ (≤ 10 items) |  | First-party cookies its scripts set (`_fbp`): with marketing consent, orders keep them as `attribution.cookies.<handle>` and its pixels' events carry them as `context.cookies`. |
+| `cookies` | list of string /^[A-Za-z0-9_.-]{1,64}$/ (Shintro's own cookies (shintro…) and __Host- / __Secure- names aren't an app's) (≤ 10 items) |  | First-party cookies its scripts or pixels set (`_fbp`; pixels with `shintro.browser.cookie.set`), never `shintro…`, `__Host-` or `__Secure-`: with marketing consent, orders keep them as `attribution.cookies.<handle>` and its pixels' events carry them as `context.cookies`. |
 <!-- /generated:manifest -->
 
 ### App check rules

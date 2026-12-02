@@ -23,9 +23,12 @@
 5. `docs/themes-llms.txt`: blocks and embeds follow the theme format (Liquid objects and filters,
    schema settings, `t:` texts, `--huruf-*` tokens, validator rules).
 6. `docs/apps-guide.md`: the long form, with Node and Python code, when something is unclear.
-7. **Building an internal app** (Shintro's team, in Shintro's repo): `docs/apps-guide.md` §18, with
-   "Settings and credentials" (the merchant's keys, sealed per store with `ctx.db.encrypt`: nothing
-   to set up) and "Long work" (10-second calls; post hooks, endpoints and screens; never background jobs).
+7. **Building an internal app** (Shintro's own, run inside Shintro): `internal/README.md`, then copy
+   `internal/example-crm/` (the standard layout) and type-check with `deno task check:internal`.
+   `internal/types/worker.ts` has the runtime's exact types (every hook's input and answer); never edit it
+   or `internal/shared/` (generated from Shintro). `docs/apps-guide.md` §18 has the rules: "Settings and
+   credentials" (the merchant's keys, sealed per store with `ctx.db.encrypt`: nothing to set up) and "Long
+   work" (10-second calls; post hooks, endpoints and screens; never background jobs).
 
 ## The rules that matter most
 

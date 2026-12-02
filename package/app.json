@@ -436,6 +436,7 @@
   "blocks": [
     "banner"
   ],
+  "cookies": ["_demo_id"],
   "pixels": [
     {
       "name": "events",

@@ -53,8 +53,19 @@ docs/
   apps-guide.md           Shintro's full app guide (the reference)
   apps-llms.txt           the same, condensed for AI tools
   themes-llms.txt         the theme format, which blocks and embeds follow
+internal/                 internal apps (Shintro's own, run inside Shintro): see internal/README.md
+  example-crm/            a complete one in the standard layout, to copy
+  types/worker.ts         Shintro's app runtime types (generated from Shintro: don't edit)
+  shared/                 the screen kit (generated from Shintro: don't edit)
 llms.txt                  start here if you build with an AI assistant
 ```
+
+## Internal apps
+
+Shintro's own apps run inside Shintro (a Deno Worker per app) instead of on your server: same manifest, same
+hooks, but code instead of HTTP. Write one in `internal/` (copy `internal/example-crm/`), type-check it with
+`deno task check:internal`, and hand the folder to Shintro (`apps/<handle>/`). `internal/README.md` has the
+rules: the merchant's keys sealed per store, 10-second calls, no background jobs, screens on the screen kit.
 
 ## Run it
 

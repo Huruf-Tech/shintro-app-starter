@@ -1,0 +1,9 @@
+{
+  "app": { "name": "Example CRM" },
+  "listing": {
+    "tagline": "An example internal app: paid orders to a CRM, with your own API key.",
+    "description": "Sends each paid order to Example CRM with your account's API key, and adds a line to the order's timeline when the CRM contacts the customer.\n\nAn example for developers: copy it to start an internal app."
+  },
+  "reasons": { "email": "Example CRM finds the customer by their email." },
+  "screens": { "settings": "Settings" }
+}
