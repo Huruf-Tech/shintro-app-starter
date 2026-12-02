@@ -219,6 +219,18 @@ Lines, ≤ 5 MB, ≤ 5 000 lines), `GET /bulk/:id` (status, line errors, a 15-mi
   `app:<handle>`) on every product (on by default; off adds the key to the product's `channelsOff`).
   `GET /products?channel=app:<handle>` lists only the products on it (another key: 400
   `invalid_channel`); a switch change is a `products/update` (post). Shoppers buy on the store.
+- Product feeds (the network pulls; never upload a whole catalog, never background work):
+  `<shop url>/feeds/products.xml?market=<handle>&language=<code>&channel=app:<handle>` (each optional:
+  primary market, its default language, the online store). RSS 2.0 with Google's `g:` fields, one item per
+  variant: `g:id` = the variant id (= pixel `line.variantId`: use it as Meta's `content_ids`),
+  `g:item_group_id` = the product id; prices in the market's currency with `sale_price`; availability
+  (out of stock stays in); `productData` (brand, condition, Google category, age group, gender, material,
+  pattern, size system/type, multipack, bundle, adult, custom labels), gtin, mpn, color/size from options.
+  Only active products on the channel sold in the market; unknown market/language/channel or a closed
+  store: 404. Cached ≤ 1 min. A channel app registers one scheduled feed per market + language on the
+  network (Meta: catalog product feed, `schedule.url`, `interval: "HOURLY"`) and may push quick
+  price/stock changes from `products/update`. Status: today the primary market only; parameters and
+  product data arrive with the feed upgrade (docs/marketing/FEED-PLAN.md).
 - `open { url, popup? }`: the dashboard opens any `https` page outside the sandbox (new tab, or a small
   window with `popup: true`), with no opener or referrer; only right after a click in the screen.
   OAuth: the screen gets a one-time start link from its server (random ticket, single use, 5 min,

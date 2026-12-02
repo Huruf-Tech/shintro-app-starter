@@ -686,6 +686,73 @@ else (a catalog on Facebook and Instagram, TikTok Shop, a marketplace) declares 
 - **Orders:** shoppers from your channel buy on the store (its checkout), so their orders are the
   online store's. Orders created by apps, with their channel, come later.
 
+### Product feeds
+
+Every store serves its products as a feed, the standard way ad networks and shopping services read a
+catalog: Google Merchant Center, Meta (Facebook and Instagram catalogs), TikTok, Pinterest, Snapchat and
+Microsoft all fetch it from an address on their own schedule (hourly or daily). The network pulls, so
+your app never uploads a whole catalog itself, and needs no background work for it (internal apps
+never get any).
+
+> Status: the address works today for the store's primary market in its own language. The `market`,
+> `language` and `channel` parameters and the product data fields below arrive with the feed upgrade
+> (docs/marketing/FEED-PLAN.md, in progress); build on them as written here.
+
+**The address:** `<store url>/feeds/products.xml`, the store's `url` from `GET /shop`:
+
+| Parameter | Value | Without it |
+|---|---|---|
+| `market` | a market's `handle` (`GET /markets`) | the primary market |
+| `language` | one of the market's languages | the market's default language |
+| `channel` | `app:<your handle>`: only the products on your channel | the online store's products |
+
+```
+https://examplestudio.com/feeds/products.xml?market=gulf&language=ar&channel=app:meta
+```
+
+An unknown market, language or channel answers 404 (never another market's prices), and so does a
+store that's closed, suspended or a theme demo.
+
+**The format:** RSS 2.0 with Google's product fields (`xmlns:g="http://base.google.com/ns/1.0"`), which
+every network reads. One item per variant:
+
+| Field | From |
+|---|---|
+| `g:id` | the variant's id: the same as pixel events' `line.variantId` and the Admin API's, so send it as the event's product id (Meta's `content_ids`) |
+| `g:item_group_id` | the product's id (products with several variants) |
+| `title`, `description`, `link` | the product (and variant) in the feed's language; the link on the market's address, with `?variant=` |
+| `g:image_link`, `g:additional_image_link` | the variant's image, else the product's; up to 10 more |
+| `g:price`, `g:sale_price` | in the market's currency (`"19.99 AED"`), priced as the store's pages; `sale_price` when the compare-at price is higher |
+| `g:availability` | `in_stock` or `out_of_stock` (out-of-stock products stay in, as networks prefer) |
+| `g:brand` | `productData.brand`, else the vendor |
+| `g:condition` | `productData.condition`, else `new` |
+| `g:google_product_category` | `productData.googleCategory`, else the product category's |
+| `g:gtin`, `g:mpn` | the variant's barcode and MPN |
+| `g:color`, `g:size` | the variant's options named Color / Colour / Size (or their translations) |
+| `g:age_group`, `g:gender`, `g:material`, `g:pattern`, `g:size_system`, `g:size_type`, `g:multipack`, `g:is_bundle`, `g:adult`, `g:custom_label_0` to `4` | `productData` |
+| `g:product_type`, `g:shipping_weight` | the product's type; the variant's weight |
+
+Only what shoppers can buy is in it: active products, on the asked channel, sold in the asked market.
+Never drafts, unlisted products, cost prices, stock counts or private fields: a feed is public, like
+the store's own pages.
+
+**Freshness:** built at most once a minute per feed and cached; a network's next fetch sees every
+change. Between fetches, a channel app may send quick changes (price, stock) to the network from
+`products/update` post hooks; the feed stays the full copy.
+
+**Using it from a channel app** (Meta, Google, TikTok):
+
+1. Read `GET /shop` (`url`) and `GET /markets` (each market's `handle` and `languages`).
+2. Register one feed per market and language the merchant sells in, on the network's catalog with a
+   schedule (Meta: a product feed on the catalog with `schedule.url` and `interval: "HOURLY"`; Google:
+   a scheduled fetch per feed label). Add `channel=app:<your handle>` so the merchant's channel
+   switches apply.
+3. When markets change (`GET /markets` on your settings screen, or the merchant asks), add or remove
+   feeds. Nothing to do when products change: the network fetches again.
+
+Merchants can copy the same addresses from Sales channels › Product feeds in the dashboard and add
+them to a network themselves.
+
 ### Embeds
 
 ```json

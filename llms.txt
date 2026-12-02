@@ -78,6 +78,7 @@
 | Tax provider | `provides: ["tax"]`, `tax/calculate` | `server/hooks/tax.ts` |
 | Payment provider | `provides[{ module: "payments", currencies, refunds, methods }]`, `payments/start|confirm|check|refund`, scope `write_payments` | `server/hooks/payments.ts`; gateway page `server/screens/pay.ts` |
 | Checkout card fields (payment apps) | `embeds.checkout[{ target: "payment.method" }]`, field `embedded` on `payments/start` | `server/screens/checkout-payment.ts`, `POST /checkout/confirm` in `server/main.ts`; switched on by `PUT /checkout` in `server/screens/api.ts` |
+| Catalog for ad networks (Meta, Google, TikTok) | `channel`, scope `read_products`, `read_markets` | Register the store's product feed (`<shop url>/feeds/products.xml?market=&language=&channel=app:<handle>`) on the network, which fetches it on a schedule: docs/apps-guide.md "Product feeds". Never upload a whole catalog yourself |
 | OAuth sign-in from a screen | bridge `open { url, popup? }` (from a click; never redirect or open popups from the screen itself) | `kit.open` in `server/static/kit.js`; the flow: docs/apps-guide.md "Signing in to another service (OAuth)" |
 | Shipping provider | `provides: ["shipping"]`, `shipping/rates`, `shipping/book` | `server/hooks/shipping.ts` |
 | Courier options under its rate (time slot, pickup point; they re-price the rate) | `embeds.checkout[{ target: "shipping.rate" }]`, field `quote.options` on `shipping/rates` | `server/screens/rate-options.ts`, priced in `server/hooks/shipping.ts`; docs/couriers.md |
