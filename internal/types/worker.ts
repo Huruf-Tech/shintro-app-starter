@@ -474,6 +474,7 @@ export type THookTypes = {
           paymentMethod: string;
           shippingMethod: string;
           carrier?: string;
+          shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
           tags: string[];
           discountCodes: string[];
@@ -633,6 +634,7 @@ export type THookTypes = {
           paymentMethod: string;
           shippingMethod: string;
           carrier?: string;
+          shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
           tags: string[];
           discountCodes: string[];
@@ -1660,6 +1662,7 @@ export type THookTypes = {
           paymentMethod: string;
           shippingMethod: string;
           carrier?: string;
+          shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
           tags: string[];
           discountCodes: string[];
@@ -1798,6 +1801,7 @@ export type THookTypes = {
           paymentMethod: string;
           shippingMethod: string;
           carrier?: string;
+          shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
           tags: string[];
           discountCodes: string[];
@@ -1919,6 +1923,7 @@ export type THookTypes = {
           paymentMethod: string;
           shippingMethod: string;
           carrier?: string;
+          shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
           tags: string[];
           discountCodes: string[];
@@ -2010,6 +2015,7 @@ export type THookTypes = {
           paymentMethod: string;
           shippingMethod: string;
           carrier?: string;
+          shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
           tags: string[];
           discountCodes: string[];
@@ -2107,6 +2113,7 @@ export type THookTypes = {
           paymentMethod: string;
           shippingMethod: string;
           carrier?: string;
+          shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
           tags: string[];
           discountCodes: string[];
@@ -2204,6 +2211,7 @@ export type THookTypes = {
           paymentMethod: string;
           shippingMethod: string;
           carrier?: string;
+          shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
           tags: string[];
           discountCodes: string[];
@@ -2312,6 +2320,7 @@ export type THookTypes = {
           paymentMethod: string;
           shippingMethod: string;
           carrier?: string;
+          shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
           tags: string[];
           discountCodes: string[];
@@ -2500,6 +2509,7 @@ export type THookTypes = {
           paymentMethod: string;
           shippingMethod: string;
           carrier?: string;
+          shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
           tags: string[];
           discountCodes: string[];
@@ -2785,6 +2795,7 @@ export type THookTypes = {
           paymentMethod: string;
           shippingMethod: string;
           carrier?: string;
+          shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
           tags: string[];
           discountCodes: string[];
@@ -2878,6 +2889,7 @@ export type THookTypes = {
           paymentMethod: string;
           shippingMethod: string;
           carrier?: string;
+          shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
           tags: string[];
           discountCodes: string[];
@@ -2962,6 +2974,7 @@ export type THookTypes = {
           paymentMethod: string;
           shippingMethod: string;
           carrier?: string;
+          shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
           tags: string[];
           discountCodes: string[];
@@ -3046,6 +3059,7 @@ export type THookTypes = {
           paymentMethod: string;
           shippingMethod: string;
           carrier?: string;
+          shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
           tags: string[];
           discountCodes: string[];
@@ -3148,6 +3162,7 @@ export type THookTypes = {
           paymentMethod: string;
           shippingMethod: string;
           carrier?: string;
+          shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
           tags: string[];
           discountCodes: string[];
@@ -3232,6 +3247,7 @@ export type THookTypes = {
           paymentMethod: string;
           shippingMethod: string;
           carrier?: string;
+          shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
           tags: string[];
           discountCodes: string[];
@@ -3316,6 +3332,7 @@ export type THookTypes = {
           paymentMethod: string;
           shippingMethod: string;
           carrier?: string;
+          shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
           tags: string[];
           discountCodes: string[];
@@ -3518,6 +3535,7 @@ export type THookTypes = {
           paymentMethod: string;
           shippingMethod: string;
           carrier?: string;
+          shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
           tags: string[];
           discountCodes: string[];
@@ -3611,6 +3629,7 @@ export type THookTypes = {
           paymentMethod: string;
           shippingMethod: string;
           carrier?: string;
+          shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
           tags: string[];
           discountCodes: string[];
@@ -3733,6 +3752,7 @@ export type THookTypes = {
           paymentMethod: string;
           shippingMethod: string;
           carrier?: string;
+          shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
           tags: string[];
           discountCodes: string[];
@@ -4299,6 +4319,7 @@ export type THookTypes = {
           paymentMethod: string;
           shippingMethod: string;
           carrier?: string;
+          shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
           tags: string[];
           discountCodes: string[];
@@ -4399,6 +4420,7 @@ export type THookTypes = {
           paymentMethod: string;
           shippingMethod: string;
           carrier?: string;
+          shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
           tags: string[];
           discountCodes: string[];
@@ -4493,6 +4515,7 @@ export type THookTypes = {
           paymentMethod: string;
           shippingMethod: string;
           carrier?: string;
+          shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
           tags: string[];
           discountCodes: string[];
@@ -4588,6 +4611,7 @@ export type THookTypes = {
           paymentMethod: string;
           shippingMethod: string;
           carrier?: string;
+          shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
           tags: string[];
           discountCodes: string[];
@@ -4695,6 +4719,7 @@ export type THookTypes = {
           paymentMethod: string;
           shippingMethod: string;
           carrier?: string;
+          shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
           tags: string[];
           discountCodes: string[];

@@ -819,8 +819,10 @@ point, a delivery time slot, a building code. Choices can change the price, whic
    `shipment.options` in `shipping/book`).
 2. **Switch it on** per store with `PUT /checkout { "on": ["shipping.rate"], "config"?: { … } }`
    (public strings only). Not shown in test mode.
-3. **Your page** loads under your rate (`?sid=<install id>`: let only that store frame it, as for
-   payment frames), with a transparent background. The bridge, as for payment frames (say `hello`
+3. **Your page** loads inside your rate's card, under a line, while it's picked (`?sid=<install id>`:
+   let only that store frame it, as for payment frames), with a transparent background. Draw only
+   your fields (labels, inputs, a short hint), as a payment app's card fields: no card, border,
+   background, heading or logo of your own. Checkout's card already shows your logo and rate. The bridge, as for payment frames (say `hello`
    until `init`, then use `init`'s origin both ways):
 
 | From | Message | Meaning |
@@ -835,7 +837,9 @@ point, a delivery time slot, a building code. Choices can change the price, whic
 
 4. **Pricing:** `shipping/rates` gets `quote.options` as `{ "<your handle>": values }`: price your
    rates for them (another carrier's choices aren't yours to use). Answer as always.
-5. **The order** keeps the choices for your rate (`shippingOptions`, shown on the order page), and
+5. **The order** keeps the choices for your rate (`shippingOptions`, shown on the order page): order
+   hooks carry them as `order.shippingOptions` (ask for the field; `orders/created` lets you create the
+   shipment as soon as the order is placed), the Admin API's order reads return them, and
    `shipping/book` gets them as `shipment.options`.
 
 What else to know:
@@ -4538,6 +4542,9 @@ The fraud and risk app rates an order as it's placed; staff see its recommendati
     "paymentMethod": "cod",
     "shippingMethod": "TCS Overnight",
     "carrier": "app:tcs",
+    "shippingOptions": {
+      "slot": "evening"
+    },
     "delivery": "shipping",
     "tags": [],
     "discountCodes": [],
@@ -4684,6 +4691,9 @@ A checkout was completed and its order placed.
     "paymentMethod": "cod",
     "shippingMethod": "TCS Overnight",
     "carrier": "app:tcs",
+    "shippingOptions": {
+      "slot": "evening"
+    },
     "delivery": "shipping",
     "tags": [],
     "discountCodes": [],
@@ -5836,6 +5846,9 @@ A payment succeeded.
     "paymentMethod": "app:stripe",
     "shippingMethod": "TCS Overnight",
     "carrier": "app:tcs",
+    "shippingOptions": {
+      "slot": "evening"
+    },
     "delivery": "shipping",
     "tags": [],
     "discountCodes": [],
@@ -5978,6 +5991,9 @@ A payment failed or expired.
     "paymentMethod": "app:stripe",
     "shippingMethod": "TCS Overnight",
     "carrier": "app:tcs",
+    "shippingOptions": {
+      "slot": "evening"
+    },
     "delivery": "shipping",
     "tags": [],
     "discountCodes": [],
@@ -6120,6 +6136,9 @@ Money went back to a payment at the gateway.
     "paymentMethod": "app:stripe",
     "shippingMethod": "TCS Overnight",
     "carrier": "app:tcs",
+    "shippingOptions": {
+      "slot": "evening"
+    },
     "delivery": "shipping",
     "tags": [],
     "discountCodes": [],
@@ -6262,6 +6281,9 @@ An order was placed (checkout, a draft, or an app).
     "paymentMethod": "cod",
     "shippingMethod": "TCS Overnight",
     "carrier": "app:tcs",
+    "shippingOptions": {
+      "slot": "evening"
+    },
     "delivery": "shipping",
     "tags": [],
     "discountCodes": [],
@@ -6394,6 +6416,9 @@ An order became paid.
     "paymentMethod": "app:stripe",
     "shippingMethod": "TCS Overnight",
     "carrier": "app:tcs",
+    "shippingOptions": {
+      "slot": "evening"
+    },
     "delivery": "shipping",
     "tags": [],
     "discountCodes": [],
@@ -6526,6 +6551,9 @@ An unpaid order's way to pay changed: the customer chose another (an app, cash o
     "paymentMethod": "cod",
     "shippingMethod": "TCS Overnight",
     "carrier": "app:tcs",
+    "shippingOptions": {
+      "slot": "evening"
+    },
     "delivery": "shipping",
     "tags": [],
     "discountCodes": [],
@@ -6670,6 +6698,9 @@ Before an order is cancelled: allow or block.
     "paymentMethod": "cod",
     "shippingMethod": "TCS Overnight",
     "carrier": "app:tcs",
+    "shippingOptions": {
+      "slot": "evening"
+    },
     "delivery": "shipping",
     "tags": [],
     "discountCodes": [],
@@ -6813,6 +6844,9 @@ An order was cancelled.
     "paymentMethod": "cod",
     "shippingMethod": "TCS Overnight",
     "carrier": "app:tcs",
+    "shippingOptions": {
+      "slot": "evening"
+    },
     "delivery": "shipping",
     "tags": [],
     "discountCodes": [],
@@ -6964,6 +6998,9 @@ Before an order's lines change (added, removed, quantities): allow or block.
     "paymentMethod": "cod",
     "shippingMethod": "TCS Overnight",
     "carrier": "app:tcs",
+    "shippingOptions": {
+      "slot": "evening"
+    },
     "delivery": "shipping",
     "tags": [],
     "discountCodes": [],
@@ -7120,6 +7157,9 @@ An order's lines changed.
     "paymentMethod": "cod",
     "shippingMethod": "TCS Overnight",
     "carrier": "app:tcs",
+    "shippingOptions": {
+      "slot": "evening"
+    },
     "delivery": "shipping",
     "tags": [],
     "discountCodes": [],
@@ -7267,6 +7307,9 @@ The location's fulfilment app (3PL) is asked to fulfil lines of an order.
     "paymentMethod": "cod",
     "shippingMethod": "TCS Overnight",
     "carrier": "app:tcs",
+    "shippingOptions": {
+      "slot": "evening"
+    },
     "delivery": "shipping",
     "tags": [],
     "discountCodes": [],
@@ -7440,6 +7483,9 @@ Ask the fulfilment app to stop a fulfilment it accepted.
     "paymentMethod": "cod",
     "shippingMethod": "TCS Overnight",
     "carrier": "app:tcs",
+    "shippingOptions": {
+      "slot": "evening"
+    },
     "delivery": "shipping",
     "tags": [],
     "discountCodes": [],
@@ -7605,6 +7651,9 @@ The shipment's carrier books it and returns its tracking number and label.
     "paymentMethod": "cod",
     "shippingMethod": "TCS Overnight",
     "carrier": "app:tcs",
+    "shippingOptions": {
+      "slot": "evening"
+    },
     "delivery": "shipping",
     "tags": [],
     "discountCodes": [],
@@ -8080,6 +8129,9 @@ Lines of an order were fulfilled.
     "paymentMethod": "cod",
     "shippingMethod": "TCS Overnight",
     "carrier": "app:tcs",
+    "shippingOptions": {
+      "slot": "evening"
+    },
     "delivery": "shipping",
     "tags": [],
     "discountCodes": [],
@@ -8232,6 +8284,9 @@ A fulfilment's tracking changed.
     "paymentMethod": "cod",
     "shippingMethod": "TCS Overnight",
     "carrier": "app:tcs",
+    "shippingOptions": {
+      "slot": "evening"
+    },
     "delivery": "shipping",
     "tags": [],
     "discountCodes": [],
@@ -8384,6 +8439,9 @@ A fulfilment was delivered.
     "paymentMethod": "cod",
     "shippingMethod": "TCS Overnight",
     "carrier": "app:tcs",
+    "shippingOptions": {
+      "slot": "evening"
+    },
     "delivery": "shipping",
     "tags": [],
     "discountCodes": [],
@@ -8548,6 +8606,9 @@ Before a customer's return request is accepted: allow or block.
     "paymentMethod": "app:stripe",
     "shippingMethod": "TCS Overnight",
     "carrier": "app:tcs",
+    "shippingOptions": {
+      "slot": "evening"
+    },
     "delivery": "shipping",
     "tags": [],
     "discountCodes": [],
@@ -8699,6 +8760,9 @@ A customer asked to return lines of an order.
     "paymentMethod": "app:stripe",
     "shippingMethod": "TCS Overnight",
     "carrier": "app:tcs",
+    "shippingOptions": {
+      "slot": "evening"
+    },
     "delivery": "shipping",
     "tags": [],
     "discountCodes": [],
@@ -8848,6 +8912,9 @@ Before a refund is recorded: allow or block.
     "paymentMethod": "app:stripe",
     "shippingMethod": "TCS Overnight",
     "carrier": "app:tcs",
+    "shippingOptions": {
+      "slot": "evening"
+    },
     "delivery": "shipping",
     "tags": [],
     "discountCodes": [],
@@ -9001,6 +9068,9 @@ A refund was recorded on an order.
     "paymentMethod": "app:stripe",
     "shippingMethod": "TCS Overnight",
     "carrier": "app:tcs",
+    "shippingOptions": {
+      "slot": "evening"
+    },
     "delivery": "shipping",
     "tags": [],
     "discountCodes": [],
@@ -9414,6 +9484,9 @@ A draft order's invoice was paid, and its order made.
     "paymentMethod": "app:stripe",
     "shippingMethod": "TCS Overnight",
     "carrier": "app:tcs",
+    "shippingOptions": {
+      "slot": "evening"
+    },
     "delivery": "shipping",
     "tags": [],
     "discountCodes": [],
@@ -10634,6 +10707,9 @@ A gift card paid part or all of an order.
     "paymentMethod": "app:stripe",
     "shippingMethod": "TCS Overnight",
     "carrier": "app:tcs",
+    "shippingOptions": {
+      "slot": "evening"
+    },
     "delivery": "shipping",
     "tags": [],
     "discountCodes": [],
@@ -11777,6 +11853,9 @@ The market's e-invoicing app issues the order's legal invoice (retried through t
     "paymentMethod": "app:stripe",
     "shippingMethod": "TCS Overnight",
     "carrier": "app:tcs",
+    "shippingOptions": {
+      "slot": "evening"
+    },
     "delivery": "shipping",
     "tags": [],
     "discountCodes": [],
@@ -12241,6 +12320,7 @@ Records many hooks share. A field inside one is asked for by its full path (`ord
 | `paymentMethod` | string length ≤ 60 | order |
 | `shippingMethod` | string length ≤ 100 | order |
 | `carrier` (optional) | string length ≤ 60 | order |
+| `shippingOptions` (optional) | { [string length ≤ 40]: string length ≤ 200 } | order |
 | `delivery` | "shipping" \| "local" \| "pickup" | order |
 | `tags` | list of string length ≤ 60 (≤ 50 items) | order |
 | `discountCodes` | list of string length ≤ 40 (≤ 20 items) | order |

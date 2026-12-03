@@ -35,8 +35,10 @@ The starter does all three: `server/hooks/shipping.ts` handles them, and the Set
 
 ### Options under your rate (a time slot, a pickup point)
 
-A small page of yours shows under your rate at checkout while it's selected, like a payment app's
-card fields. The shopper's choices can change your price:
+A small page of yours shows inside your rate's card at checkout while it's selected, under a line,
+like a payment app's card fields. Draw only your fields (labels, inputs, a short hint): no card,
+border, background, heading or logo of your own, since checkout's card already shows your logo and
+rate. The shopper's choices can change your price:
 
 1. Declare `{ "target": "shipping.rate", "screen": "/checkout/options" }` in `embeds.checkout`, and
    ask for `quote.options` in `shipping/rates` (and `shipment.options` in `shipping/book`).
