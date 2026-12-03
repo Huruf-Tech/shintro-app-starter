@@ -622,7 +622,7 @@ use `category`), `condition` (`new`, `refurbished`, `used`), `brand` (empty: the
 `customLabels` (up to 5). Each variant's `barcode` is its GTIN and `mpn` its manufacturer part number. Read
 them for a feed instead of asking the merchant again in your app.
 
-**Stock.** Prefer `POST /inventory/adjust` (a change by difference). A `PATCH /products/:id` (or a
+**Stock.** Every store has at least one location, and every tracked variant's stock is at one (its `levels`); stock you send without levels goes to the store's default location. Prefer `POST /inventory/adjust` (a change by difference). A `PATCH /products/:id` (or a
 bulk import line) that sends `variants` should send `stockWas` too: per variant you send, the stock
 you last read (`[{ "id", "quantity", "levels"? }]`). Shintro then applies only your change on top of
 what's stored at the write, so an order placed in between keeps its sale. Without `stockWas`, a

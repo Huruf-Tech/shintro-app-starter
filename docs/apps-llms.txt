@@ -157,7 +157,8 @@ Routes: `GET /shop`; `GET /markets` (read_markets); `GET /:resource`, `GET /:res
 `PATCH /collections/:id` (write_products; a product change that sends `variants` should send
 `stockWas: [{ id, quantity, levels? }]`, the stock last read: only the difference is applied, so a
 sale in between is kept; without it a variant without locations takes the sent `quantity`);
-`POST /inventory/adjust { locationId?, changes }` (write_inventory, by difference: preferred);
+`POST /inventory/adjust { locationId?, changes }` (write_inventory, by difference: preferred; every
+store has a location and every tracked variant's stock is at one, the default location when none is sent);
 `POST /orders/:id/events { message }`, `/note { staffNote }`, `/tags { add | remove }`
 (write_orders); `POST /orders/:id/fulfill { trackingNumber?, carrier?, trackingUrl? }`
 (write_fulfillments); `POST /customers/:id/tags`, `/note` (write_customers); `GET/POST
