@@ -1358,6 +1358,14 @@ Every store has one cookie banner (Settings › Customer privacy): the shopper c
   Nothing is applied or saved in the store: a pre hook is only evaluated, a post hook only sent.
   `app/uninstalled` and `privacy/store-erase` aren't offered (an app erases its own data for the
   store on them). At most 20 a minute per app and store.
+- **Recent calls**, on the same page (for anyone with the apps permission): every call Shintro made
+  to your app in the store over the last 7 days, newest first, with its result (answered, failed, too
+  slow), how long it took and why it failed, never the data. Settings › Checkout's **Checkout log**
+  shows checkout's calls to every app, and the times checkout asked none it could have, with why
+  (for example, carriers aren't asked until one of the store's locations has an address, city and
+  country to ship from). When Send test event works but checkout never calls you, look there first:
+  checkout's limits are tighter (`HOOK_CALL_TIMEOUT_MS`, a tunnel to your machine is often slower),
+  and it only calls hooks the merchant approved.
 
 ## 17. Limits and errors
 

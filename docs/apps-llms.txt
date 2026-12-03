@@ -338,6 +338,10 @@ Per install. Deliveries carry `test: true`. On the app's page (private apps and 
 owner, Full access, Developer), **Send test event** sends a hook's sample payload (below), signed,
 over the real transport, `test: true`, and shows accepted / blocked / changed (diff) / invalid
 (why) / timeout, refused fields, and the raw request and response. Nothing is written to the store.
+**Recent calls** on the same page: every call to the app in the store for 7 days (result, ms, why it
+failed; never the data). Settings › Checkout › **Checkout log**: checkout's calls to every app and when
+it asked none, with why (carriers need a location with an address, city and country). Checkout calls only
+approved hooks within `HOOK_CALL_TIMEOUT_MS` (tunnels are often slower than Send test event allows).
 
 ## 9. Internal apps (Shintro's team)
 
