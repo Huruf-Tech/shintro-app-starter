@@ -5064,6 +5064,8 @@ export type THookTypes = {
           name: string;
           description?: string;
           price: number;
+          currency?: string;
+          freeOver?: number;
           estimate?: {
             minDays: number;
             maxDays: number;

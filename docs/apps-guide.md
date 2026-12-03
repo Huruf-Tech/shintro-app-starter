@@ -395,7 +395,8 @@ def verify_hook(headers, raw_body: bytes, secret: str) -> bool:
   post hook).
 - **Post hooks:** answer any `2xx` quickly (the body is ignored), then do the work. A try that takes
   longer than 5 seconds, or answers anything else, is retried after 1, 2, 5, 10, 30, 60 and 120
-  minutes (`HOOK_RETRY_SCHEDULE`), then dropped. An app failing 20 tries in an hour emails the
+  minutes (`HOOK_RETRY_SCHEDULE`), then dropped. Each failure's reason is kept as the install's last
+  failure, shown under the app in the merchant's settings. An app failing 20 tries in an hour emails the
   merchant (once a day).
 - The answer may be at most `HOOK_RESPONSE_MAX_BYTES` (256 KB).
 
@@ -1197,9 +1198,14 @@ ask Shintro to add it.
 can be linked at once.
 
 - **Rates** (`shipping/rates`): at checkout, every linked carrier is asked at once, within checkout's
-  budget, after Shintro's own rates. It's non-critical: a carrier that fails or is late is left out.
-  Answer `{ "rates": [{ "id", "name", "description"?, "price", "estimate"?: { "minDays", "maxDays" } }] }`
-  (ids unique; `[]` when you don't deliver there). The shopper's choice is saved as the order's
+  budget, after Shintro's own rates. It's non-critical: a carrier that fails or is late is left out,
+  and the merchant sees why under your app in Settings › Shipping ("Failing", with the last failure).
+  Answer `{ "rates": [{ "id", "name", "description"?, "price", "currency"?, "freeOver"?, "estimate"?:
+  { "minDays", "maxDays" } }] }` (ids unique; `[]` when you don't deliver there).
+  - **Currency:** price in `quote.currency`, or in the store's own currency (`GET /shop` `currency`, an
+    internal app's `ctx.store.currency`) with `"currency"` on the rate: Shintro converts it at the
+    market's rate, as it does the merchant's own rates. Any other currency leaves the rate out.
+  - **`freeOver`** (in the rate's currency): the rate is free once the subtotal reaches it. The shopper's choice is saved as the order's
   `carrier` (`app:<handle>`) and `shippingMethod` (the rate's name).
 - **Booking** (`shipping/book`): when the merchant fulfils an order shipped with your rate and types no
   tracking number. You get the order, the shipment (lines, weight and size, the cash to collect on
@@ -3988,6 +3994,8 @@ A carrier quotes its rates for a cart (every enabled carrier at once, non-critic
     name: string length 1–100 (plain text: no markup or control characters);
     description?: string length 1–200 (plain text: no markup or control characters);
     price: money;
+    currency?: currency;
+    freeOver?: money;
     estimate?: { minDays: integer 0–365; maxDays: integer 0–365 };
   }[] (≤ 20 items);
 }

@@ -304,8 +304,11 @@ checkoutOrigins?: [...] }]`, scope `write_payments`, pre webhooks `payments/star
 ## 7. Carriers, checkout fields, storefront
 
 - Carriers: `provides: ["shipping"]`; `shipping/rates` (non-critical, every carrier at once, checkout's
-  budget) → `{ rates: [{ id, name, price, estimate? }] }`; `shipping/book` (when fulfilling, slow
-  limits) → `{ trackingNumber, trackingUrl?, labelUrl?, carrier }`.
+  budget) → `{ rates: [{ id, name, price, currency?, freeOver?, estimate? }] }` (prices in
+  `quote.currency`, or the store's currency with `currency`: Shintro converts at the market's rate;
+  `freeOver`: free once the subtotal reaches it; another currency drops the rate); `shipping/book` (when
+  fulfilling, slow limits) → `{ trackingNumber, trackingUrl?, labelUrl?, carrier }`. A failure's reason
+  shows under the app in the merchant's settings ("Failing").
   Transfers between the store's locations (optional groups `[shipping/book-transfer,
   shipping/cancel-transfer]` and `[shipping/quote-transfer]`): the merchant picks the app on the
   transfer (or their default); `quote-transfer` → `{ cost, currency, expiresAt, quote? }`;
@@ -1895,6 +1898,8 @@ Answer: {
     name: string length 1–100 (plain text: no markup or control characters);
     description?: string length 1–200 (plain text: no markup or control characters);
     price: money;
+    currency?: currency;
+    freeOver?: money;
     estimate?: { minDays: integer 0–365; maxDays: integer 0–365 };
   }[] (≤ 20 items);
 }

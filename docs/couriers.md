@@ -17,8 +17,12 @@ The starter does all three: `server/hooks/shipping.ts` handles them, and the Set
 
 - **`shipping/rates`** is asked at checkout, of every linked carrier at once, within checkout's 3 s
   budget. It's non-critical: a late or failing carrier is left out.
-  - Answer `{ rates: [{ id, name, price, description?, estimate?: { minDays, maxDays } }] }`, or
-    `{ rates: [] }` where you don't deliver.
+  - Answer `{ rates: [{ id, name, price, currency?, freeOver?, description?, estimate?: { minDays, maxDays } }] }`,
+    or `{ rates: [] }` where you don't deliver.
+  - Prices in `quote.currency`, or in the store's own currency with `currency` on the rate: Shintro
+    converts it at the market's rate, as the merchant's own rates. `freeOver` makes the rate free once
+    the subtotal reaches it. Any other currency leaves the rate out.
+  - A failing carrier shows "Failing" with its last failure's reason in the merchant's settings.
   - Price from `quote.parcel` (weight in grams, sizes in cm) and `quote.destination`.
   - The street, city and zip are personal fields: give a `reason` when you ask for them, and set
     `listing.privacy`.
