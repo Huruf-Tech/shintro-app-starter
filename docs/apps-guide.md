@@ -1121,9 +1121,9 @@ payload, so they take no `fields`.
 | `app/disabled` | the merchant turned you off | stop work for the store |
 | `app/enabled` | turned on again | resume |
 | `app/uninstalled` | uninstalled: your access is revoked, your data in Shintro deleted | stop, and delete what you hold |
-| `privacy/customer-export` | a customer asked for their data | send the merchant what you hold about them (`customer`, `orders`) |
-| `privacy/customer-erase` | a customer asked to be erased | delete what you hold about them |
-| `privacy/store-erase` | the store uninstalled you or closed | delete everything you hold for the store |
+| `privacy/customer-export` | the merchant exported a customer's data (the customer's page, Export data) | send the merchant what you hold about them (`customer`, `orders`) |
+| `privacy/customer-erase` | the merchant erased a customer (Erase personal data): the customer is already deleted, their orders kept without their details | delete what you hold about them |
+| `privacy/store-erase` | the store uninstalled you, or its deletion became final (7 days after the owner deleted it) | delete everything you hold for the store |
 
 `app/disabled` and `app/uninstalled` reach you even though the install is off. Your obligations
 under the privacy events stand whether or not you subscribed to the data in question.
