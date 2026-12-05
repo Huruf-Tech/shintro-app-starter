@@ -6481,7 +6481,7 @@ An order became paid.
 
 #### `orders/payment-changed` (post)
 
-An unpaid order's way to pay changed: the customer chose another (an app, cash on delivery or bank transfer) after an online payment didn't go through.
+An unpaid order's way to pay changed: the customer chose another (an app, cash on delivery, pay at pickup or bank transfer) after an online payment didn't go through.
 
 | | |
 |---|---|
