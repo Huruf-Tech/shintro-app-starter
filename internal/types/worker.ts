@@ -476,6 +476,11 @@ export type THookTypes = {
           carrier?: string;
           shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
           tags: string[];
           discountCodes: string[];
           email: string;
@@ -636,6 +641,11 @@ export type THookTypes = {
           carrier?: string;
           shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
           tags: string[];
           discountCodes: string[];
           email: string;
@@ -1664,6 +1674,11 @@ export type THookTypes = {
           carrier?: string;
           shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
           tags: string[];
           discountCodes: string[];
           email: string;
@@ -1803,6 +1818,11 @@ export type THookTypes = {
           carrier?: string;
           shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
           tags: string[];
           discountCodes: string[];
           email: string;
@@ -1925,6 +1945,11 @@ export type THookTypes = {
           carrier?: string;
           shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
           tags: string[];
           discountCodes: string[];
           email: string;
@@ -2017,6 +2042,11 @@ export type THookTypes = {
           carrier?: string;
           shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
           tags: string[];
           discountCodes: string[];
           email: string;
@@ -2115,6 +2145,11 @@ export type THookTypes = {
           carrier?: string;
           shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
           tags: string[];
           discountCodes: string[];
           email: string;
@@ -2213,6 +2248,11 @@ export type THookTypes = {
           carrier?: string;
           shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
           tags: string[];
           discountCodes: string[];
           email: string;
@@ -2322,6 +2362,11 @@ export type THookTypes = {
           carrier?: string;
           shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
           tags: string[];
           discountCodes: string[];
           email: string;
@@ -2511,6 +2556,11 @@ export type THookTypes = {
           carrier?: string;
           shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
           tags: string[];
           discountCodes: string[];
           email: string;
@@ -2797,6 +2847,11 @@ export type THookTypes = {
           carrier?: string;
           shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
           tags: string[];
           discountCodes: string[];
           email: string;
@@ -2891,6 +2946,11 @@ export type THookTypes = {
           carrier?: string;
           shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
           tags: string[];
           discountCodes: string[];
           email: string;
@@ -2976,6 +3036,11 @@ export type THookTypes = {
           carrier?: string;
           shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
           tags: string[];
           discountCodes: string[];
           email: string;
@@ -3061,6 +3126,11 @@ export type THookTypes = {
           carrier?: string;
           shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
           tags: string[];
           discountCodes: string[];
           email: string;
@@ -3164,6 +3234,11 @@ export type THookTypes = {
           carrier?: string;
           shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
           tags: string[];
           discountCodes: string[];
           email: string;
@@ -3249,6 +3324,11 @@ export type THookTypes = {
           carrier?: string;
           shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
           tags: string[];
           discountCodes: string[];
           email: string;
@@ -3334,6 +3414,11 @@ export type THookTypes = {
           carrier?: string;
           shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
           tags: string[];
           discountCodes: string[];
           email: string;
@@ -3537,6 +3622,11 @@ export type THookTypes = {
           carrier?: string;
           shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
           tags: string[];
           discountCodes: string[];
           email: string;
@@ -3631,6 +3721,11 @@ export type THookTypes = {
           carrier?: string;
           shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
           tags: string[];
           discountCodes: string[];
           email: string;
@@ -3754,6 +3849,11 @@ export type THookTypes = {
           carrier?: string;
           shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
           tags: string[];
           discountCodes: string[];
           email: string;
@@ -4321,6 +4421,11 @@ export type THookTypes = {
           carrier?: string;
           shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
           tags: string[];
           discountCodes: string[];
           email: string;
@@ -4422,6 +4527,11 @@ export type THookTypes = {
           carrier?: string;
           shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
           tags: string[];
           discountCodes: string[];
           email: string;
@@ -4517,6 +4627,11 @@ export type THookTypes = {
           carrier?: string;
           shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
           tags: string[];
           discountCodes: string[];
           email: string;
@@ -4613,6 +4728,11 @@ export type THookTypes = {
           carrier?: string;
           shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
           tags: string[];
           discountCodes: string[];
           email: string;
@@ -4721,6 +4841,11 @@ export type THookTypes = {
           carrier?: string;
           shippingOptions?: Record<string, string>;
           delivery: "shipping" | "local" | "pickup";
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
           tags: string[];
           discountCodes: string[];
           email: string;
@@ -4809,6 +4934,10 @@ export type THookTypes = {
         trackingUrl?: string;
         labelUrl?: string;
         carrier: string;
+        estimate?: {
+          from: string;
+          to: string;
+        };
       };
     };
   };

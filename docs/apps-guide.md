@@ -1209,6 +1209,9 @@ can be linked at once.
   - **Currency:** price in `quote.currency`, or in the store's own currency (`GET /shop` `currency`, an
     internal app's `ctx.store.currency`) with `"currency"` on the rate: Shintro converts it at the
     market's rate, as it does the merchant's own rates. Any other currency leaves the rate out.
+  - **`estimate`** (business days in transit): send it with every rate. Checkout adds the store's
+    processing time and counts the store's working days, cut-off time and holidays. A rate without one
+    shows the store's default delivery time (Settings › Shipping and delivery), if it has one.
   - **`freeOver`** (in the rate's currency): the rate is free once the subtotal reaches it. The shopper's choice is saved as the order's
   `carrier` (`app:<handle>`) and `shippingMethod` (the rate's name).
 - **Booking** (`shipping/book`): when the merchant fulfils an order shipped with your rate and types no
@@ -1216,6 +1219,9 @@ can be linked at once.
   delivery), `from` (the location) and `to`; answer `{ "trackingNumber", "trackingUrl"?, "labelUrl"?,
   "carrier" }` (https links). It has the slow limits. A failure fulfils the order without tracking,
   and the merchant is alerted. `test: true` means book nothing real.
+  When you know when the parcel will arrive, add `"estimate": { "from": "YYYY-MM-DD", "to": "YYYY-MM-DD" }`:
+  it replaces the order's delivery estimate (`order.deliveryEstimate`, `source: "courier"`), shown on the
+  order's status page and in the shipping email.
 - **Book once per key:** `shipping/book` carries an `idempotencyKey` (`book:<order id>:<n>`). A
   booking Shintro didn't get the answer to (a timeout, or a crash before it was saved) is asked
   again with the same key when the merchant tries again: answer with the shipment you already booked
@@ -4546,6 +4552,11 @@ The fraud and risk app rates an order as it's placed; staff see its recommendati
       "slot": "evening"
     },
     "delivery": "shipping",
+    "deliveryEstimate": {
+      "from": "2026-11-18",
+      "to": "2026-11-20",
+      "source": "courier"
+    },
     "tags": [],
     "discountCodes": [],
     "email": "ayesha@example.com",
@@ -4695,6 +4706,11 @@ A checkout was completed and its order placed.
       "slot": "evening"
     },
     "delivery": "shipping",
+    "deliveryEstimate": {
+      "from": "2026-11-18",
+      "to": "2026-11-20",
+      "source": "courier"
+    },
     "tags": [],
     "discountCodes": [],
     "email": "ayesha@example.com",
@@ -5850,6 +5866,11 @@ A payment succeeded.
       "slot": "evening"
     },
     "delivery": "shipping",
+    "deliveryEstimate": {
+      "from": "2026-11-18",
+      "to": "2026-11-20",
+      "source": "courier"
+    },
     "tags": [],
     "discountCodes": [],
     "email": "ayesha@example.com",
@@ -5995,6 +6016,11 @@ A payment failed or expired.
       "slot": "evening"
     },
     "delivery": "shipping",
+    "deliveryEstimate": {
+      "from": "2026-11-18",
+      "to": "2026-11-20",
+      "source": "courier"
+    },
     "tags": [],
     "discountCodes": [],
     "email": "ayesha@example.com",
@@ -6140,6 +6166,11 @@ Money went back to a payment at the gateway.
       "slot": "evening"
     },
     "delivery": "shipping",
+    "deliveryEstimate": {
+      "from": "2026-11-18",
+      "to": "2026-11-20",
+      "source": "courier"
+    },
     "tags": [],
     "discountCodes": [],
     "email": "ayesha@example.com",
@@ -6285,6 +6316,11 @@ An order was placed (checkout, a draft, or an app).
       "slot": "evening"
     },
     "delivery": "shipping",
+    "deliveryEstimate": {
+      "from": "2026-11-18",
+      "to": "2026-11-20",
+      "source": "courier"
+    },
     "tags": [],
     "discountCodes": [],
     "email": "ayesha@example.com",
@@ -6420,6 +6456,11 @@ An order became paid.
       "slot": "evening"
     },
     "delivery": "shipping",
+    "deliveryEstimate": {
+      "from": "2026-11-18",
+      "to": "2026-11-20",
+      "source": "courier"
+    },
     "tags": [],
     "discountCodes": [],
     "email": "ayesha@example.com",
@@ -6481,7 +6522,7 @@ An order became paid.
 
 #### `orders/payment-changed` (post)
 
-An unpaid order's way to pay changed: the customer chose another (an app, cash on delivery, pay at pickup or bank transfer) after an online payment didn't go through.
+An unpaid order's way to pay changed: the customer chose another (an app, cash on delivery or bank transfer) after an online payment didn't go through.
 
 | | |
 |---|---|
@@ -6555,6 +6596,11 @@ An unpaid order's way to pay changed: the customer chose another (an app, cash o
       "slot": "evening"
     },
     "delivery": "shipping",
+    "deliveryEstimate": {
+      "from": "2026-11-18",
+      "to": "2026-11-20",
+      "source": "courier"
+    },
     "tags": [],
     "discountCodes": [],
     "email": "ayesha@example.com",
@@ -6702,6 +6748,11 @@ Before an order is cancelled: allow or block.
       "slot": "evening"
     },
     "delivery": "shipping",
+    "deliveryEstimate": {
+      "from": "2026-11-18",
+      "to": "2026-11-20",
+      "source": "courier"
+    },
     "tags": [],
     "discountCodes": [],
     "email": "ayesha@example.com",
@@ -6848,6 +6899,11 @@ An order was cancelled.
       "slot": "evening"
     },
     "delivery": "shipping",
+    "deliveryEstimate": {
+      "from": "2026-11-18",
+      "to": "2026-11-20",
+      "source": "courier"
+    },
     "tags": [],
     "discountCodes": [],
     "email": "ayesha@example.com",
@@ -7002,6 +7058,11 @@ Before an order's lines change (added, removed, quantities): allow or block.
       "slot": "evening"
     },
     "delivery": "shipping",
+    "deliveryEstimate": {
+      "from": "2026-11-18",
+      "to": "2026-11-20",
+      "source": "courier"
+    },
     "tags": [],
     "discountCodes": [],
     "email": "ayesha@example.com",
@@ -7161,6 +7222,11 @@ An order's lines changed.
       "slot": "evening"
     },
     "delivery": "shipping",
+    "deliveryEstimate": {
+      "from": "2026-11-18",
+      "to": "2026-11-20",
+      "source": "courier"
+    },
     "tags": [],
     "discountCodes": [],
     "email": "ayesha@example.com",
@@ -7311,6 +7377,11 @@ The location's fulfilment app (3PL) is asked to fulfil lines of an order.
       "slot": "evening"
     },
     "delivery": "shipping",
+    "deliveryEstimate": {
+      "from": "2026-11-18",
+      "to": "2026-11-20",
+      "source": "courier"
+    },
     "tags": [],
     "discountCodes": [],
     "email": "ayesha@example.com",
@@ -7487,6 +7558,11 @@ Ask the fulfilment app to stop a fulfilment it accepted.
       "slot": "evening"
     },
     "delivery": "shipping",
+    "deliveryEstimate": {
+      "from": "2026-11-18",
+      "to": "2026-11-20",
+      "source": "courier"
+    },
     "tags": [],
     "discountCodes": [],
     "email": "ayesha@example.com",
@@ -7595,6 +7671,7 @@ The shipment's carrier books it and returns its tracking number and label.
   trackingUrl?: string /^https:\/\/[^\s/?#]+[^\s]*$/ length ≤ 2,000;
   labelUrl?: string /^https:\/\/[^\s/?#]+[^\s]*$/ length ≤ 2,000;
   carrier: string length 1–100 (plain text: no markup or control characters);
+  estimate?: { from: string; to: string };
 }
 ```
 
@@ -7655,6 +7732,11 @@ The shipment's carrier books it and returns its tracking number and label.
       "slot": "evening"
     },
     "delivery": "shipping",
+    "deliveryEstimate": {
+      "from": "2026-11-18",
+      "to": "2026-11-20",
+      "source": "courier"
+    },
     "tags": [],
     "discountCodes": [],
     "email": "ayesha@example.com",
@@ -7760,7 +7842,11 @@ A sample answer:
   "trackingNumber": "TCS123456789",
   "trackingUrl": "https://track.courier.example/TCS123456789",
   "labelUrl": "https://track.courier.example/labels/TCS123456789.pdf",
-  "carrier": "TCS"
+  "carrier": "TCS",
+  "estimate": {
+    "from": "2026-11-18",
+    "to": "2026-11-19"
+  }
 }
 ```
 
@@ -8133,6 +8219,11 @@ Lines of an order were fulfilled.
       "slot": "evening"
     },
     "delivery": "shipping",
+    "deliveryEstimate": {
+      "from": "2026-11-18",
+      "to": "2026-11-20",
+      "source": "courier"
+    },
     "tags": [],
     "discountCodes": [],
     "email": "ayesha@example.com",
@@ -8288,6 +8379,11 @@ A fulfilment's tracking changed.
       "slot": "evening"
     },
     "delivery": "shipping",
+    "deliveryEstimate": {
+      "from": "2026-11-18",
+      "to": "2026-11-20",
+      "source": "courier"
+    },
     "tags": [],
     "discountCodes": [],
     "email": "ayesha@example.com",
@@ -8443,6 +8539,11 @@ A fulfilment was delivered.
       "slot": "evening"
     },
     "delivery": "shipping",
+    "deliveryEstimate": {
+      "from": "2026-11-18",
+      "to": "2026-11-20",
+      "source": "courier"
+    },
     "tags": [],
     "discountCodes": [],
     "email": "ayesha@example.com",
@@ -8610,6 +8711,11 @@ Before a customer's return request is accepted: allow or block.
       "slot": "evening"
     },
     "delivery": "shipping",
+    "deliveryEstimate": {
+      "from": "2026-11-18",
+      "to": "2026-11-20",
+      "source": "courier"
+    },
     "tags": [],
     "discountCodes": [],
     "email": "ayesha@example.com",
@@ -8764,6 +8870,11 @@ A customer asked to return lines of an order.
       "slot": "evening"
     },
     "delivery": "shipping",
+    "deliveryEstimate": {
+      "from": "2026-11-18",
+      "to": "2026-11-20",
+      "source": "courier"
+    },
     "tags": [],
     "discountCodes": [],
     "email": "ayesha@example.com",
@@ -8916,6 +9027,11 @@ Before a refund is recorded: allow or block.
       "slot": "evening"
     },
     "delivery": "shipping",
+    "deliveryEstimate": {
+      "from": "2026-11-18",
+      "to": "2026-11-20",
+      "source": "courier"
+    },
     "tags": [],
     "discountCodes": [],
     "email": "ayesha@example.com",
@@ -9072,6 +9188,11 @@ A refund was recorded on an order.
       "slot": "evening"
     },
     "delivery": "shipping",
+    "deliveryEstimate": {
+      "from": "2026-11-18",
+      "to": "2026-11-20",
+      "source": "courier"
+    },
     "tags": [],
     "discountCodes": [],
     "email": "ayesha@example.com",
@@ -9488,6 +9609,11 @@ A draft order's invoice was paid, and its order made.
       "slot": "evening"
     },
     "delivery": "shipping",
+    "deliveryEstimate": {
+      "from": "2026-11-18",
+      "to": "2026-11-20",
+      "source": "courier"
+    },
     "tags": [],
     "discountCodes": [],
     "email": "ayesha@example.com",
@@ -10711,6 +10837,11 @@ A gift card paid part or all of an order.
       "slot": "evening"
     },
     "delivery": "shipping",
+    "deliveryEstimate": {
+      "from": "2026-11-18",
+      "to": "2026-11-20",
+      "source": "courier"
+    },
     "tags": [],
     "discountCodes": [],
     "email": "ayesha@example.com",
@@ -11857,6 +11988,11 @@ The market's e-invoicing app issues the order's legal invoice (retried through t
       "slot": "evening"
     },
     "delivery": "shipping",
+    "deliveryEstimate": {
+      "from": "2026-11-18",
+      "to": "2026-11-20",
+      "source": "courier"
+    },
     "tags": [],
     "discountCodes": [],
     "email": "ayesha@example.com",
@@ -12322,6 +12458,10 @@ Records many hooks share. A field inside one is asked for by its full path (`ord
 | `carrier` (optional) | string length ≤ 60 | order |
 | `shippingOptions` (optional) | { [string length ≤ 40]: string length ≤ 200 } | order |
 | `delivery` | "shipping" \| "local" \| "pickup" | order |
+| `deliveryEstimate` (optional) | object |  |
+| `deliveryEstimate.from` | string | order |
+| `deliveryEstimate.to` | string | order |
+| `deliveryEstimate.source` (optional) | "rate" \| "courier" \| "default" \| "staff" | order |
 | `tags` | list of string length ≤ 60 (≤ 50 items) | order |
 | `discountCodes` | list of string length ≤ 40 (≤ 20 items) | order |
 | `email` | email length ≤ 254 | personal |
