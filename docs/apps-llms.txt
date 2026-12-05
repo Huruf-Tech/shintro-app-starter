@@ -457,6 +457,8 @@ tax/calculate | pre | provider (tax) | one-app | checkout |
 shipping/rates | pre | provider (shipping) | one-app | checkout | 
 shipping/customize | pre | broadcast | merge-changes | checkout | 
 address/check | pre | provider (address) | one-app | checkout | 
+address/suggest | pre | provider (address) | one-app | checkout | 
+address/place | pre | provider (address) | one-app | checkout | 
 checkout/validate | pre | broadcast | any-blocks | checkout | 
 checkout/risk | pre | provider (fraud) | one-app | checkout | 
 checkouts/completed | post | broadcast |  | queue | 
@@ -552,7 +554,7 @@ privacy/store-erase | post | mandatory |  | queue |
 | `stock` | location | no | `inventory/levels` | — | — | — | — | Shintro's stock | Shintro's built-in takes over | inventory |
 | `e-invoicing` | market | no | `e-invoices/issue` | — | — | — | — | none | the queue retries it | invoicing |
 | `fraud` | store | no | `checkout/risk` | — | — | — | — | none | the step goes on without it | fraud |
-| `address` | store | no | `address/check` | — | — | — | — | The built-in form checks | Shintro's built-in takes over | shipping |
+| `address` | store | no |  | [`address/check`], [`address/suggest`, `address/place`] | — | — | — | The built-in form checks, and Shintro's address suggestions on plans that include them | Shintro's built-in takes over | shipping |
 | `rates` | store | no | `exchange-rates/fetch` | — | — | — | — | Shintro's rates | Shintro's built-in takes over | payments |
 | `messages` | channel | no | `messages/send` | — | — | `channels` | — | Shintro's email | Shintro's built-in takes over | messaging |
 | `gift-cards` | store | no | `gift-cards/issue`, `gift-cards/check`, `gift-cards/redeem` | — | — | — | — | Shintro's gift cards | Shintro's built-in takes over | gift-cards |
@@ -1972,6 +1974,52 @@ Answer: | { status: "valid" }
 }
 Sample input: {"address":{"name":"Ayesha Khan","address1":"House 14, Street 7, Block 5","address2":"Clifton","city":"Karachi","province":"Sindh","country":"PK","phone":"+923001234567"},"language":"en"}
 Sample answer: {"status":"corrected","message":"We added your postcode.","suggestion":{"address1":"House 14, Street 7, Block 5","address2":"Clifton","city":"Karachi","province":"Sindh","zip":"75600"}}
+
+### address/suggest (pre)
+The address app suggests addresses while the shopper types one at checkout (up to 5).
+Kind: provider: the `address` contract (one app per store).
+Merge: `one-app`.
+Critical: yes: a failure, a late answer or an invalid one means Shintro's built-in takes over.
+Time: 2,000 ms per call (`HOOK_CALL_TIMEOUT_MS`), 3,000 ms for the step, shared with checkout's other hooks (`HOOK_BUDGET_CHECKOUT_MS`).
+Batched: no.
+Input (`data`):
+- query: string length 3–200 [personal]
+- country: country [order]
+- language: string length ≤ 20 [order]
+- session: string length ≤ 64 [order]
+Answer: {
+  suggestions: {
+    id: string length 1–500;
+    text: string length 1–200 (plain text: no markup or control characters);
+    secondary?: string length 1–200 (plain text: no markup or control characters);
+  }[] (≤ 5 items);
+}
+Sample input: {"query":"House 14, Street 7","country":"PK","language":"en","session":"4f1c2a9e-7b3d-4e8a-9c1f-2d6b8e0a5c37"}
+Sample answer: {"suggestions":[{"id":"pk-karachi-clifton-b5-s7-h14","text":"House 14, Street 7, Block 5","secondary":"Clifton, Karachi, Sindh"}]}
+
+### address/place (pre)
+The address app answers the full address of the suggestion the shopper picked; checkout fills the form with it.
+Kind: provider: the `address` contract (one app per store).
+Merge: `one-app`.
+Critical: yes: a failure, a late answer or an invalid one means Shintro's built-in takes over.
+Time: 2,000 ms per call (`HOOK_CALL_TIMEOUT_MS`), 3,000 ms for the step, shared with checkout's other hooks (`HOOK_BUDGET_CHECKOUT_MS`).
+Batched: no.
+Input (`data`):
+- id: string length 1–500 [personal]
+- language: string length ≤ 20 [order]
+- session: string length ≤ 64 [order]
+Answer: {
+  address: {
+    address1: string length 1–200 (plain text: no markup or control characters);
+    address2?: string length 1–200 (plain text: no markup or control characters);
+    city: string length 1–120 (plain text: no markup or control characters);
+    province?: string length 1–120 (plain text: no markup or control characters);
+    zip?: string length 1–20 (plain text: no markup or control characters);
+    country?: country;
+  };
+}
+Sample input: {"id":"pk-karachi-clifton-b5-s7-h14","language":"en","session":"4f1c2a9e-7b3d-4e8a-9c1f-2d6b8e0a5c37"}
+Sample answer: {"address":{"address1":"House 14, Street 7, Block 5","address2":"Clifton","city":"Karachi","province":"Sindh","zip":"75600","country":"PK"}}
 
 ### checkout/validate (pre)
 Before an order is placed: any app can block it, with a message the shopper sees. It gets the app's checkout fields.

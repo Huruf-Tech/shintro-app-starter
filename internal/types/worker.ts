@@ -41,6 +41,42 @@ export type THookTypes = {
       };
     };
   };
+  "address/place": {
+    pre: {
+      input: {
+        id: string;
+        language: string;
+        session: string;
+      };
+      output: {
+        address: {
+          address1: string;
+          address2?: string;
+          city: string;
+          province?: string;
+          zip?: string;
+          country?: string;
+        };
+      };
+    };
+  };
+  "address/suggest": {
+    pre: {
+      input: {
+        query: string;
+        country: string;
+        language: string;
+        session: string;
+      };
+      output: {
+        suggestions: Array<{
+          id: string;
+          text: string;
+          secondary?: string;
+        }>;
+      };
+    };
+  };
   "app/disabled": {
     post: {
       input: {

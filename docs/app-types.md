@@ -166,10 +166,19 @@ Fields are dotted paths into the hook's input (`cart.lines.total`; arrays add no
 - Staff see the recommendation; it doesn't cancel on its own.
 - **On failure:** the order goes on.
 
-#### Address validation (`provides: ["address"]`)
-- **Hook:** `address/check`.
+#### Addresses: checking and suggesting (`provides: ["address"]`)
+One job or both: checking (`address/check`), suggesting (`address/suggest` + `address/place`, together).
+- **Checking:** `address/check`.
   - Input: `address` (personal), `language`.
   - Answer: `valid`, `invalid { message }` or `corrected { suggestion, message? }`.
+- **Suggesting** while the shopper types in Address at checkout. A store whose plan lacks Shintro's
+  suggestions gets them from your app (its own provider and key); your app is used on every plan.
+  - `address/suggest`: input `query` (3+ characters, personal), `country`, `language`, `session`.
+    Answer `{ suggestions: [{ id, text, secondary? }] }`, up to 5; `[]` when nothing fits.
+  - `address/place`: input `id` (one of yours), `language`, `session`. Answer `{ address: { address1,
+    address2?, city, province?, zip?, country? } }`; checkout fills the form with it.
+  - **Pitfalls:** it's called as the shopper types (after a pause): answer fast, cache what you can.
+    `session` is one typing session (typed, then picked), for providers that bill by session.
 
 #### Exchange rates (`provides: ["rates"]`)
 - **Hook:** `exchange-rates/fetch`.

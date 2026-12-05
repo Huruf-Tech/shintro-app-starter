@@ -191,7 +191,7 @@ Your code never runs on checkout's own page. What you can do there today:
 | Change what's in the cart (bundles, free gifts) | `carts/transform` (pre, one app per store) |
 | Limit what can be added | `carts/add-line` / `update-line` / `remove-line` (pre) |
 | Rename, reorder or hide shipping rates | `shipping/customize` (pre) |
-| Check addresses | the `address` provider (`address/check`) |
+| Check addresses, or suggest them as the shopper types | the `address` provider: `address/check`, and/or `address/suggest` + `address/place` |
 | Fraud screening | the `fraud` provider (`checkout/risk`) |
 | Card fields or wallet buttons on checkout | **checkout embeds** (payment apps): `payment.method` under your method, `form.header` for express buttons. Switched on with `PUT /checkout`; the bridge is in `server/screens/checkout-payment.ts` and the guide §7 |
 | Courier options under the rate (time slot, pickup point) that change the price | **checkout embed** `shipping.rate` + `quote.options` in `shipping/rates`; example `server/screens/rate-options.ts`, docs/couriers.md |
@@ -242,7 +242,7 @@ When it fails, the contract decides what happens.
 | `stock` | location | `inventory/levels` | Shintro's stock |
 | `e-invoicing` | market | `e-invoices/issue` | the queue retries |
 | `fraud` | store | `checkout/risk` | checkout goes on |
-| `address` | store | `address/check` | the built-in form checks |
+| `address` | store | `address/check`, and/or `address/suggest` + `address/place` | the built-in form checks; Shintro's suggestions on plans with them |
 | `rates` (exchange) | store | `exchange-rates/fetch` | Shintro's rates |
 | `messages` (email, SMS, WhatsApp) | channel | `messages/send` | Shintro's email |
 | `gift-cards` | store | `gift-cards/issue`, `check`, `redeem` | Shintro's gift cards |

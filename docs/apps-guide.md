@@ -1664,6 +1664,8 @@ data class), its answer, its business limits and a sample. Index:
 | [`shipping/rates`](#shippingrates-pre) | pre | provider (shipping) | one-app | checkout |  |
 | [`shipping/customize`](#shippingcustomize-pre) | pre | broadcast | merge-changes | checkout |  |
 | [`address/check`](#addresscheck-pre) | pre | provider (address) | one-app | checkout |  |
+| [`address/suggest`](#addresssuggest-pre) | pre | provider (address) | one-app | checkout |  |
+| [`address/place`](#addressplace-pre) | pre | provider (address) | one-app | checkout |  |
 | [`checkout/validate`](#checkoutvalidate-pre) | pre | broadcast | any-blocks | checkout |  |
 | [`checkout/risk`](#checkoutrisk-pre) | pre | provider (fraud) | one-app | checkout |  |
 | [`checkouts/completed`](#checkoutscompleted-post) | post | broadcast |  | queue |  |
@@ -4335,6 +4337,128 @@ A sample answer:
     "city": "Karachi",
     "province": "Sindh",
     "zip": "75600"
+  }
+}
+```
+
+</details>
+
+#### `address/suggest` (pre)
+
+The address app suggests addresses while the shopper types one at checkout (up to 5).
+
+| | |
+|---|---|
+| Kind | provider: the `address` contract (one app per store) |
+| Merge | `one-app` |
+| Critical | yes: a failure, a late answer or an invalid one means Shintro's built-in takes over |
+| Time | 2,000 ms per call (`HOOK_CALL_TIMEOUT_MS`), 3,000 ms for the step, shared with checkout's other hooks (`HOOK_BUDGET_CHECKOUT_MS`) |
+| Batched | no |
+
+**Input** (the envelope's `data`):
+
+| Field | Type | Data |
+|---|---|---|
+| `query` | string length 3–200 | personal |
+| `country` | country | order |
+| `language` | string length ≤ 20 | order |
+| `session` | string length ≤ 64 | order |
+
+**Answer** (strict: unknown keys are refused):
+
+```ts
+{
+  suggestions: {
+    id: string length 1–500;
+    text: string length 1–200 (plain text: no markup or control characters);
+    secondary?: string length 1–200 (plain text: no markup or control characters);
+  }[] (≤ 5 items);
+}
+```
+
+<details><summary>Sample</summary>
+
+```json
+{
+  "query": "House 14, Street 7",
+  "country": "PK",
+  "language": "en",
+  "session": "4f1c2a9e-7b3d-4e8a-9c1f-2d6b8e0a5c37"
+}
+```
+
+A sample answer:
+
+```json
+{
+  "suggestions": [
+    {
+      "id": "pk-karachi-clifton-b5-s7-h14",
+      "text": "House 14, Street 7, Block 5",
+      "secondary": "Clifton, Karachi, Sindh"
+    }
+  ]
+}
+```
+
+</details>
+
+#### `address/place` (pre)
+
+The address app answers the full address of the suggestion the shopper picked; checkout fills the form with it.
+
+| | |
+|---|---|
+| Kind | provider: the `address` contract (one app per store) |
+| Merge | `one-app` |
+| Critical | yes: a failure, a late answer or an invalid one means Shintro's built-in takes over |
+| Time | 2,000 ms per call (`HOOK_CALL_TIMEOUT_MS`), 3,000 ms for the step, shared with checkout's other hooks (`HOOK_BUDGET_CHECKOUT_MS`) |
+| Batched | no |
+
+**Input** (the envelope's `data`):
+
+| Field | Type | Data |
+|---|---|---|
+| `id` | string length 1–500 | personal |
+| `language` | string length ≤ 20 | order |
+| `session` | string length ≤ 64 | order |
+
+**Answer** (strict: unknown keys are refused):
+
+```ts
+{
+  address: {
+    address1: string length 1–200 (plain text: no markup or control characters);
+    address2?: string length 1–200 (plain text: no markup or control characters);
+    city: string length 1–120 (plain text: no markup or control characters);
+    province?: string length 1–120 (plain text: no markup or control characters);
+    zip?: string length 1–20 (plain text: no markup or control characters);
+    country?: country;
+  };
+}
+```
+
+<details><summary>Sample</summary>
+
+```json
+{
+  "id": "pk-karachi-clifton-b5-s7-h14",
+  "language": "en",
+  "session": "4f1c2a9e-7b3d-4e8a-9c1f-2d6b8e0a5c37"
+}
+```
+
+A sample answer:
+
+```json
+{
+  "address": {
+    "address1": "House 14, Street 7, Block 5",
+    "address2": "Clifton",
+    "city": "Karachi",
+    "province": "Sindh",
+    "zip": "75600",
+    "country": "PK"
   }
 }
 ```
@@ -12864,7 +12988,7 @@ Records many hooks share. A field inside one is asked for by its full path (`ord
 | `stock` | location | no | `inventory/levels` | — | — | — | — | Shintro's stock | Shintro's built-in takes over | inventory |
 | `e-invoicing` | market | no | `e-invoices/issue` | — | — | — | — | none | the queue retries it | invoicing |
 | `fraud` | store | no | `checkout/risk` | — | — | — | — | none | the step goes on without it | fraud |
-| `address` | store | no | `address/check` | — | — | — | — | The built-in form checks | Shintro's built-in takes over | shipping |
+| `address` | store | no |  | [`address/check`], [`address/suggest`, `address/place`] | — | — | — | The built-in form checks, and Shintro's address suggestions on plans that include them | Shintro's built-in takes over | shipping |
 | `rates` | store | no | `exchange-rates/fetch` | — | — | — | — | Shintro's rates | Shintro's built-in takes over | payments |
 | `messages` | channel | no | `messages/send` | — | — | `channels` | — | Shintro's email | Shintro's built-in takes over | messaging |
 | `gift-cards` | store | no | `gift-cards/issue`, `gift-cards/check`, `gift-cards/redeem` | — | — | — | — | Shintro's gift cards | Shintro's built-in takes over | gift-cards |
