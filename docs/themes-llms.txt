@@ -850,8 +850,17 @@ hidden `<h1>` with the page's title.
 - In the editor, re-init on `shintro:section:load` / clean up on `shintro:section:unload`
   (`event.detail.sectionId`); show a selected slide on `shintro:block:select`. `window.Shintro?.designMode`
   is true there: stop autoplay.
+- Cookie consent: the store's own banner (Settings › Customer privacy); never build one. A theme script that
+  tracks reads `window.Shintro?.consent?.get()` (`{ analytics, marketing, given }`) and `Shintro.consent.onChange`;
+  a link to `#cookie-choices` opens the choices.
 - Cart: built-ins dispatch `shintro:cart` on `window` after changing the cart; listen and re-read
   `/cart.js`; dispatch it yourself after your own `/cart/add.js` (guard against your own echo).
+- Variants: the Variant picker changes nothing by request; it dispatches `shintro:variant` (bubbles to
+  `document`) with `{ product, variant: { id, options, available, price, compareAtPrice }, currency }`
+  (prices in the shopper's currency, whole units; `variant` undefined for no match). No script needed: render
+  one element per variant with `data-for-product="{{ product.id }}" data-for-variant="{{ variant.id }}"` (the
+  others `hidden`); the store shows the chosen one anywhere on the page. Also `img[data-variant-src-for][data-srcs]`
+  and `form[data-for-product]` (its `[data-variant-input]`).
 - APIs: `/cart.js`, `/cart/add.js`, `/cart/change.js`, `/cart/update.js`, `/search/suggest.json?search=`,
   `?section_id=<id>` / `?sections=a,b` (section rendering), filter URLs in createCRUD form
   (`?filters[vendor][$in][]=Acme&sort[price]=1`). Prefer the built-in blocks that already use them.

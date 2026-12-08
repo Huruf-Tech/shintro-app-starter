@@ -325,6 +325,10 @@ checkoutOrigins?: [...] }]`, scope `write_payments`, pre webhooks `payments/star
   (install data), `queries.<name>`; CSS scoped; style with the theme's tokens (`--background`,
   `--foreground`, `--card`, `--border`, `--primary`, `--muted-foreground`, `--huruf-*`) and logical
   CSS. `script.js` never runs on account and order pages or in checkout.
+- Following the chosen variant: one element per variant with `data-for-product="{{ product.id }}"
+  data-for-variant="{{ variant.id }}"` (others `hidden`): the store shows the chosen one. Or listen for
+  `shintro:variant` on `document`: `{ product, variant: { id, options, available, price, compareAtPrice },
+  currency }` (whole units of the shopper's currency).
 - Embeds: site-wide, `position: start|end`, switched on in the editor.
 - Pixels: `shintro.analytics.subscribe(event | "all_events", fn)`, `shintro.settings`; sandboxed
   iframe, `csp.connect` only, after the shopper's consent; only approved event fields. With marketing

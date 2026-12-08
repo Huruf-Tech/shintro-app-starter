@@ -1282,6 +1282,13 @@ key), so you can block the order with a message. The order keeps them as
 - **Scripts** (`script.js`): module scripts, once per page, only on pages that use the block (or
   with the embed on). Never on the account and order pages (Liquid only there) and never in checkout.
   They run on the store's origin as reviewed app code: call your server through the app proxy.
+- **Following the chosen variant** (a price-based message, an instalment plan, a size note): the
+  page isn't rendered again when the shopper picks another variant. Render one element per variant with
+  `data-for-product="{{ product.id }}" data-for-variant="{{ variant.id }}"`, the chosen one shown and the
+  rest `hidden`; the store shows the matching one wherever your block is. From a script, listen for
+  `shintro:variant` on `document`: `detail` is `{ product, variant: { id, options, available, price,
+  compareAtPrice }, currency }`, prices in the shopper's currency in whole units (1760 = 1,760.00). Both
+  are a stable contract (the themes guide, "The variant event").
 - **Site-wide embeds** (`embeds/<name>/`, listed in `embeds.storefront` as `{ "target": "body.start"
   | "body.end", "name": "<name>", "consent"?: "analytics" | "marketing" }`): widgets at the start or end of
   `<body>`, switched on per store in the editor's App embeds. With `consent`, the embed's `script.js` loads
