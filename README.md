@@ -118,7 +118,8 @@ and a plan that includes private apps.
      shows what Shintro made of your answer: accepted, blocked, changed, invalid (and why) or timeout.
 8. **Change and repeat.** Raise `version` in `app.json` on every upload. A version that asks for
    nothing new reaches stores at once. One that asks for more (a scope, hook, required field, pixel
-   field, checkout field or checkout embed) waits for the merchant's Update button.
+   field, checkout field or checkout embed) waits for the merchant's Update button. A new optional
+   scope (`optionalScopes`) is only offered: the merchant turns it on when they want.
 
 `deno task test` runs the signing tests.
 

@@ -138,9 +138,10 @@
 
 The full list is in `docs/app-types.md` §4. The ones people hit most:
 
-- **Admin API writes with no route:** creating discounts, customers, draft orders, store credit,
-  refunds, cancellations, pages or translations. Some scopes exist without routes (`docs/app-types.md`
-  §3): don't ask for them.
+- **Admin API writes with no route:** creating customers, store credit, pages or translations. Refunds
+  (`write_refunds`), cancellations (`write_cancellations`), draft orders (`write_draft_orders`) and
+  discounts (`write_discounts`) have routes (`docs/app-types.md` §3). Some scopes exist without routes:
+  don't ask for them.
 
 - **Checkout embed targets:** `form.footer`, `summary.footer` and `order-status` are validated in
   app.json but not drawn. `payment.method`, `form.header` and `shipping.rate` are drawn.

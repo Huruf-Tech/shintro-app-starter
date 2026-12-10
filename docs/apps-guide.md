@@ -65,6 +65,9 @@ the owner or Full access), is never listed, and runs only there. Private apps ar
 3. **Running.** Hooks, the Admin API, screens, blocks … all within what was approved.
 4. **Updates.** A version that asks for nothing new moves stores at once (`app/updated`). One that
    asks for more waits for the merchant's **Update** button; the approved version keeps running.
+   A new **optional** scope (`optionalScopes`) is only offered: the merchant can turn it on then, or
+   later from the app's page (Change what it can see), and can switch optional scopes off again;
+   each change sends `app/updated`, whose `install.scopes` lists what the install holds now.
    "More" is a new scope, hook, required field, pixel field, checkout field or **checkout embed**
    (shoppers see it). New dashboard embeds don't count: only staff see them, so they arrive with
    the update.
@@ -582,7 +585,15 @@ guard (409). Each route then needs its scope (403 `scope`). Errors are always:
 
 Codes: `unauthorized`, `invalid_json`, `invalid`, `scope`, `forbidden`, `not_found`, `conflict`,
 `replayed`, `rate_limited`, `too_large`, `expired`, `invalid_channel` (a `channel` that isn't yours),
-`invalid_market` (no active market has that handle). A pre hook of another app can also refuse your
+`invalid_market` (no active market has that handle), `suspended` (Shintro suspended that scope for
+your app on every store, with the reason: contact Shintro), `limit` (past a limit the merchant set
+for your app, such as refunds a day).
+
+**Everything you do is visible.** Each write is an entry in the store's Activity log under your app's
+name (the action, the record, when; 90 days), and every call is counted in the install's access
+record (what you read and changed, per day), which the merchant sees on your app's page and Shintro
+reviews across stores. A scope you hold and never use is listed there as unused: ask only for what
+you call. A pre hook of another app can also refuse your
 write: you get a 400 with its message (or a 502 or 503 when it failed).
 
 ### Routes
@@ -595,6 +606,13 @@ write: you get a 400 with its message (or a 502 or 503 when it failed).
 | `POST /products`, `PATCH /products/:id` | `write_products` | create and change products (the dashboard's rules and hooks) |
 | `POST /collections`, `PATCH /collections/:id` | `write_products` | create and change collections |
 | `POST /inventory/adjust` `{ locationId?, changes[≤100] }` | `write_inventory` | adjust stock |
+| `PATCH /orders/:id` `{ shippingAddress?, email? }` | `write_orders` | edit an open, unfulfilled order: its address (same country only) or email; `409` otherwise |
+| `POST /orders/:id/cancel` `{ reason?, restock?, notify?, key }` | `write_cancellations` | cancel (stock back and the customer emailed by default); a paid order gets a refund request, not its money back |
+| `POST /orders/:id/refunds` `{ amount, reason?, method?, restock?, key }` | `write_refunds` | refund `amount` (minor units of the order's currency; a whole refund is `total − refundedTotal − refundPending`) back to the original payment; `restock` true or `[{ line, quantity }]`; `{ status: "done" \| "pending" }`; within the merchant's refunds-a-day limit |
+| `POST /drafts`, `PATCH /drafts/:id` | `write_draft_orders` | draft orders, as the dashboard's form sends them (`POST` answers `{ _id, number }`) |
+| `POST /drafts/:id/invoice` `{ to?, message? }` | `write_draft_orders` | email the draft's payment link; answers `{ link }` |
+| `POST /drafts/:id/complete` `{ paid, key }` | `write_draft_orders` | the draft becomes an order (`paid`: paid outside Shintro); `{ number, orderId }` |
+| `POST /discounts`, `PATCH /discounts/:id` | `write_discounts` | discounts (a code or automatic), checked like the dashboard's; `active: false` turns one off |
 | `POST /orders/:id/events` `{ message }` | `write_orders` | an event on the order's timeline |
 | `POST /orders/:id/note` `{ staffNote }` | `write_orders` | the staff note |
 | `POST /orders/:id/tags` `{ add }` or `{ remove }` | `write_orders` | tags (≤ 10 a call) |
@@ -631,8 +649,17 @@ you send as it is (a sale made since you read it is lost).
 
 **Lists** answer `{ "results": [ … ] }` and take `limit` (at most 250), `offset`, `sort[<field>]=1|-1`
 and `filters[<field>]=<value>` (operators such as `filters[createdAt][$gte]=2026-11-01`), limited to
-each resource's fields. One record is the record itself. Records never carry other apps' data:
-your own metafields come as `metafields`.
+each resource's fields, and `search=<text>`: products by their title, SKUs, barcodes and words; orders
+by number (`1042` or `#1042`) or email; customers by email or name; collections and companies by name;
+discounts by code. One record is the record itself. Records never carry other apps' data: your own
+metafields come as `metafields`. Every record has `adminUrl` (its page in the dashboard, for staff
+with access), orders `statusUrl` (the order status page, a secret link like the one in the confirmation
+email: personal data) and `fulfillment` (tracking number and link, carrier, status and delivery events).
+`drafts` lists draft orders (`read_orders`).
+
+**Money actions take a `key`** (8–80 of `A-Za-z0-9_.:-`, one per action you mean to take): refunds,
+cancellations and completing drafts run once per key; a retry with the same key answers the first
+result (kept a day), never acting twice. One sent while the first still runs is `409 conflict`.
 
 ### Bulk operations
 
@@ -1290,9 +1317,10 @@ key), so you can block the order with a message. The order keeps them as
   compareAtPrice }, currency }`, prices in the shopper's currency in whole units (1760 = 1,760.00). Both
   are a stable contract (the themes guide, "The variant event").
 - **Site-wide embeds** (`embeds/<name>/`, listed in `embeds.storefront` as `{ "target": "body.start"
-  | "body.end", "name": "<name>", "consent"?: "analytics" | "marketing" }`): widgets at the start or end of
-  `<body>`, switched on per store in the editor's App embeds. With `consent`, the embed's `script.js` loads
-  only once the shopper allows that kind (below); its markup still renders.
+  | "body.end", "name": "<name>", "consent"?: "analytics" | "marketing" | "functional" }`): widgets at the
+  start or end of `<body>`, switched on per store in the editor's App embeds. With `consent`, the embed's
+  `script.js` loads only once the shopper allows that kind (below); its markup still renders. A chat,
+  help or accessibility widget uses `functional`.
 - **Pixels** (`pixels/<name>.js`): customer-event code, each in its own hidden
   `<iframe sandbox="allow-scripts">` with a CSP allowing only your `csp.connect` origins. Nothing
   loads before the shopper allows it: `pixels[].consent` names the kind it needs (absent: either).
@@ -1304,15 +1332,22 @@ key), so you can block the order with a message. The order keeps them as
 ### Consent and attribution
 
 Every store has one cookie banner (Settings › Customer privacy): the shopper chooses **analytics** and
-**marketing** once, kept a year, changeable from "Cookie choices". Never show a banner of your own.
+**marketing** once, kept a year, changeable from "Cookie choices", and **functional** (features they use,
+such as chat and help) when an installed app's embed asks for it. Functional never allows tracking:
+the visitor id and attribution need analytics or marketing. Never show a banner of your own.
 
-- **Read it** in any storefront script: `Shintro.consent.get()` → `{ analytics, marketing, given }`;
+- **Read it** in any storefront script: `Shintro.consent.get()` → `{ analytics, marketing, functional, given }`;
   `Shintro.consent.onChange((choice) => …)` (returns a function that stops listening);
   `Shintro.consent.open()` opens the choices. When a choice is withdrawn, stop what it allowed (an ad
   network's own consent call, such as `fbq('consent', 'revoke')`).
 - **Load outside scripts only through a consent embed:** an embed with `"consent": "marketing"` whose
-  `script.js` loads the ad network's script (Meta's `fbevents.js`). List those origins in
-  `csp.script`: app review checks them, and the install screen shows them.
+  `script.js` loads the ad network's script (Meta's `fbevents.js`), or `"functional"` for a chat or help
+  widget. List those origins in `csp.script` (scripts), `csp.connect` (calls and `wss://` sockets) and
+  `csp.frame` (framed pages), `https://*.example.com` for a domain's subdomains: app review checks them,
+  and the install screen shows them.
+- **Who's signed in:** app scripts never run on customers' account and order pages. To know the
+  signed-in customer, call your server through the app proxy (§8): with `read_customers` it gets the
+  customer's id in the signed `X-Shintro-Customer` header, and reads the rest through the Admin API.
 - **Each pixel event** has an `id` (the same for every pixel): send it with your server's event so the
   network counts it once (Meta's `event_id`). `checkout_completed`'s is `order-<order number>`, so your
   server's purchase event for the order uses the same one. Its `context` can carry `visitorId` (a random
@@ -12252,6 +12287,7 @@ The app was installed on the store.
 | `install.id` | id | store |
 | `install.version` | string length ≤ 40 | store |
 | `install.test` | boolean | store |
+| `install.scopes` | list of string length ≤ 40 (≤ 60 items) | store |
 
 **Answer:** none. Any 2xx acknowledges it.
 
@@ -12262,7 +12298,11 @@ The app was installed on the store.
   "install": {
     "id": "674a1f2e9b1c4d0012a3a801",
     "version": "1.2.0",
-    "test": true
+    "test": true,
+    "scopes": [
+      "read_orders",
+      "write_orders"
+    ]
   }
 }
 ```
@@ -12271,7 +12311,7 @@ The app was installed on the store.
 
 #### `app/updated` (post)
 
-The store moved to another version of the app.
+The store moved to another version of the app, or switched one of its optional scopes off or on.
 
 | | |
 |---|---|
@@ -12288,6 +12328,7 @@ The store moved to another version of the app.
 | `install.id` | id | store |
 | `install.version` | string length ≤ 40 | store |
 | `install.test` | boolean | store |
+| `install.scopes` | list of string length ≤ 40 (≤ 60 items) | store |
 | `from` | string length ≤ 40 | store |
 
 **Answer:** none. Any 2xx acknowledges it.
@@ -12299,7 +12340,11 @@ The store moved to another version of the app.
   "install": {
     "id": "674a1f2e9b1c4d0012a3a801",
     "version": "1.2.0",
-    "test": true
+    "test": true,
+    "scopes": [
+      "read_orders",
+      "write_orders"
+    ]
   },
   "from": "1.1.0"
 }
@@ -12326,6 +12371,7 @@ The merchant disabled the app: its hooks, blocks and pixels stopped.
 | `install.id` | id | store |
 | `install.version` | string length ≤ 40 | store |
 | `install.test` | boolean | store |
+| `install.scopes` | list of string length ≤ 40 (≤ 60 items) | store |
 
 **Answer:** none. Any 2xx acknowledges it.
 
@@ -12336,7 +12382,11 @@ The merchant disabled the app: its hooks, blocks and pixels stopped.
   "install": {
     "id": "674a1f2e9b1c4d0012a3a801",
     "version": "1.2.0",
-    "test": true
+    "test": true,
+    "scopes": [
+      "read_orders",
+      "write_orders"
+    ]
   }
 }
 ```
@@ -12362,6 +12412,7 @@ The merchant enabled the app again.
 | `install.id` | id | store |
 | `install.version` | string length ≤ 40 | store |
 | `install.test` | boolean | store |
+| `install.scopes` | list of string length ≤ 40 (≤ 60 items) | store |
 
 **Answer:** none. Any 2xx acknowledges it.
 
@@ -12372,7 +12423,11 @@ The merchant enabled the app again.
   "install": {
     "id": "674a1f2e9b1c4d0012a3a801",
     "version": "1.2.0",
-    "test": true
+    "test": true,
+    "scopes": [
+      "read_orders",
+      "write_orders"
+    ]
   }
 }
 ```
@@ -12398,6 +12453,7 @@ The app was uninstalled: its access is revoked and its data in Shintro deleted.
 | `install.id` | id | store |
 | `install.version` | string length ≤ 40 | store |
 | `install.test` | boolean | store |
+| `install.scopes` | list of string length ≤ 40 (≤ 60 items) | store |
 
 **Answer:** none. Any 2xx acknowledges it.
 
@@ -12408,7 +12464,11 @@ The app was uninstalled: its access is revoked and its data in Shintro deleted.
   "install": {
     "id": "674a1f2e9b1c4d0012a3a801",
     "version": "1.2.0",
-    "test": true
+    "test": true,
+    "scopes": [
+      "read_orders",
+      "write_orders"
+    ]
   }
 }
 ```
@@ -13017,7 +13077,10 @@ access) to approve it. Hook payloads need no scope.
 | `read_inventory` | read | See stock, locations, transfers and purchase orders | `inventory`, `locations`, `transfers`, `purchaseOrders` |  |  |
 | `write_inventory` | write | Adjust stock, and add transfers and purchase orders | `inventory`, `transfers`, `purchaseOrders` |  |  |
 | `read_orders` | read | See orders, draft orders, returns and refunds | `orders`, `drafts`, `returns`, `refunds` | yes |  |
-| `write_orders` | write | Change, cancel and refund orders, and add draft orders | `orders`, `drafts`, `returns`, `refunds` | yes | yes |
+| `write_orders` | write | Change orders: notes, tags, timeline events, and an unfulfilled order's address and contact | `orders`, `returns` | yes |  |
+| `write_cancellations` | write | Cancel orders and put their stock back | `cancellations` | yes |  |
+| `write_refunds` | write | Refund orders | `refunds` | yes | yes |
+| `write_draft_orders` | write | Add and change draft orders, send their invoices and complete them | `drafts` | yes |  |
 | `read_fulfillments` | read | See fulfilments and their tracking | `fulfillments` | yes |  |
 | `write_fulfillments` | write | Fulfil orders and update tracking | `fulfillments` | yes |  |
 | `write_payments` | write | Resolve and reject payment sessions for your orders | `paymentSessions` |  | yes |
@@ -13068,7 +13131,8 @@ access) to approve it. Hook payloads need no scope.
 | `provides[].channels` | list of ("email" \| "sms" \| "whatsapp") (1–3 items) |  | Messages: the channels it sends on. |
 | `provides[].refunds` | "partial" \| "whole" \| "none" |  | Payments: `partial` (default), `whole` (only whole payments) or `none` (refunds happen in the gateway's portal). |
 | `provides[].checkoutOrigins` | list of string length ≤ 300 (1–10 items) |  | Payments: the https origins it sends shoppers to pay on, besides its own url's. |
-| `scopes` | list of ("read_products" \| "write_products" \| "read_inventory" \| "write_inventory" \| "read_orders" \| "write_orders" \| "read_fulfillments" \| "write_fulfillments" \| "write_payments" \| "read_customers" \| "write_customers" \| "read_companies" \| "write_companies" \| "read_discounts" \| "write_discounts" \| "read_gift_cards" \| "write_gift_cards" \| "read_subscriptions" \| "write_subscriptions" \| "read_content" \| "write_content" \| "read_markets" \| "read_shipping" \| "read_translations" \| "write_translations") (≤ 25 items) |  | Admin API scopes (see Scopes). Hook payloads need no scope: they're governed by `fields`. |
+| `scopes` | list of ("read_products" \| "write_products" \| "read_inventory" \| "write_inventory" \| "read_orders" \| "write_orders" \| "write_cancellations" \| "write_refunds" \| "write_draft_orders" \| "read_fulfillments" \| "write_fulfillments" \| "write_payments" \| "read_customers" \| "write_customers" \| "read_companies" \| "write_companies" \| "read_discounts" \| "write_discounts" \| "read_gift_cards" \| "write_gift_cards" \| "read_subscriptions" \| "write_subscriptions" \| "read_content" \| "write_content" \| "read_markets" \| "read_shipping" \| "read_translations" \| "write_translations") (≤ 28 items) |  | Admin API scopes it needs (see Scopes). Hook payloads need no scope: they're governed by `fields`. |
+| `optionalScopes` | list of ("read_products" \| "write_products" \| "read_inventory" \| "write_inventory" \| "read_orders" \| "write_orders" \| "write_cancellations" \| "write_refunds" \| "write_draft_orders" \| "read_fulfillments" \| "write_fulfillments" \| "write_payments" \| "read_customers" \| "write_customers" \| "read_companies" \| "write_companies" \| "read_discounts" \| "write_discounts" \| "read_gift_cards" \| "write_gift_cards" \| "read_subscriptions" \| "write_subscriptions" \| "read_content" \| "write_content" \| "read_markets" \| "read_shipping" \| "read_translations" \| "write_translations") (≤ 28 items) |  | Admin API scopes it works without: the merchant ticks them at install and can switch them off or on later (a call needing one that's off answers `403 scope`; `app/updated` lists the scopes it holds). Never also in `scopes`, never a provider contract's. |
 | `webhooks` | list of objects (≤ 200) |  | The hooks it subscribes to. Every app lists all 8 lifecycle and privacy events as post webhooks. |
 | `webhooks[].topic` | string /^[a-z0-9-]+\/[a-z0-9-]+$/ length ≤ 80 | yes | A catalogue topic, such as `orders/paid`. |
 | `webhooks[].phase` | "pre" \| "post" | yes | `pre` (Shintro waits for the answer) or `post` (told after the change). |
@@ -13102,7 +13166,7 @@ access) to approve it. Hook payloads need no scope.
 | `embeds.storefront` | list of objects (≤ 10) |  | Site-wide storefront widgets (`embeds/<name>/`), each switched on per store in the editor's App embeds. |
 | `embeds.storefront[].target` | "body.start" \| "body.end" | yes | `body.start` or `body.end` of every page. |
 | `embeds.storefront[].name` | string /^[a-z0-9]+(?:-[a-z0-9]+)*$/ length ≤ 64 | yes | The `embeds/<name>/` folder. |
-| `embeds.storefront[].consent` | "analytics" \| "marketing" |  | `analytics` or `marketing`: its script.js loads only once the shopper allows it (see Consent and attribution). |
+| `embeds.storefront[].consent` | "analytics" \| "marketing" \| "functional" |  | `analytics`, `marketing` or `functional` (a chat, help or accessibility widget): its script.js loads only once the shopper allows it (see Consent and attribution). |
 | `contentTypes` | list of objects (≤ 20) |  | App-owned data types and their entries (like Shopify's metaobjects), made on install, deleted on uninstall. |
 | `contentTypes[].key` | string /^[a-z][a-z0-9_]{0,29}$/ | yes | Its key, unique in the app (stored as `app_<handle>_<key>`). |
 | `contentTypes[].name` | string length 1–60 (Write a t: key as t:<letters, digits, _ . ->) | yes | Its name in the dashboard. |
@@ -13157,8 +13221,9 @@ access) to approve it. Hook payloads need no scope.
 | `pricing.usage.cap.byCurrency` | { [currency]: integer 1–1,000,000,000 } |  | Your own cap in other currencies. |
 | `pricing.usage.terms` | string length 1–300 (Write a t: key as t:<letters, digits, _ . ->) | yes | What's charged for, as the approval screen shows it ("$0.01 per SMS"; a `t:` key or text). |
 | `csp` | object |  | Content security. |
-| `csp.connect` | list of string length ≤ 300 (≤ 20 items) | yes | Origins its block scripts and pixels may call; internal apps' Workers may fetch only these. |
-| `csp.script` | list of string length ≤ 300 (≤ 10 items) |  | Outside scripts its storefront scripts load (an ad network's), checked in app review and shown on the install screen. |
+| `csp.connect` | list of string length ≤ 300 (≤ 20 items) | yes | Origins its block scripts and pixels may call, `wss://` sockets and `https://*.example.com` subdomains too; internal apps' Workers may fetch only the exact ones. |
+| `csp.script` | list of string length ≤ 300 (≤ 10 items) |  | Outside scripts its storefront scripts load (an ad network's, a chat widget's), checked in app review and shown on the install screen. `https://*.example.com` covers its subdomains. |
+| `csp.frame` | list of string length ≤ 300 (≤ 10 items) |  | Pages its storefront scripts show in a frame (a chat widget's), shown on the install screen. Wildcard subdomains as in `csp.script`. |
 | `cookies` | list of string /^[A-Za-z0-9_.-]{1,64}$/ (Shintro's own cookies (shintro…) and __Host- / __Secure- names aren't an app's) (≤ 10 items) |  | First-party cookies its scripts or pixels set (`_fbp`; pixels with `shintro.browser.cookie.set`), never `shintro…`, `__Host-` or `__Secure-`: with marketing consent, orders keep them as `attribution.cookies.<handle>` and its pixels' events carry them as `context.cookies`. |
 <!-- /generated:manifest -->
 
@@ -13189,6 +13254,7 @@ The app's own rules. Blocks, embeds, snippets and locales also get the theme val
 | `app/contract-incomplete` | error | Add every hook of the contract to webhooks (pre), and each optional group whole. |
 | `app/contract-options` | error | State what the contract needs in provides, e.g. { "module": "payments", "currencies": ["USD"] }. |
 | `app/contract-scope` | error | Add the scope the contract needs to scopes. |
+| `app/scope-twice` | error | List each scope once: in scopes (needed) or in optionalScopes (the merchant may switch it off). |
 | `app/lifecycle-missing` | error | Add a post webhook for every lifecycle and privacy event. |
 | `app/lifecycle-fields` | error | Remove fields: lifecycle and privacy events always carry their whole payload. |
 | `app/missing-folder` | error | Add the folder, or remove it from app.json. |

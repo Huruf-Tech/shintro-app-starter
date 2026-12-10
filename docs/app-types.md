@@ -285,9 +285,14 @@ wherever a section accepts app blocks, and switch on site-wide embeds in App emb
 `https://shintro.com/appApi/api`, signed (see `server/shintro.ts`).
 
 **Read** (with the read scope): `GET /<resource>` and `GET /<resource>/:id` for
-`products`, `collections`, `inventory`, `orders`, `customers`, `companies`, `discounts`, `giftCards`.
+`products`, `collections`, `inventory`, `orders`, `drafts` (draft orders, `read_orders`), `customers`,
+`companies`, `discounts`, `giftCards`.
 
-- Lists: `limit` ≤ 250, `offset`, `sort[field]=1|-1`, `filters[field]=…`.
+- Lists: `limit` ≤ 250, `offset`, `sort[field]=1|-1`, `filters[field]=…`, `search=<text>` (products by
+  title, SKU or barcode; orders by number or email; customers by email or name; collections, companies,
+  discount codes).
+- Every record has `adminUrl` (its dashboard page); orders also `statusUrl` (the order status page, a
+  secret link) and `fulfillment` (tracking and delivery events).
 - Also: `GET /shop`, `GET /markets` (`read_markets`), `GET /billing`, `GET /install-data`,
   `GET /content/<key>/entries`, `GET /payments/sessions/:id`, `GET /bulk/:id`.
 
@@ -297,7 +302,11 @@ wherever a section accepts app blocks, and switch on site-wide embeds in App emb
 |---|---|
 | `POST /products`, `PATCH /products/:id`, `POST /collections`, `PATCH /collections/:id` | `write_products` |
 | `POST /inventory/adjust` | `write_inventory` |
-| `POST /orders/:id/events`, `/note`, `/tags` | `write_orders` |
+| `POST /orders/:id/events`, `/note`, `/tags`; `PATCH /orders/:id` (an unfulfilled order's address in the same country, or email) | `write_orders` |
+| `POST /orders/:id/cancel` `{ reason?, restock?, notify?, key }` | `write_cancellations` |
+| `POST /orders/:id/refunds` `{ amount, reason?, method?, restock?, key }` (moves money: the owner approves) | `write_refunds` |
+| `POST /drafts`, `PATCH /drafts/:id`, `POST /drafts/:id/invoice`, `POST /drafts/:id/complete` `{ paid, key }` | `write_draft_orders` |
+| `POST /discounts`, `PATCH /discounts/:id` | `write_discounts` |
 | `POST /orders/:id/fulfill` | `write_fulfillments` |
 | `POST /shipments/:trackingNumber/events` (delivery updates for shipments you booked) | `write_fulfillments` for orders; none for transfers |
 | `POST /customers/:id/tags`, `/note` | `write_customers` |
@@ -308,13 +317,20 @@ wherever a section accepts app blocks, and switch on site-wide embeds in App emb
 
 Some scopes in the scope table have **no route yet**:
 
-- `write_discounts`, `write_gift_cards`, `write_subscriptions`, `write_content`, `write_translations`,
-  `write_companies`;
+- `write_gift_cards`, `write_subscriptions`, `write_content`, `write_translations`, `write_companies`;
 - the reads of `read_shipping`, `read_content` (pages, blogs, menus), `read_translations`,
   `read_subscriptions`.
 
-Creating customers, discounts, draft orders, store credit, refunds or cancellations through the API
-isn't possible either. Don't ask for a scope you can't use; it only makes the install screen longer.
+Creating customers or store credit through the API isn't possible either. Don't ask for a scope you
+can't use: it makes the install screen longer, and the app's Access record shows the merchant (and
+Shintro's review) every scope it holds but never uses.
+
+- **Optional scopes:** put the ones your app works without in `optionalScopes`. The merchant ticks them
+  at install and can switch them off later; `app/updated` (its `install.scopes`) tells you what you hold.
+- **Money actions** (refunds, cancellations, completing a draft) take a `key`: a retry with the same key
+  gets the first answer and never acts twice.
+- **Everything is visible:** each write is in the store's Activity log under your app's name, and Shintro
+  can suspend a scope for your app on every store (`403 suspended`, with the reason).
 
 ## 4. Not possible yet
 

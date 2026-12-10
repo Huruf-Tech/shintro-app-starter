@@ -84,6 +84,7 @@ export type THookTypes = {
           id: string;
           version: string;
           test: boolean;
+          scopes: string[];
         };
       };
     };
@@ -95,6 +96,7 @@ export type THookTypes = {
           id: string;
           version: string;
           test: boolean;
+          scopes: string[];
         };
       };
     };
@@ -106,6 +108,7 @@ export type THookTypes = {
           id: string;
           version: string;
           test: boolean;
+          scopes: string[];
         };
       };
     };
@@ -117,6 +120,7 @@ export type THookTypes = {
           id: string;
           version: string;
           test: boolean;
+          scopes: string[];
         };
       };
     };
@@ -128,6 +132,7 @@ export type THookTypes = {
           id: string;
           version: string;
           test: boolean;
+          scopes: string[];
         };
         from: string;
       };
