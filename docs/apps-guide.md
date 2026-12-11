@@ -232,8 +232,12 @@ is in [the reference](#hooks).
 - **Pre hooks** run before the step, **outside any database transaction**: Shintro waits for the
   answers (within a time budget), checks them, merges them and goes on, changes the data, or stops.
 - **Post hooks** are queued in the step's own transaction and sent **after it commits**, at least
-  once, in no guaranteed order. Use `recordVersion` and `occurredAt` to order them, and the
-  delivery `id` to drop repeats.
+  once, in no guaranteed order. **A later event can arrive first**: a retry, or a pause while your
+  address keeps failing (10 failed deliveries in a row pause your app's webhooks for 5 minutes, then
+  the held ones go oldest first), can bring an order's `fulfillments/fulfilled` before its
+  `orders/created`. Handle every event: never drop one because you've already seen a newer event
+  for that record. Use `recordVersion` and `occurredAt` only so an older state never overwrites a
+  newer one, and the delivery `id` to drop repeats.
 - **Broadcast** hooks go to every app that subscribed (at most `HOOK_MAX_APPS_PER_HOOK`), all at once
   with the same input. Their answers combine by the hook's **merge rule**:
   - `any-blocks`: any block stops the step, with every message;

@@ -26,8 +26,10 @@
    15 s), JSON that fits the answer schema exactly (unknown keys are refused) and its business limits.
    Shopper-facing text is plain text. When unsure, `{ "action": "allow" }`, never an error: a failing
    critical pre hook rejects the step.
-6. **Post hooks are at least once, unordered.** Answer 2xx within 5 s, then work. Dedupe by the
-   delivery `id`; order by `recordVersion` / `occurredAt`.
+6. **Post hooks are at least once, unordered**: a later event can come first (after a retry or a
+   pause, an order's `fulfillments/fulfilled` before its `orders/created`). Answer 2xx within 5 s,
+   then work. Dedupe by the delivery `id`; never drop an event because a newer one came first; use
+   `recordVersion` / `occurredAt` only so an older state never overwrites a newer one.
 7. **A provider implements its whole contract** (required hooks, whole optional groups, its scopes
    and options such as payments' `currencies`).
 8. **`test: true` means do nothing real** (no charge, booking or message).
