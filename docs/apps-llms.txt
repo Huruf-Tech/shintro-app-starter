@@ -153,9 +153,10 @@ Errors: `{ "error": { "code", "message" } }`, codes `unauthorized` (401), `inval
 (429, `Retry-After`; 240 a minute per app and store), `too_large` (413), `expired`.
 
 Routes: `GET /shop`; `GET /markets` (read_markets); `GET /:resource`, `GET /:resource/:id` for
-`products`, `collections`, `inventory`, `orders`, `customers`, `companies`, `discounts`, `giftCards`
-(read scope; lists `{ results }` with `limit` ≤ 250, `offset`, `sort[field]=1|-1`,
-`filters[field]=value`); `POST /products`, `PATCH /products/:id`, `POST /collections`,
+`products`, `collections`, `inventory`, `locations` (read_inventory), `orders`, `customers`,
+`companies`, `discounts`, `giftCards` (read scope; lists `{ results }` with `limit` ≤ 250, `offset`,
+`sort[field]=1|-1`, `filters[field]=value`: e.g. products `variants.sku`, customers `email`/`phone`,
+orders `number`/`email`); `POST /products`, `PATCH /products/:id`, `POST /collections`,
 `PATCH /collections/:id` (write_products; a product change that sends `variants` should send
 `stockWas: [{ id, quantity, levels? }]`, the stock last read: only the difference is applied, so a
 sale in between is kept; without it a variant without locations takes the sent `quantity`);
@@ -163,7 +164,9 @@ sale in between is kept; without it a variant without locations takes the sent `
 store has a location and every tracked variant's stock is at one, the default location when none is sent);
 `POST /orders/:id/events { message }`, `/note { staffNote }`, `/tags { add | remove }`
 (write_orders); `POST /orders/:id/fulfill { trackingNumber?, carrier?, trackingUrl? }`
-(write_fulfillments); `POST /customers/:id/tags`, `/note` (write_customers); `GET/POST
+(write_fulfillments); `POST /orders/:id/pay` (write_order_payments: paid outside Shintro);
+`POST /customers`, `PATCH /customers/:id` (write_customers; `acceptsMarketing: true` only on a
+form sign-up's create, never on a PATCH: 403), `POST /customers/:id/tags`, `/note` (write_customers); `GET/POST
 /content/:type/entries`, `PATCH/DELETE /content/entries/:id` (own content types); `PUT /metafields
 { owner, id, key, value }`; `GET/PUT /install-data` (16 KB JSON); `GET /payments/sessions/:id`,
 `POST /payments/sessions/:id/resolve { reference?, amount?, currency? }`, `.../reject { message? }`,
@@ -458,6 +461,9 @@ carts/update-line | pre | broadcast | any-blocks | default |
 carts/remove-line | pre | broadcast | any-blocks | default | 
 carts/transform | pre | broadcast | one-app | default | 
 carts/changed | post | broadcast |  | queue | 
+discounts/create | post | broadcast |  | queue | 100
+discounts/update | post | broadcast |  | queue | 100
+discounts/delete | post | broadcast |  | queue | 100
 discounts/calculate | pre | broadcast | add-together | checkout | 
 tax/calculate | pre | provider (tax) | one-app | checkout | 
 shipping/rates | pre | provider (shipping) | one-app | checkout | 
@@ -583,6 +589,7 @@ privacy/store-erase | post | mandatory |  | queue |
 | `write_cancellations` | write | Cancel orders and put their stock back | `cancellations` | yes |  |
 | `write_refunds` | write | Refund orders | `refunds` | yes | yes |
 | `write_draft_orders` | write | Add and change draft orders, send their invoices and complete them | `drafts` | yes |  |
+| `write_order_payments` | write | Mark unpaid orders as paid (money taken outside Shintro) | `orderPayments` |  | yes |
 | `read_fulfillments` | read | See fulfilments and their tracking | `fulfillments` | yes |  |
 | `write_fulfillments` | write | Fulfil orders and update tracking | `fulfillments` | yes |  |
 | `write_payments` | write | Resolve and reject payment sessions for your orders | `paymentSessions` |  | yes |
@@ -631,8 +638,8 @@ privacy/store-erase | post | mandatory |  | queue |
 - provides[].channels?: list of ("email" | "sms" | "whatsapp") (1–3 items). Messages: the channels it sends on.
 - provides[].refunds?: "partial" | "whole" | "none". Payments: `partial` (default), `whole` (only whole payments) or `none` (refunds happen in the gateway's portal).
 - provides[].checkoutOrigins?: list of string length ≤ 300 (1–10 items). Payments: the https origins it sends shoppers to pay on, besides its own url's.
-- scopes?: list of ("read_products" | "write_products" | "read_inventory" | "write_inventory" | "read_orders" | "write_orders" | "write_cancellations" | "write_refunds" | "write_draft_orders" | "read_fulfillments" | "write_fulfillments" | "write_payments" | "read_customers" | "write_customers" | "read_companies" | "write_companies" | "read_discounts" | "write_discounts" | "read_gift_cards" | "write_gift_cards" | "read_subscriptions" | "write_subscriptions" | "read_content" | "write_content" | "read_markets" | "read_shipping" | "read_translations" | "write_translations") (≤ 28 items). Admin API scopes it needs (see Scopes). Hook payloads need no scope: they're governed by `fields`.
-- optionalScopes?: list of ("read_products" | "write_products" | "read_inventory" | "write_inventory" | "read_orders" | "write_orders" | "write_cancellations" | "write_refunds" | "write_draft_orders" | "read_fulfillments" | "write_fulfillments" | "write_payments" | "read_customers" | "write_customers" | "read_companies" | "write_companies" | "read_discounts" | "write_discounts" | "read_gift_cards" | "write_gift_cards" | "read_subscriptions" | "write_subscriptions" | "read_content" | "write_content" | "read_markets" | "read_shipping" | "read_translations" | "write_translations") (≤ 28 items). Admin API scopes it works without: the merchant ticks them at install and can switch them off or on later (a call needing one that's off answers `403 scope`; `app/updated` lists the scopes it holds). Never also in `scopes`, never a provider contract's.
+- scopes?: list of ("read_products" | "write_products" | "read_inventory" | "write_inventory" | "read_orders" | "write_orders" | "write_cancellations" | "write_refunds" | "write_draft_orders" | "write_order_payments" | "read_fulfillments" | "write_fulfillments" | "write_payments" | "read_customers" | "write_customers" | "read_companies" | "write_companies" | "read_discounts" | "write_discounts" | "read_gift_cards" | "write_gift_cards" | "read_subscriptions" | "write_subscriptions" | "read_content" | "write_content" | "read_markets" | "read_shipping" | "read_translations" | "write_translations") (≤ 29 items). Admin API scopes it needs (see Scopes). Hook payloads need no scope: they're governed by `fields`.
+- optionalScopes?: list of ("read_products" | "write_products" | "read_inventory" | "write_inventory" | "read_orders" | "write_orders" | "write_cancellations" | "write_refunds" | "write_draft_orders" | "write_order_payments" | "read_fulfillments" | "write_fulfillments" | "write_payments" | "read_customers" | "write_customers" | "read_companies" | "write_companies" | "read_discounts" | "write_discounts" | "read_gift_cards" | "write_gift_cards" | "read_subscriptions" | "write_subscriptions" | "read_content" | "write_content" | "read_markets" | "read_shipping" | "read_translations" | "write_translations") (≤ 29 items). Admin API scopes it works without: the merchant ticks them at install and can switch them off or on later (a call needing one that's off answers `403 scope`; `app/updated` lists the scopes it holds). Never also in `scopes`, never a provider contract's.
 - webhooks?: list of objects (≤ 200). The hooks it subscribes to. Every app lists all 8 lifecycle and privacy events as post webhooks.
 - webhooks[].topic: string /^[a-z0-9-]+\/[a-z0-9-]+$/ length ≤ 80. A catalogue topic, such as `orders/paid`.
 - webhooks[].phase: "pre" | "post". `pre` (Shintro waits for the answer) or `post` (told after the change).
@@ -1811,14 +1818,80 @@ Sample input: {"cart":{"id":"674a1f2e9b1c4d0012a3f001","currency":"PKR","market"
 Sample answer: {"operations":[{"op":"update","line":"674a1f2e9b1c4d0012a3c002","title":"Leather wallet (gift wrapped)"}]}
 
 ### carts/changed (post)
-A cart changed (a line added, updated or removed).
+A cart changed (a line added, updated or removed), with its recovery link for abandoned-cart emails.
 Kind: broadcast: every subscribed app is told.
 Critical: no: it's sent after the change commits.
 Time: queued in the change's transaction, sent after it commits: 5,000 ms per try, retried after 1, 2, 5, 10, 30, 60, 120 minutes (`HOOK_RETRY_SCHEDULE`).
 Batched: no.
 Input (`data`):
 - cart: Cart
-Sample input: {"cart":{"id":"674a1f2e9b1c4d0012a3f001","currency":"PKR","market":"pk","language":"en","lines":[{"id":"674a1f2e9b1c4d0012a3c001","productId":"674a1f2e9b1c4d0012a3b001","variantId":"674a1f2e9b1c4d0012a3c001","title":"Lawn kurta","variantTitle":"M / Sand","sku":"LK-M-SND","quantity":2,"price":450000,"total":900000,"requiresShipping":true,"giftCard":false},{"id":"674a1f2e9b1c4d0012a3c002","productId":"674a1f2e9b1c4d0012a3b002","variantId":"674a1f2e9b1c4d0012a3c002","title":"Leather wallet","variantTitle":"Brown","sku":"LW-BRN","quantity":1,"price":250000,"total":250000,"requiresShipping":true,"giftCard":false,"properties":{"Engraving":"A.K."}}],"subtotal":1150000,"note":"Please call before delivery.","email":"ayesha@example.com","shippingAddress":{"name":"Ayesha Khan","address1":"House 14, Street 7, Block 5","address2":"Clifton","city":"Karachi","province":"Sindh","zip":"75600","country":"PK","phone":"+923001234567"},"customer":{"id":"674a1f2e9b1c4d0012a3e001","email":"ayesha@example.com","firstName":"Ayesha","lastName":"Khan","phone":"+923001234567","tags":["vip"],"ordersCount":3,"acceptsMarketing":true,"taxExempt":false},"discountCodes":["SUMMER10"],"shippingRate":{"id":"tcs:overnight","name":"TCS Overnight","price":25000,"carrier":"tcs"}}}
+- recoveryUrl?: string length ≤ 500 [personal]
+Sample input: {"cart":{"id":"674a1f2e9b1c4d0012a3f001","currency":"PKR","market":"pk","language":"en","lines":[{"id":"674a1f2e9b1c4d0012a3c001","productId":"674a1f2e9b1c4d0012a3b001","variantId":"674a1f2e9b1c4d0012a3c001","title":"Lawn kurta","variantTitle":"M / Sand","sku":"LK-M-SND","quantity":2,"price":450000,"total":900000,"requiresShipping":true,"giftCard":false},{"id":"674a1f2e9b1c4d0012a3c002","productId":"674a1f2e9b1c4d0012a3b002","variantId":"674a1f2e9b1c4d0012a3c002","title":"Leather wallet","variantTitle":"Brown","sku":"LW-BRN","quantity":1,"price":250000,"total":250000,"requiresShipping":true,"giftCard":false,"properties":{"Engraving":"A.K."}}],"subtotal":1150000,"note":"Please call before delivery.","email":"ayesha@example.com","shippingAddress":{"name":"Ayesha Khan","address1":"House 14, Street 7, Block 5","address2":"Clifton","city":"Karachi","province":"Sindh","zip":"75600","country":"PK","phone":"+923001234567"},"customer":{"id":"674a1f2e9b1c4d0012a3e001","email":"ayesha@example.com","firstName":"Ayesha","lastName":"Khan","phone":"+923001234567","tags":["vip"],"ordersCount":3,"acceptsMarketing":true,"taxExempt":false},"discountCodes":["SUMMER10"],"shippingRate":{"id":"tcs:overnight","name":"TCS Overnight","price":25000,"carrier":"tcs"}},"recoveryUrl":"https://demo.shintro.site/cart/recover/9f2c4e1a7b3d5f6e8a0c2d4f.Xb7kQ2mN9pL4sT8wY1zR3c"}
+
+### discounts/create (post)
+Discounts were added (by staff, an app or a connected AI).
+Kind: broadcast: every subscribed app is told.
+Critical: no: it's sent after the change commits.
+Time: queued in the change's transaction, sent after it commits: 5,000 ms per try, retried after 1, 2, 5, 10, 30, 60, 120 minutes (`HOOK_RETRY_SCHEDULE`).
+Batched: yes: up to 100 items per call.
+Input (`data`):
+- discounts: list (1–100 items)
+- discounts.id: id [store]
+- discounts.method: "code" | "automatic" [store]
+- discounts.code?: string length ≤ 40 [store]
+- discounts.title?: string length ≤ 100 [store]
+- discounts.kind: "percentage" | "fixed" | "free_shipping" | "products" | "bxgy" [store]
+- discounts.value: integer ≥ 0 [store]
+- discounts.valueType?: "percentage" | "fixed" [store]
+- discounts.minSubtotal?: money [store]
+- discounts.minQuantity?: integer [store]
+- discounts.usageLimit?: integer [store]
+- discounts.usedCount: integer ≥ 0 [store]
+- discounts.oncePerCustomer: boolean [store]
+- discounts.startsAt?: date-time [store]
+- discounts.endsAt?: date-time [store]
+- discounts.active: boolean [store]
+- discounts.createdAt?: date-time [store]
+- discounts.updatedAt?: date-time [store]
+Sample input: {"discounts":[{"id":"674a1f2e9b1c4d0012a3e101","method":"code","code":"WELCOME10","kind":"percentage","value":10,"minSubtotal":null,"usageLimit":1,"usedCount":0,"oncePerCustomer":true,"startsAt":"2026-11-21T00:00:00.000Z","endsAt":"2026-12-21T00:00:00.000Z","active":true,"createdAt":"2026-11-21T09:30:00.000Z","updatedAt":"2026-11-21T09:30:00.000Z"}]}
+
+### discounts/update (post)
+Discounts changed (turned on or off included).
+Kind: broadcast: every subscribed app is told.
+Critical: no: it's sent after the change commits.
+Time: queued in the change's transaction, sent after it commits: 5,000 ms per try, retried after 1, 2, 5, 10, 30, 60, 120 minutes (`HOOK_RETRY_SCHEDULE`).
+Batched: yes: up to 100 items per call.
+Input (`data`):
+- discounts: list (1–100 items)
+- discounts.id: id [store]
+- discounts.method: "code" | "automatic" [store]
+- discounts.code?: string length ≤ 40 [store]
+- discounts.title?: string length ≤ 100 [store]
+- discounts.kind: "percentage" | "fixed" | "free_shipping" | "products" | "bxgy" [store]
+- discounts.value: integer ≥ 0 [store]
+- discounts.valueType?: "percentage" | "fixed" [store]
+- discounts.minSubtotal?: money [store]
+- discounts.minQuantity?: integer [store]
+- discounts.usageLimit?: integer [store]
+- discounts.usedCount: integer ≥ 0 [store]
+- discounts.oncePerCustomer: boolean [store]
+- discounts.startsAt?: date-time [store]
+- discounts.endsAt?: date-time [store]
+- discounts.active: boolean [store]
+- discounts.createdAt?: date-time [store]
+- discounts.updatedAt?: date-time [store]
+Sample input: {"discounts":[{"id":"674a1f2e9b1c4d0012a3e101","method":"code","code":"WELCOME10","kind":"percentage","value":10,"minSubtotal":null,"usageLimit":1,"usedCount":0,"oncePerCustomer":true,"startsAt":"2026-11-21T00:00:00.000Z","endsAt":"2026-12-21T00:00:00.000Z","active":false,"createdAt":"2026-11-21T09:30:00.000Z","updatedAt":"2026-11-21T09:30:00.000Z"}]}
+
+### discounts/delete (post)
+Discounts were deleted.
+Kind: broadcast: every subscribed app is told.
+Critical: no: it's sent after the change commits.
+Time: queued in the change's transaction, sent after it commits: 5,000 ms per try, retried after 1, 2, 5, 10, 30, 60, 120 minutes (`HOOK_RETRY_SCHEDULE`).
+Batched: yes: up to 100 items per call.
+Input (`data`):
+- discounts: list (1–100 items)
+- discounts.id: id [store]
+Sample input: {"discounts":[{"id":"674a1f2e9b1c4d0012a3e101"}]}
 
 ### discounts/calculate (pre)
 An app's discounts for a cart; they're added to Shintro's own, and Shintro's rules decide what combines.
@@ -2090,6 +2163,7 @@ Batched: no.
 Input (`data`):
 - eventId: string length ≤ 80 [store]
 - cart: Cart
+- recoveryUrl?: string length ≤ 500 [personal]
 - paymentMethod?: string length ≤ 60 [order]
 - consent?: object
 - consent.analytics: boolean [order]
@@ -2112,6 +2186,7 @@ Batched: no.
 Input (`data`):
 - eventId: string length ≤ 80 [store]
 - cart: Cart
+- recoveryUrl?: string length ≤ 500 [personal]
 - paymentMethod?: string length ≤ 60 [order]
 - consent?: object
 - consent.analytics: boolean [order]
@@ -2134,6 +2209,7 @@ Batched: no.
 Input (`data`):
 - eventId: string length ≤ 80 [store]
 - cart: Cart
+- recoveryUrl?: string length ≤ 500 [personal]
 - paymentMethod?: string length ≤ 60 [order]
 - consent?: object
 - consent.analytics: boolean [order]
@@ -2773,14 +2849,15 @@ Sample input: {"draft":{"id":"674a1f2e9b1c4d0012a3a601","number":12,"status":"in
 Sample answer: {"action":"allow"}
 
 ### drafts/invoice-sent (post)
-A draft order's invoice was sent.
+A draft order's invoice was sent, with its payment link (it works until the draft is completed).
 Kind: broadcast: every subscribed app is told.
 Critical: no: it's sent after the change commits.
 Time: queued in the change's transaction, sent after it commits: 5,000 ms per try, retried after 1, 2, 5, 10, 30, 60, 120 minutes (`HOOK_RETRY_SCHEDULE`).
 Batched: no.
 Input (`data`):
 - draft: Draft
-Sample input: {"draft":{"id":"674a1f2e9b1c4d0012a3a601","number":12,"status":"invoice_sent","currency":"PKR","lines":[{"productId":"674a1f2e9b1c4d0012a3b001","variantId":"674a1f2e9b1c4d0012a3c001","title":"Lawn kurta","variantTitle":"M / Sand","sku":"LK-M-SND","quantity":2,"price":450000,"total":900000,"requiresShipping":true,"giftCard":false},{"productId":"674a1f2e9b1c4d0012a3b002","variantId":"674a1f2e9b1c4d0012a3c002","title":"Leather wallet","variantTitle":"Brown","sku":"LW-BRN","quantity":1,"price":250000,"total":250000,"requiresShipping":true,"giftCard":false}],"subtotal":1150000,"discountTotal":50000,"shippingTotal":25000,"total":1125000,"email":"ayesha@example.com","customer":{"id":"674a1f2e9b1c4d0012a3e001","email":"ayesha@example.com","firstName":"Ayesha","lastName":"Khan","phone":"+923001234567","tags":["vip"],"ordersCount":3,"acceptsMarketing":true,"taxExempt":false},"shippingAddress":{"name":"Ayesha Khan","address1":"House 14, Street 7, Block 5","address2":"Clifton","city":"Karachi","province":"Sindh","zip":"75600","country":"PK","phone":"+923001234567"},"tags":["phone-order"],"createdAt":"2026-11-02T14:05:00Z","updatedAt":"2026-11-21T09:30:00Z"}}
+- invoiceUrl?: string length ≤ 500 [personal]
+Sample input: {"draft":{"id":"674a1f2e9b1c4d0012a3a601","number":12,"status":"invoice_sent","currency":"PKR","lines":[{"productId":"674a1f2e9b1c4d0012a3b001","variantId":"674a1f2e9b1c4d0012a3c001","title":"Lawn kurta","variantTitle":"M / Sand","sku":"LK-M-SND","quantity":2,"price":450000,"total":900000,"requiresShipping":true,"giftCard":false},{"productId":"674a1f2e9b1c4d0012a3b002","variantId":"674a1f2e9b1c4d0012a3c002","title":"Leather wallet","variantTitle":"Brown","sku":"LW-BRN","quantity":1,"price":250000,"total":250000,"requiresShipping":true,"giftCard":false}],"subtotal":1150000,"discountTotal":50000,"shippingTotal":25000,"total":1125000,"email":"ayesha@example.com","customer":{"id":"674a1f2e9b1c4d0012a3e001","email":"ayesha@example.com","firstName":"Ayesha","lastName":"Khan","phone":"+923001234567","tags":["vip"],"ordersCount":3,"acceptsMarketing":true,"taxExempt":false},"shippingAddress":{"name":"Ayesha Khan","address1":"House 14, Street 7, Block 5","address2":"Clifton","city":"Karachi","province":"Sindh","zip":"75600","country":"PK","phone":"+923001234567"},"tags":["phone-order"],"createdAt":"2026-11-02T14:05:00Z","updatedAt":"2026-11-21T09:30:00Z"},"invoiceUrl":"https://demo.shintro.site/invoices/Qk3x9VbN2pL7sT4wY8zR1cF6hJ0mA5dE"}
 
 ### drafts/invoice-paid (post)
 A draft order's invoice was paid, and its order made.

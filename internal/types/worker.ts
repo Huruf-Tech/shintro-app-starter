@@ -262,6 +262,7 @@ export type THookTypes = {
             carrier?: string;
           };
         };
+        recoveryUrl?: string;
       };
     };
   };
@@ -790,6 +791,7 @@ export type THookTypes = {
             carrier?: string;
           };
         };
+        recoveryUrl?: string;
         paymentMethod?: string;
         consent?: {
           analytics: boolean;
@@ -862,6 +864,7 @@ export type THookTypes = {
             carrier?: string;
           };
         };
+        recoveryUrl?: string;
         paymentMethod?: string;
         consent?: {
           analytics: boolean;
@@ -934,6 +937,7 @@ export type THookTypes = {
             carrier?: string;
           };
         };
+        recoveryUrl?: string;
         paymentMethod?: string;
         consent?: {
           analytics: boolean;
@@ -1569,6 +1573,65 @@ export type THookTypes = {
       };
     };
   };
+  "discounts/create": {
+    post: {
+      input: {
+        discounts: Array<{
+          id: string;
+          method: "code" | "automatic";
+          code?: string;
+          title?: string;
+          kind: "percentage" | "fixed" | "free_shipping" | "products" | "bxgy";
+          value: number;
+          valueType?: "percentage" | "fixed";
+          minSubtotal?: number | null;
+          minQuantity?: number | null;
+          usageLimit?: number | null;
+          usedCount: number;
+          oncePerCustomer: boolean;
+          startsAt?: string | null;
+          endsAt?: string | null;
+          active: boolean;
+          createdAt?: string;
+          updatedAt?: string;
+        }>;
+      };
+    };
+  };
+  "discounts/delete": {
+    post: {
+      input: {
+        discounts: Array<{
+          id: string;
+        }>;
+      };
+    };
+  };
+  "discounts/update": {
+    post: {
+      input: {
+        discounts: Array<{
+          id: string;
+          method: "code" | "automatic";
+          code?: string;
+          title?: string;
+          kind: "percentage" | "fixed" | "free_shipping" | "products" | "bxgy";
+          value: number;
+          valueType?: "percentage" | "fixed";
+          minSubtotal?: number | null;
+          minQuantity?: number | null;
+          usageLimit?: number | null;
+          usedCount: number;
+          oncePerCustomer: boolean;
+          startsAt?: string | null;
+          endsAt?: string | null;
+          active: boolean;
+          createdAt?: string;
+          updatedAt?: string;
+        }>;
+      };
+    };
+  };
   "drafts/complete": {
     pre: {
       input: {
@@ -1818,6 +1881,7 @@ export type THookTypes = {
           createdAt: string;
           updatedAt: string;
         };
+        invoiceUrl?: string;
       };
     };
   };

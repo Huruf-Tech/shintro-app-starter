@@ -606,11 +606,12 @@ write: you get a 400 with its message (or a 502 or 503 when it failed).
 |---|---|---|
 | `GET /shop` | any install | the store's name, currency, languages, and its public `domain` and `url` (its live primary domain, else its Shintro address) |
 | `GET /markets` | `read_markets` | the store's markets, each with `addresses`: per language, the `prefix` its pages take (`""`, `/ar`, `/en-ae`) and its home `url` |
-| `GET /:resource`, `GET /:resource/:id` | read of it | `products`, `collections`, `inventory`, `orders`, `customers`, `companies`, `discounts`, `giftCards`; `GET /products?channel=app:<your handle>` lists only the products on your sales channel (§7); products carry their page's `url`, and `?market=<handle>` (on lists and one product) keeps those the market sells, with that market's `url` and each variant's `marketPrice` `{ price, compareAtPrice }` in its currency (`market.currency`) |
+| `GET /:resource`, `GET /:resource/:id` | read of it | `products`, `collections`, `inventory`, `locations` (`read_inventory`: their names for inventory's location ids), `orders`, `customers`, `companies`, `discounts`, `giftCards`; `GET /products?channel=app:<your handle>` lists only the products on your sales channel (§7); products carry their page's `url`, and `?market=<handle>` (on lists and one product) keeps those the market sells, with that market's `url` and each variant's `marketPrice` `{ price, compareAtPrice }` in its currency (`market.currency`) |
 | `POST /products`, `PATCH /products/:id` | `write_products` | create and change products (the dashboard's rules and hooks) |
 | `POST /collections`, `PATCH /collections/:id` | `write_products` | create and change collections |
 | `POST /inventory/adjust` `{ locationId?, changes[≤100] }` | `write_inventory` | adjust stock |
 | `PATCH /orders/:id` `{ shippingAddress?, email? }` | `write_orders` | edit an open, unfulfilled order: its address (same country only) or email; `409` otherwise |
+| `POST /orders/:id/pay` | `write_order_payments` | mark an unpaid order paid (money taken outside Shintro: cash on delivery collected, a bank transfer arrived), as staff do; `400` when it's paid, cancelled or waiting for its payment app |
 | `POST /orders/:id/cancel` `{ reason?, restock?, notify?, key }` | `write_cancellations` | cancel (stock back and the customer emailed by default); a paid order gets a refund request, not its money back |
 | `POST /orders/:id/refunds` `{ amount, reason?, method?, restock?, key }` | `write_refunds` | refund `amount` (minor units of the order's currency; a whole refund is `total − refundedTotal − refundPending`) back to the original payment; `restock` true or `[{ line, quantity }]`; `{ status: "done" \| "pending" }`; within the merchant's refunds-a-day limit |
 | `POST /drafts`, `PATCH /drafts/:id` | `write_draft_orders` | draft orders, as the dashboard's form sends them (`POST` answers `{ _id, number }`) |
@@ -621,6 +622,8 @@ write: you get a 400 with its message (or a 502 or 503 when it failed).
 | `POST /orders/:id/note` `{ staffNote }` | `write_orders` | the staff note |
 | `POST /orders/:id/tags` `{ add }` or `{ remove }` | `write_orders` | tags (≤ 10 a call) |
 | `POST /orders/:id/fulfill` `{ trackingNumber?, carrier?, trackingUrl? }` | `write_fulfillments` | fulfil (the customer is emailed) |
+| `POST /customers` `{ email, firstName?, lastName?, phone?, acceptsMarketing?, note?, tags? }` | `write_customers` | add a customer (`201 { _id }`; `400` when the email is taken: find them with `filters[email]`); `acceptsMarketing: true` only when they signed up for emails in your form |
+| `PATCH /customers/:id` | `write_customers` | change a customer (only the fields sent); `acceptsMarketing: false` when they unsubscribe in your tool. Never `true` (`403 consent`): an app can't subscribe an existing customer; they subscribe on the store |
 | `POST /customers/:id/tags`, `POST /customers/:id/note` | `write_customers` | tags, the note |
 | `GET/POST /content/:type/entries`, `PATCH/DELETE /content/entries/:id` | your own content types | entries of your `contentTypes` |
 | `PUT /metafields` `{ owner, id, key, value }` | read of the owner | your declared metafields (`null` removes) |
@@ -660,6 +663,18 @@ metafields come as `metafields`. Every record has `adminUrl` (its page in the da
 with access), orders `statusUrl` (the order status page, a secret link like the one in the confirmation
 email: personal data) and `fulfillment` (tracking number and link, carrier, status and delivery events).
 `drafts` lists draft orders (`read_orders`).
+
+**Filters per resource** (all also take `createdAt` and `updatedAt`): products `status`, `handle`,
+`productType`, `vendor`, `tags`, `variants.sku`, `variants.barcode` (`filters[variants.sku]=KRT-M`);
+orders `number`, `email`, `financialStatus`, `fulfillmentStatus`, `tags`; customers `email`, `phone`,
+`tags`; drafts `status`, `number`, `email`; discounts `code`, `active`, `method`; collections
+`status`, `handle`, `kind`; locations `name`; companies `externalId`, `tags`; gift cards `active`,
+`last4`, `customerEmail`. Any other field is a `400` naming it.
+
+**Links for your emails.** `carts/changed` and the `checkouts/*-submitted` events carry `recoveryUrl`:
+opened on any device it fills a new cart with the same lines and discount code (never the shopper's
+email or address), for "Return to your cart". `drafts/invoice-sent` carries `invoiceUrl`, the draft's
+payment link (until it's completed). Both are personal: ask for them in your hook's `fields`.
 
 **Money actions take a `key`** (8–80 of `A-Za-z0-9_.:-`, one per action you mean to take): refunds,
 cancellations and completing drafts run once per key; a retry with the same key answers the first
@@ -1705,6 +1720,9 @@ data class), its answer, its business limits and a sample. Index:
 | [`carts/remove-line`](#cartsremove-line-pre) | pre | broadcast | any-blocks | default |  |
 | [`carts/transform`](#cartstransform-pre) | pre | broadcast | one-app | default |  |
 | [`carts/changed`](#cartschanged-post) | post | broadcast |  | queue |  |
+| [`discounts/create`](#discountscreate-post) | post | broadcast |  | queue | 100 |
+| [`discounts/update`](#discountsupdate-post) | post | broadcast |  | queue | 100 |
+| [`discounts/delete`](#discountsdelete-post) | post | broadcast |  | queue | 100 |
 | [`discounts/calculate`](#discountscalculate-pre) | pre | broadcast | add-together | checkout |  |
 | [`tax/calculate`](#taxcalculate-pre) | pre | provider (tax) | one-app | checkout |  |
 | [`shipping/rates`](#shippingrates-pre) | pre | provider (shipping) | one-app | checkout |  |
@@ -3610,7 +3628,7 @@ A sample answer:
 
 #### `carts/changed` (post)
 
-A cart changed (a line added, updated or removed).
+A cart changed (a line added, updated or removed), with its recovery link for abandoned-cart emails.
 
 | | |
 |---|---|
@@ -3624,6 +3642,7 @@ A cart changed (a line added, updated or removed).
 | Field | Type | Data |
 |---|---|---|
 | `cart` | [Cart](#cart) |  |
+| `recoveryUrl` (optional) | string length ≤ 500 | personal |
 
 **Answer:** none. Any 2xx acknowledges it.
 
@@ -3702,7 +3721,168 @@ A cart changed (a line added, updated or removed).
       "price": 25000,
       "carrier": "tcs"
     }
-  }
+  },
+  "recoveryUrl": "https://demo.shintro.site/cart/recover/9f2c4e1a7b3d5f6e8a0c2d4f.Xb7kQ2mN9pL4sT8wY1zR3c"
+}
+```
+
+</details>
+
+#### `discounts/create` (post)
+
+Discounts were added (by staff, an app or a connected AI).
+
+| | |
+|---|---|
+| Kind | broadcast: every subscribed app is told |
+| Critical | no: it's sent after the change commits |
+| Time | queued in the change's transaction, sent after it commits: 5,000 ms per try, retried after 1, 2, 5, 10, 30, 60, 120 minutes (`HOOK_RETRY_SCHEDULE`) |
+| Batched | yes: up to 100 items per call |
+
+**Input** (the envelope's `data`):
+
+| Field | Type | Data |
+|---|---|---|
+| `discounts` | list (1–100 items) |  |
+| `discounts.id` | id | store |
+| `discounts.method` | "code" \| "automatic" | store |
+| `discounts.code` (optional) | string length ≤ 40 | store |
+| `discounts.title` (optional) | string length ≤ 100 | store |
+| `discounts.kind` | "percentage" \| "fixed" \| "free_shipping" \| "products" \| "bxgy" | store |
+| `discounts.value` | integer ≥ 0 | store |
+| `discounts.valueType` (optional) | "percentage" \| "fixed" | store |
+| `discounts.minSubtotal` (optional) | money | store |
+| `discounts.minQuantity` (optional) | integer | store |
+| `discounts.usageLimit` (optional) | integer | store |
+| `discounts.usedCount` | integer ≥ 0 | store |
+| `discounts.oncePerCustomer` | boolean | store |
+| `discounts.startsAt` (optional) | date-time | store |
+| `discounts.endsAt` (optional) | date-time | store |
+| `discounts.active` | boolean | store |
+| `discounts.createdAt` (optional) | date-time | store |
+| `discounts.updatedAt` (optional) | date-time | store |
+
+**Answer:** none. Any 2xx acknowledges it.
+
+<details><summary>Sample</summary>
+
+```json
+{
+  "discounts": [
+    {
+      "id": "674a1f2e9b1c4d0012a3e101",
+      "method": "code",
+      "code": "WELCOME10",
+      "kind": "percentage",
+      "value": 10,
+      "minSubtotal": null,
+      "usageLimit": 1,
+      "usedCount": 0,
+      "oncePerCustomer": true,
+      "startsAt": "2026-11-21T00:00:00.000Z",
+      "endsAt": "2026-12-21T00:00:00.000Z",
+      "active": true,
+      "createdAt": "2026-11-21T09:30:00.000Z",
+      "updatedAt": "2026-11-21T09:30:00.000Z"
+    }
+  ]
+}
+```
+
+</details>
+
+#### `discounts/update` (post)
+
+Discounts changed (turned on or off included).
+
+| | |
+|---|---|
+| Kind | broadcast: every subscribed app is told |
+| Critical | no: it's sent after the change commits |
+| Time | queued in the change's transaction, sent after it commits: 5,000 ms per try, retried after 1, 2, 5, 10, 30, 60, 120 minutes (`HOOK_RETRY_SCHEDULE`) |
+| Batched | yes: up to 100 items per call |
+
+**Input** (the envelope's `data`):
+
+| Field | Type | Data |
+|---|---|---|
+| `discounts` | list (1–100 items) |  |
+| `discounts.id` | id | store |
+| `discounts.method` | "code" \| "automatic" | store |
+| `discounts.code` (optional) | string length ≤ 40 | store |
+| `discounts.title` (optional) | string length ≤ 100 | store |
+| `discounts.kind` | "percentage" \| "fixed" \| "free_shipping" \| "products" \| "bxgy" | store |
+| `discounts.value` | integer ≥ 0 | store |
+| `discounts.valueType` (optional) | "percentage" \| "fixed" | store |
+| `discounts.minSubtotal` (optional) | money | store |
+| `discounts.minQuantity` (optional) | integer | store |
+| `discounts.usageLimit` (optional) | integer | store |
+| `discounts.usedCount` | integer ≥ 0 | store |
+| `discounts.oncePerCustomer` | boolean | store |
+| `discounts.startsAt` (optional) | date-time | store |
+| `discounts.endsAt` (optional) | date-time | store |
+| `discounts.active` | boolean | store |
+| `discounts.createdAt` (optional) | date-time | store |
+| `discounts.updatedAt` (optional) | date-time | store |
+
+**Answer:** none. Any 2xx acknowledges it.
+
+<details><summary>Sample</summary>
+
+```json
+{
+  "discounts": [
+    {
+      "id": "674a1f2e9b1c4d0012a3e101",
+      "method": "code",
+      "code": "WELCOME10",
+      "kind": "percentage",
+      "value": 10,
+      "minSubtotal": null,
+      "usageLimit": 1,
+      "usedCount": 0,
+      "oncePerCustomer": true,
+      "startsAt": "2026-11-21T00:00:00.000Z",
+      "endsAt": "2026-12-21T00:00:00.000Z",
+      "active": false,
+      "createdAt": "2026-11-21T09:30:00.000Z",
+      "updatedAt": "2026-11-21T09:30:00.000Z"
+    }
+  ]
+}
+```
+
+</details>
+
+#### `discounts/delete` (post)
+
+Discounts were deleted.
+
+| | |
+|---|---|
+| Kind | broadcast: every subscribed app is told |
+| Critical | no: it's sent after the change commits |
+| Time | queued in the change's transaction, sent after it commits: 5,000 ms per try, retried after 1, 2, 5, 10, 30, 60, 120 minutes (`HOOK_RETRY_SCHEDULE`) |
+| Batched | yes: up to 100 items per call |
+
+**Input** (the envelope's `data`):
+
+| Field | Type | Data |
+|---|---|---|
+| `discounts` | list (1–100 items) |  |
+| `discounts.id` | id | store |
+
+**Answer:** none. Any 2xx acknowledges it.
+
+<details><summary>Sample</summary>
+
+```json
+{
+  "discounts": [
+    {
+      "id": "674a1f2e9b1c4d0012a3e101"
+    }
+  ]
 }
 ```
 
@@ -4957,6 +5137,7 @@ Checkout's first step was filled in: the shopper's email and address (Google's b
 |---|---|---|
 | `eventId` | string length ≤ 80 | store |
 | `cart` | [Cart](#cart) |  |
+| `recoveryUrl` (optional) | string length ≤ 500 | personal |
 | `paymentMethod` (optional) | string length ≤ 60 | order |
 | `consent` (optional) | object |  |
 | `consent.analytics` | boolean | order |
@@ -5089,6 +5270,7 @@ A delivery choice was made at checkout (Google's add_shipping_info).
 |---|---|---|
 | `eventId` | string length ≤ 80 | store |
 | `cart` | [Cart](#cart) |  |
+| `recoveryUrl` (optional) | string length ≤ 500 | personal |
 | `paymentMethod` (optional) | string length ≤ 60 | order |
 | `consent` (optional) | object |  |
 | `consent.analytics` | boolean | order |
@@ -5221,6 +5403,7 @@ The shopper pressed Pay with a way to pay, before the order is placed (Meta's Ad
 |---|---|---|
 | `eventId` | string length ≤ 80 | store |
 | `cart` | [Cart](#cart) |  |
+| `recoveryUrl` (optional) | string length ≤ 500 | personal |
 | `paymentMethod` (optional) | string length ≤ 60 | order |
 | `consent` (optional) | object |  |
 | `consent.analytics` | boolean | order |
@@ -9546,7 +9729,7 @@ A sample answer:
 
 #### `drafts/invoice-sent` (post)
 
-A draft order's invoice was sent.
+A draft order's invoice was sent, with its payment link (it works until the draft is completed).
 
 | | |
 |---|---|
@@ -9560,6 +9743,7 @@ A draft order's invoice was sent.
 | Field | Type | Data |
 |---|---|---|
 | `draft` | [Draft](#draft) |  |
+| `invoiceUrl` (optional) | string length ≤ 500 | personal |
 
 **Answer:** none. Any 2xx acknowledges it.
 
@@ -9631,7 +9815,8 @@ A draft order's invoice was sent.
     ],
     "createdAt": "2026-11-02T14:05:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
-  }
+  },
+  "invoiceUrl": "https://demo.shintro.site/invoices/Qk3x9VbN2pL7sT4wY8zR1cF6hJ0mA5dE"
 }
 ```
 
@@ -13085,6 +13270,7 @@ access) to approve it. Hook payloads need no scope.
 | `write_cancellations` | write | Cancel orders and put their stock back | `cancellations` | yes |  |
 | `write_refunds` | write | Refund orders | `refunds` | yes | yes |
 | `write_draft_orders` | write | Add and change draft orders, send their invoices and complete them | `drafts` | yes |  |
+| `write_order_payments` | write | Mark unpaid orders as paid (money taken outside Shintro) | `orderPayments` |  | yes |
 | `read_fulfillments` | read | See fulfilments and their tracking | `fulfillments` | yes |  |
 | `write_fulfillments` | write | Fulfil orders and update tracking | `fulfillments` | yes |  |
 | `write_payments` | write | Resolve and reject payment sessions for your orders | `paymentSessions` |  | yes |
@@ -13135,8 +13321,8 @@ access) to approve it. Hook payloads need no scope.
 | `provides[].channels` | list of ("email" \| "sms" \| "whatsapp") (1–3 items) |  | Messages: the channels it sends on. |
 | `provides[].refunds` | "partial" \| "whole" \| "none" |  | Payments: `partial` (default), `whole` (only whole payments) or `none` (refunds happen in the gateway's portal). |
 | `provides[].checkoutOrigins` | list of string length ≤ 300 (1–10 items) |  | Payments: the https origins it sends shoppers to pay on, besides its own url's. |
-| `scopes` | list of ("read_products" \| "write_products" \| "read_inventory" \| "write_inventory" \| "read_orders" \| "write_orders" \| "write_cancellations" \| "write_refunds" \| "write_draft_orders" \| "read_fulfillments" \| "write_fulfillments" \| "write_payments" \| "read_customers" \| "write_customers" \| "read_companies" \| "write_companies" \| "read_discounts" \| "write_discounts" \| "read_gift_cards" \| "write_gift_cards" \| "read_subscriptions" \| "write_subscriptions" \| "read_content" \| "write_content" \| "read_markets" \| "read_shipping" \| "read_translations" \| "write_translations") (≤ 28 items) |  | Admin API scopes it needs (see Scopes). Hook payloads need no scope: they're governed by `fields`. |
-| `optionalScopes` | list of ("read_products" \| "write_products" \| "read_inventory" \| "write_inventory" \| "read_orders" \| "write_orders" \| "write_cancellations" \| "write_refunds" \| "write_draft_orders" \| "read_fulfillments" \| "write_fulfillments" \| "write_payments" \| "read_customers" \| "write_customers" \| "read_companies" \| "write_companies" \| "read_discounts" \| "write_discounts" \| "read_gift_cards" \| "write_gift_cards" \| "read_subscriptions" \| "write_subscriptions" \| "read_content" \| "write_content" \| "read_markets" \| "read_shipping" \| "read_translations" \| "write_translations") (≤ 28 items) |  | Admin API scopes it works without: the merchant ticks them at install and can switch them off or on later (a call needing one that's off answers `403 scope`; `app/updated` lists the scopes it holds). Never also in `scopes`, never a provider contract's. |
+| `scopes` | list of ("read_products" \| "write_products" \| "read_inventory" \| "write_inventory" \| "read_orders" \| "write_orders" \| "write_cancellations" \| "write_refunds" \| "write_draft_orders" \| "write_order_payments" \| "read_fulfillments" \| "write_fulfillments" \| "write_payments" \| "read_customers" \| "write_customers" \| "read_companies" \| "write_companies" \| "read_discounts" \| "write_discounts" \| "read_gift_cards" \| "write_gift_cards" \| "read_subscriptions" \| "write_subscriptions" \| "read_content" \| "write_content" \| "read_markets" \| "read_shipping" \| "read_translations" \| "write_translations") (≤ 29 items) |  | Admin API scopes it needs (see Scopes). Hook payloads need no scope: they're governed by `fields`. |
+| `optionalScopes` | list of ("read_products" \| "write_products" \| "read_inventory" \| "write_inventory" \| "read_orders" \| "write_orders" \| "write_cancellations" \| "write_refunds" \| "write_draft_orders" \| "write_order_payments" \| "read_fulfillments" \| "write_fulfillments" \| "write_payments" \| "read_customers" \| "write_customers" \| "read_companies" \| "write_companies" \| "read_discounts" \| "write_discounts" \| "read_gift_cards" \| "write_gift_cards" \| "read_subscriptions" \| "write_subscriptions" \| "read_content" \| "write_content" \| "read_markets" \| "read_shipping" \| "read_translations" \| "write_translations") (≤ 29 items) |  | Admin API scopes it works without: the merchant ticks them at install and can switch them off or on later (a call needing one that's off answers `403 scope`; `app/updated` lists the scopes it holds). Never also in `scopes`, never a provider contract's. |
 | `webhooks` | list of objects (≤ 200) |  | The hooks it subscribes to. Every app lists all 8 lifecycle and privacy events as post webhooks. |
 | `webhooks[].topic` | string /^[a-z0-9-]+\/[a-z0-9-]+$/ length ≤ 80 | yes | A catalogue topic, such as `orders/paid`. |
 | `webhooks[].phase` | "pre" \| "post" | yes | `pre` (Shintro waits for the answer) or `post` (told after the change). |
