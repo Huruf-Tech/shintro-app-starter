@@ -6,7 +6,8 @@
  *
  * The bridge: say `hello` until `init`, then talk only to init's origin.
  *   checkout → init { target, rate: { id, name, price }, currency, language, dir, theme, config, values }
- *   page → ready | empty | resize { height } | change { values }      checkout → rate { rate }
+ *   page → ready | empty | resize { height } | change { values }      checkout → rate { rate, currency }
+ *   page → reprice (a slow quote is ready: checkout asks for the rates again; up to 5 per checkout load)
  *   checkout → submit { id }                                          page → submitted { id, ok, message? }
  */
 

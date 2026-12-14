@@ -59,6 +59,10 @@ Blocks, embeds, snippets and locales follow the theme format and validator (see 
 app CSS is scoped to `[data-app="<handle>"]` automatically. `"t:<key>"` strings in app.json are keys
 of `locales/<languages[0]>.json`.
 
+Server moved: upload a version with the new `url`. Every store calls it there at once (hooks, screens,
+proxy), even one still on an older version waiting for the merchant's Update; payloads stay within
+what that store approved.
+
 ## 2. Hooks
 
 - pre: Shintro waits (outside any transaction), merges the answers, then goes on, changes the data or
@@ -102,6 +106,10 @@ and `X-Shintro-Signature` is `wFz5SUV2QnzVh083yQTKlg4PGkTpCcU+vDIAmNCz7gA=`.
 
 **Status:** pre: 200 + JSON answer; anything else, invalid JSON, too large (256 KB), a redirect or
 late is a failure. post: any 2xx delivers; otherwise retried.
+
+Carts: a signed-in shopper's cart carries `customer` and their `email` (until they type another at
+checkout); sign-out removes both. `carts/changed` also fires on a new checkout email and when the
+customer is linked or unlinked: always write to the cart's latest `email`.
 
 ## 3. Admin API
 
@@ -258,7 +266,8 @@ Lines, ≤ 5 MB, ≤ 5 000 lines), `GET /bulk/:id` (status, line errors, a 15-mi
     their rate's card, under a line; draw only fields, no card, border, heading or logo) are drawn; `form.footer`, `summary.footer` and `order-status` are validated, drawn
     later. `shipping.rate`: the same bridge plus `init.rate` and `init.values`, page `change
     { values }` (≤ 10 keys `a-z0-9_`, strings ≤ 200: saved on the cart, every carrier re-quoted),
-    checkout `rate { rate }`; your `shipping/rates` gets `quote.options` (`{ <handle>: values }`) and
+    page `reprice` (a slow quote is ready: every carrier re-quoted, ≤ 5 per checkout load; answer
+    `shipping/rates` from what you fetched, never wait in it), checkout `rate { rate, currency }`; your `shipping/rates` gets `quote.options` (`{ <handle>: values }`) and
     sets the price (never the frame); the order keeps `shippingOptions`; `shipping/book` gets
     `shipment.options`; `submit` → `submitted { ok, message? }` can stop the order. Timing: `ready`
     within 8 s (else the frame is removed), `change` debounced 400 ms, `submit` answered within 10 s
@@ -1824,7 +1833,7 @@ Sample input: {"cart":{"id":"674a1f2e9b1c4d0012a3f001","currency":"PKR","market"
 Sample answer: {"operations":[{"op":"update","line":"674a1f2e9b1c4d0012a3c002","title":"Leather wallet (gift wrapped)"}]}
 
 ### carts/changed (post)
-A cart changed (a line added, updated or removed), with its recovery link for abandoned-cart emails.
+A cart changed (a line added, updated or removed; a new checkout email; the signed-in customer it belongs to linked or, on sign-out, unlinked), with its recovery link for abandoned-cart emails.
 Kind: broadcast: every subscribed app is told.
 Critical: no: it's sent after the change commits.
 Time: queued in the change's transaction, sent after it commits: 5,000 ms per try, retried after 1, 2, 5, 10, 30, 60, 120 minutes (`HOOK_RETRY_SCHEDULE`).

@@ -49,6 +49,10 @@ same guide for AI tools is [llms.txt](llms.txt). The storefront serves both, at
 
 Moving an app between the two means changing `url`; the hooks, answers and rules are the same.
 
+**Your server moved?** Upload a version with the new `url`. Every store reaches you there at once
+(hooks, screens, the proxy), even a store still on an older version because the new one asks for
+more access and waits for the merchant's Update: what it sends stays what that merchant approved.
+
 **Public and private.** A public app is uploaded by Shintro's admins (Platform › Apps) and listed in
 the App Store. A private app is uploaded by one store (Apps › Private apps, with the Developer role,
 the owner or Full access), is never listed, and runs only there. Private apps are external.
@@ -676,7 +680,10 @@ orders `number`, `email`, `financialStatus`, `fulfillmentStatus`, `tags`; custom
 
 **Links for your emails.** `carts/changed` and the `checkouts/*-submitted` events carry `recoveryUrl`:
 opened on any device it fills a new cart with the same lines and discount code (never the shopper's
-email or address), for "Return to your cart". `drafts/invoice-sent` carries `invoiceUrl`, the draft's
+email or address), for "Return to your cart". A signed-in shopper's cart carries `customer`, and its
+`email` is theirs (until they type another at checkout); on sign-out both leave it. `carts/changed`
+also comes for a new checkout email and when the customer is linked or unlinked, so write to the
+cart's latest `email`. `drafts/invoice-sent` carries `invoiceUrl`, the draft's
 payment link (until it's completed). Both are personal: ask for them in your hook's `fields`.
 
 **Money actions take a `key`** (8–80 of `A-Za-z0-9_.:-`, one per action you mean to take): refunds,
@@ -880,7 +887,8 @@ point, a delivery time slot, a building code. Choices can change the price, whic
 | checkout | `{ type: "init", target: "shipping.rate", rate: { id, name, price }, currency, language, dir, theme, config, values }` | `values`: the shopper's choices so far (what the rates are priced for) |
 | your page | `{ type: "ready" }`, `{ type: "empty" }`, `{ type: "resize", height }` | as for payment frames (`empty`: nothing to choose here) |
 | your page | `{ type: "change", values }` | the shopper's choices: up to 10 keys (`a-z 0-9 _`, starting with a letter), each a string of up to 200 characters. Checkout saves them on the cart and asks every carrier for its rates again |
-| checkout | `{ type: "rate", rate }` | the rate as priced now (after a change, or another of your rates picked) |
+| your page | `{ type: "reprice" }` | your prices are ready now (a quote that took longer than `shipping/rates` waits): checkout asks every carrier for its rates again. Up to 5 times per checkout load; answer `shipping/rates` from what you've fetched, never wait in it |
+| checkout | `{ type: "rate", rate, currency }` | the rate as priced now (after a change or a reprice, or another of your rates picked), in checkout's currency |
 | checkout | `{ type: "submit", id }` | the shopper pressed Pay: check your options |
 | your page | `{ type: "submitted", id, ok, message? }` | `ok: false` stops the order, with your `message` (the shopper's language, up to 300) |
 
@@ -3639,7 +3647,7 @@ A sample answer:
 
 #### `carts/changed` (post)
 
-A cart changed (a line added, updated or removed), with its recovery link for abandoned-cart emails.
+A cart changed (a line added, updated or removed; a new checkout email; the signed-in customer it belongs to linked or, on sign-out, unlinked), with its recovery link for abandoned-cart emails.
 
 | | |
 |---|---|
