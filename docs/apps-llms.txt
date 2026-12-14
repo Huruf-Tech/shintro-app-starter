@@ -305,6 +305,11 @@ checkoutOrigins?: [...] }]`, scope `write_payments`, pre webhooks `payments/star
 - unpaid after 60 min → `payments/check` (every 5 min, up to 24 h).
 - refunds: `payments/refund { session, amount, idempotencyKey }` → `done { reference, amount }`,
   `failed`, or `pending { reference }` then `POST /appApi/api/refunds/:idempotencyKey/resolve`.
+- money moved in your own portal: a refund → `POST /orders/:id/refunds { method: "manual" }`
+  (write_refunds: recorded, nothing moves); a capture of an unpaid order → `POST /orders/:id/pay`
+  (write_order_payments).
+- outside scripts (TikTok's or Meta's pixel, Klarna's messaging) load only from a consent embed
+  (`marketing`, or `functional` for widgets), their origins in `csp.script`; never from a pixel.
 - subscriptions: `payments/vault` → `saved { method: { id, brand, last4? … } }`; renewals
   `payments/charge { method.id, amount, idempotencyKey }`; cancel `payments/revoke`.
 

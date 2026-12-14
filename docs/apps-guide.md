@@ -613,7 +613,7 @@ write: you get a 400 with its message (or a 502 or 503 when it failed).
 | `PATCH /orders/:id` `{ shippingAddress?, email? }` | `write_orders` | edit an open, unfulfilled order: its address (same country only) or email; `409` otherwise |
 | `POST /orders/:id/pay` | `write_order_payments` | mark an unpaid order paid (money taken outside Shintro: cash on delivery collected, a bank transfer arrived), as staff do; `400` when it's paid, cancelled or waiting for its payment app |
 | `POST /orders/:id/cancel` `{ reason?, restock?, notify?, key }` | `write_cancellations` | cancel (stock back and the customer emailed by default); a paid order gets a refund request, not its money back |
-| `POST /orders/:id/refunds` `{ amount, reason?, method?, restock?, key }` | `write_refunds` | refund `amount` (minor units of the order's currency; a whole refund is `total − refundedTotal − refundPending`) back to the original payment; `restock` true or `[{ line, quantity }]`; `{ status: "done" \| "pending" }`; within the merchant's refunds-a-day limit |
+| `POST /orders/:id/refunds` `{ amount, reason?, method?, restock?, key }` | `write_refunds` | refund `amount` (minor units of the order's currency; a whole refund is `total − refundedTotal − refundPending`) back the way `method` says: `"original"` (default: back through the payment app), `"gift_card"`, `"store_credit"`, or `"manual"` (refunded outside Shintro, such as in a payment provider's portal: recorded on the order, no money moves); `restock` true or `[{ line, quantity }]`; `{ status: "done" \| "pending" }`; within the merchant's refunds-a-day limit |
 | `POST /drafts`, `PATCH /drafts/:id` | `write_draft_orders` | draft orders, as the dashboard's form sends them (`POST` answers `{ _id, number }`) |
 | `POST /drafts/:id/invoice` `{ to?, message? }` | `write_draft_orders` | email the draft's payment link; answers `{ link }` |
 | `POST /drafts/:id/complete` `{ paid, key }` | `write_draft_orders` | the draft becomes an order (`paid`: paid outside Shintro); `{ number, orderId }` |
@@ -1246,6 +1246,11 @@ ask Shintro to add it.
    Cancelling calls `payments/revoke`.
 7. **Test mode:** a test install's sessions have `test: true`, and their orders are marked test (no
    gift cards, no e-invoice). Never charge real money for a test session.
+8. **Money moved in your portal.** When the merchant refunds or captures in your provider's own
+   portal, keep the Shintro order in step: a refund is `POST /orders/:id/refunds` with `method:
+   "manual"` (`write_refunds`: recorded, nothing moves again), and a capture of an order still
+   awaiting payment is `POST /orders/:id/pay` (`write_order_payments`). Ask for those scopes in
+   `optionalScopes` if the app works without them. The order's `transactions` then match the portal.
 
 ## 12. Carriers
 
@@ -1365,8 +1370,9 @@ the visitor id and attribution need analytics or marketing. Never show a banner 
   `Shintro.consent.open()` opens the choices. When a choice is withdrawn, stop what it allowed (an ad
   network's own consent call, such as `fbq('consent', 'revoke')`).
 - **Load outside scripts only through a consent embed:** an embed with `"consent": "marketing"` whose
-  `script.js` loads the ad network's script (Meta's `fbevents.js`), or `"functional"` for a chat or help
-  widget. List those origins in `csp.script` (scripts), `csp.connect` (calls and `wss://` sockets) and
+  `script.js` loads the ad network's script (Meta's `fbevents.js` or TikTok's pixel, beside your
+  sandboxed pixel and your server's events), or `"functional"` for a chat or help widget or a
+  provider's own on-site widget (Klarna's messaging from `js.klarna.com`). List those origins in `csp.script` (scripts), `csp.connect` (calls and `wss://` sockets) and
   `csp.frame` (framed pages), `https://*.example.com` for a domain's subdomains: app review checks them,
   and the install screen shows them.
 - **Who's signed in:** app scripts never run on customers' account and order pages. To know the
