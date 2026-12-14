@@ -608,7 +608,7 @@ write: you get a 400 with its message (or a 502 or 503 when it failed).
 
 | Route | Needs | Does |
 |---|---|---|
-| `GET /shop` | any install | the store's name, currency, languages, and its public `domain` and `url` (its live primary domain, else its Shintro address) |
+| `GET /shop` | any install | the store's name, currency, languages, its public `domain` and `url` (its live primary domain, else its Shintro address), and `domains`: every address it answers on (its Shintro one first, then its verified custom domains), for your framed pages' `frame-ancestors` |
 | `GET /markets` | `read_markets` | the store's markets, each with `addresses`: per language, the `prefix` its pages take (`""`, `/ar`, `/en-ae`) and its home `url` |
 | `GET /:resource`, `GET /:resource/:id` | read of it | `products`, `collections`, `inventory`, `locations` (`read_inventory`: their names for inventory's location ids), `orders`, `customers`, `companies`, `discounts`, `giftCards`; `GET /products?channel=app:<your handle>` lists only the products on your sales channel (§7); products carry their page's `url`, and `?market=<handle>` (on lists and one product) keeps those the market sells, with that market's `url` and each variant's `marketPrice` `{ price, compareAtPrice }` in its currency (`market.currency`) |
 | `POST /products`, `PATCH /products/:id` | `write_products` | create and change products (the dashboard's rules and hooks) |
@@ -939,8 +939,8 @@ page never does, and neither can read the other.
    and Google Pay in a frame on another origin). Its address carries `?sid=<install id>`: let only
    that install's store frame it, with `Content-Security-Policy: frame-ancestors` set to the store's
    addresses (Shintro does this for internal apps: the store's `<id>.shintro.site` address and its
-   verified domains). Until the Admin API lists a store's domains, an external app may fall back to
-   `frame-ancestors https:`. Make its background transparent.
+   verified domains); an external app reads them from `GET /shop` (`domains`). Make its background
+   transparent.
 4. **The bridge** (`postMessage`, your page ↔ `window.parent`). Say `hello` (`"*"` is fine: it
    carries nothing) until `init` comes, then use the origin `init` came from for everything, both
    ways:
@@ -1296,9 +1296,17 @@ can be linked at once.
   app (`e-invoices/issue`) gets `einvoice:<order id>:invoice` on every retry of the order's invoice:
   issue one invoice per key.
 - A store can't uninstall a carrier app while an order still waits for its booking.
+- **Ship with and Change courier:** the merchant can book an order with any of the store's carrier
+  apps, not only the shopper's checkout choice. Another courier gets no `service` or `options` (those
+  were for the checkout's courier). On a fulfilled order not yet delivered, Change courier asks the app
+  that shipped it to cancel: add the optional group `[shipping/cancel]` and answer `{ "status":
+  "cancelled" }` or `{ "status": "failed", "message" }` (key `cancel:<order id>:<tracking>`). Without
+  it, or when you fail, the merchant cancels with the courier and confirms; then the order opens to be
+  fulfilled again (a new booking key).
 - **Delivery updates:** `POST /appApi/api/shipments/<trackingNumber>/events { id, status, at,
-  message?, location? }` for a shipment you booked (an order whose carrier you are, with
-  `write_fulfillments`, or a transfer you booked). `status`: `in_transit`, `out_for_delivery`,
+  message?, location? }` for a shipment you shipped (an order you booked, or fulfilled through
+  `POST /orders/:id/fulfill`, with `write_fulfillments`; or a transfer you booked). Map your courier's
+  own statuses to these. `status`: `in_transit`, `out_for_delivery`,
   `delivered`, `failed` or `returned`. `id` is your courier's event id (a repeat changes nothing,
   answered `applied: false`); an event older than the newest (`at`) joins the history without
   moving the status back. Orders: the fulfilment's status and history, a timeline line,
@@ -1474,7 +1482,7 @@ Generated from the code (payload version `2026-11`). Settings marked "env" are P
 | `HOOK_RETRY_SCHEDULE` | 1, 2, 5, 10, 30, 60, 120 minutes | env (1 to 20 values of 1 to 1 440) |
 | A post hook's try | 5,000 ms | fixed |
 | Failed tries an hour before the merchant is emailed | 20 | fixed |
-| Hooks with the slow limits | `payments/start`, `payments/confirm`, `payments/check`, `payments/capture`, `payments/void`, `payments/refund`, `payments/vault`, `payments/charge`, `payments/revoke`, `shipping/book`, `shipping/book-transfer`, `shipping/cancel-transfer`, `fulfillments/request`, `fulfillments/cancel`, `e-invoices/issue` | fixed |
+| Hooks with the slow limits | `payments/start`, `payments/confirm`, `payments/check`, `payments/capture`, `payments/void`, `payments/refund`, `payments/vault`, `payments/charge`, `payments/revoke`, `shipping/book`, `shipping/cancel`, `shipping/book-transfer`, `shipping/cancel-transfer`, `fulfillments/request`, `fulfillments/cancel`, `e-invoices/issue` | fixed |
 | Admin API: timestamp window | 300 s either way | fixed |
 | Admin API: calls per app and store | 240 a minute | fixed |
 | Admin API: request body | 1 MB (bulk imports 5 MB, 5,000 lines) | fixed |
@@ -1777,6 +1785,7 @@ data class), its answer, its business limits and a sample. Index:
 | [`fulfillments/request`](#fulfillmentsrequest-pre) | pre | provider (fulfilment) | one-app | slow |  |
 | [`fulfillments/cancel`](#fulfillmentscancel-pre) | pre | provider (fulfilment) | one-app | slow |  |
 | [`shipping/book`](#shippingbook-pre) | pre | provider (shipping) | one-app | slow |  |
+| [`shipping/cancel`](#shippingcancel-pre) | pre | provider (shipping) | one-app | slow |  |
 | [`shipping/quote-transfer`](#shippingquote-transfer-pre) | pre | provider (shipping) | one-app | default |  |
 | [`shipping/book-transfer`](#shippingbook-transfer-pre) | pre | provider (shipping) | one-app | slow |  |
 | [`shipping/cancel-transfer`](#shippingcancel-transfer-pre) | pre | provider (shipping) | one-app | slow |  |
@@ -8224,6 +8233,173 @@ A sample answer:
 
 </details>
 
+#### `shipping/cancel` (pre)
+
+The courier app that booked an order's shipment is asked to cancel it: the merchant is shipping it with another courier (Change courier).
+
+| | |
+|---|---|
+| Kind | provider: the `shipping` contract (several apps at once) |
+| Merge | `one-app` |
+| Critical | yes: a failure, a late answer or an invalid one means Shintro's built-in takes over |
+| Time | slow: 15,000 ms per call (`HOOK_SLOW_CALL_TIMEOUT_MS`), 20,000 ms for the step (`HOOK_BUDGET_SLOW_MS`) |
+| Batched | no |
+
+**Input** (the envelope's `data`):
+
+| Field | Type | Data |
+|---|---|---|
+| `order` | [Order](#order) |  |
+| `shipment.trackingNumber` | string length ≤ 100 | order |
+| `shipment.carrier` (optional) | string length ≤ 100 | order |
+| `test` | boolean | order |
+| `idempotencyKey` | string length 16–100 | order |
+
+**Answer** (strict: unknown keys are refused):
+
+```ts
+| { status: "cancelled" }
+| {
+  status: "failed";
+  message: string length 1–300 (plain text: no markup or control characters);
+}
+```
+
+<details><summary>Sample</summary>
+
+```json
+{
+  "order": {
+    "id": "674a1f2e9b1c4d0012a3d001",
+    "number": 1042,
+    "currency": "PKR",
+    "market": "pk",
+    "language": "en",
+    "lines": [
+      {
+        "index": 0,
+        "productId": "674a1f2e9b1c4d0012a3b001",
+        "variantId": "674a1f2e9b1c4d0012a3c001",
+        "title": "Lawn kurta",
+        "variantTitle": "M / Sand",
+        "sku": "LK-M-SND",
+        "quantity": 2,
+        "price": 450000,
+        "total": 900000,
+        "requiresShipping": true,
+        "giftCard": false,
+        "tracked": true
+      },
+      {
+        "index": 1,
+        "productId": "674a1f2e9b1c4d0012a3b002",
+        "variantId": "674a1f2e9b1c4d0012a3c002",
+        "title": "Leather wallet",
+        "variantTitle": "Brown",
+        "sku": "LW-BRN",
+        "quantity": 1,
+        "price": 250000,
+        "total": 250000,
+        "requiresShipping": true,
+        "giftCard": false,
+        "tracked": true
+      }
+    ],
+    "subtotal": 1150000,
+    "shippingTotal": 25000,
+    "discountTotal": 0,
+    "taxTotal": 207000,
+    "taxIncluded": false,
+    "dutyTotal": 0,
+    "total": 1382000,
+    "refundedTotal": 0,
+    "financialStatus": "pending",
+    "fulfillmentStatus": "unfulfilled",
+    "paymentMethod": "cod",
+    "shippingMethod": "TCS Overnight",
+    "carrier": "app:tcs",
+    "shippingOptions": {
+      "slot": "evening"
+    },
+    "delivery": "shipping",
+    "deliveryEstimate": {
+      "from": "2026-11-18",
+      "to": "2026-11-20",
+      "source": "courier"
+    },
+    "tags": [],
+    "discountCodes": [],
+    "email": "ayesha@example.com",
+    "customer": {
+      "id": "674a1f2e9b1c4d0012a3e001",
+      "email": "ayesha@example.com",
+      "firstName": "Ayesha",
+      "lastName": "Khan",
+      "phone": "+923001234567",
+      "tags": [
+        "vip"
+      ],
+      "ordersCount": 3,
+      "acceptsMarketing": true,
+      "taxExempt": false
+    },
+    "shippingAddress": {
+      "name": "Ayesha Khan",
+      "address1": "House 14, Street 7, Block 5",
+      "address2": "Clifton",
+      "city": "Karachi",
+      "province": "Sindh",
+      "zip": "75600",
+      "country": "PK",
+      "phone": "+923001234567"
+    },
+    "note": "Please call before delivery.",
+    "checkoutFields": {
+      "gift-wrap.message": "Happy birthday, Sara!"
+    },
+    "consent": {
+      "analytics": true,
+      "marketing": true
+    },
+    "attribution": {
+      "visitorId": "v_6f2c1a9b4d",
+      "landing": "https://shop.example.com/products/linen-shirt",
+      "referrer": "https://www.facebook.com/",
+      "clickIds": {
+        "fbclid": "IwAR2xQ7"
+      },
+      "utm": {
+        "utm_source": "facebook",
+        "utm_campaign": "spring"
+      },
+      "cookies": {
+        "meta-ads": {
+          "_fbp": "fb.1.1767225600000.123456789"
+        }
+      }
+    },
+    "createdAt": "2026-11-21T09:30:00Z",
+    "updatedAt": "2026-11-21T09:30:00Z"
+  },
+  "shipment": {
+    "trackingNumber": "TCS123456789",
+    "carrier": "TCS"
+  },
+  "test": true,
+  "idempotencyKey": "cancel:674a1f2e9b1c4d0012a3d001:TCS123456789"
+}
+```
+
+A sample answer:
+
+```json
+{
+  "status": "cancelled"
+}
+```
+
+</details>
+
 #### `shipping/quote-transfer` (pre)
 
 The transfer's courier app quotes what shipping it will cost, and how long the price holds.
@@ -13258,7 +13434,7 @@ Records many hooks share. A field inside one is asked for by its full path (`ord
 |---|---|---|---|---|---|---|---|---|---|---|
 | `tax` | market | no | `tax/calculate` | — | — | — | — | Shintro's tax setup | Shintro's built-in takes over | tax |
 | `payments` | store | yes | `payments/start`, `payments/confirm`, `payments/check`, `payments/refund` | [`payments/capture`, `payments/void`], [`payments/vault`, `payments/charge`, `payments/revoke`] | `write_payments` | `currencies` | `refunds`, `checkoutOrigins` | Cash on delivery and bank transfer | the step is refused | payments |
-| `shipping` | store | yes | `shipping/rates` | [`shipping/book`], [`shipping/book-transfer`, `shipping/cancel-transfer`], [`shipping/quote-transfer`] | — | — | — | Manual rates, tracking typed in | Shintro's built-in takes over | shipping |
+| `shipping` | store | yes | `shipping/rates` | [`shipping/book`], [`shipping/cancel`], [`shipping/book-transfer`, `shipping/cancel-transfer`], [`shipping/quote-transfer`] | — | — | — | Manual rates, tracking typed in | Shintro's built-in takes over | shipping |
 | `fulfilment` | location | no | `fulfillments/request`, `fulfillments/cancel` | — | `write_fulfillments` | — | — | The merchant fulfils | Shintro's built-in takes over | fulfilment |
 | `stock` | location | no | `inventory/levels` | — | — | — | — | Shintro's stock | Shintro's built-in takes over | inventory |
 | `e-invoicing` | market | no | `e-invoices/issue` | — | — | — | — | none | the queue retries it | invoicing |

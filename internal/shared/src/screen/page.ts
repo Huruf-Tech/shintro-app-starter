@@ -26,7 +26,9 @@ import { CSS } from "./styles.ts";
  * In the page's script: `kit.t(key, vars?)`, `kit.api(path, { method, body })`, `kit.toast(text,
  * error?)`, `kit.title(text)`, `kit.loading(on)`, `kit.claims()` (the token's claims, unverified: for
  * the install's id in addresses), `kit.origin` (the API's origin), `kit.lang`, `kit.money(minor,
- * currency)`, `kit.date(iso)`, `h(tag, attrs, ...children)`, `kit.ready(fn)`, called after every
+ * currency)`, `kit.date(iso)`, `kit.number(n)`, `h(tag, attrs, ...children)`, `kit.header({ title,
+ * description?, back?, actions? })` (the page header; `back` a function or a screen's path),
+ * `kit.pager({ page, size, total?, more?, onPage })` (a list's Previous / Next), `kit.ready(fn)`, called after every
  * `init` (redraw the strings there), and for a save bar `kit.dirty()` (an edit that isn't typing,
  * e.g. a row added) and `kit.saved()` (after loading or saving).
  */

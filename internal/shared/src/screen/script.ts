@@ -18,6 +18,13 @@ const h = (tag, attrs, ...children) => {
   for (const child of children.flat()) if (child !== null && child !== undefined && child !== false) node.append(child instanceof Node ? child : String(child));
   return node;
 };
+// A Tabler icon from its paths (currentColor, 2px stroke), as the dashboard draws them.
+const svgIcon = (paths) => {
+  const NS = "http://www.w3.org/2000/svg", icon = document.createElementNS(NS, "svg");
+  for (const [key, value] of Object.entries({ viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })) icon.setAttribute(key, value);
+  for (const d of paths) { const path = document.createElementNS(NS, "path"); path.setAttribute("d", d); icon.append(path); }
+  return icon;
+};
 const ask = (message) => new Promise((resolve) => {
   const id = "k" + (++seq);
   asked.set(id, resolve);
@@ -67,6 +74,31 @@ const kit = {
   },
   date: (iso) => { try { return new Date(iso).toLocaleString(kit.lang, { dateStyle: "medium", timeStyle: "short" }); } catch { return iso; } },
   ready(fn) { readies.push(fn); },
+  number: (value) => { try { return new Intl.NumberFormat(kit.lang).format(value); } catch { return String(value); } },
+  // The page's header, as the dashboard's: an optional back button (a function, or one of your
+  // screens' paths), the title (also the dashboard's), a description and actions at the end.
+  header({ title, description, back, actions = [] }) {
+    kit.title(title);
+    const go = typeof back === "function" ? back : () => parent.postMessage({ type: "navigate", to: { screen: String(back) } }, "*");
+    return h("header", { className: "head" },
+      h("div", { className: "head-main" },
+        back ? h("button", { type: "button", className: "btn ghost icon back", "aria-label": kit.t("kit.back"), onclick: go }, svgIcon(["M15 6l-6 6l6 6"])) : null,
+        h("div", { className: "stack" }, h("h1", {}, title), description ? h("p", {}, description) : null)),
+      actions.length ? h("div", { className: "row" }, ...actions) : null);
+  },
+  // A list's pager, as the dashboard's: "1–20 of 135" (or "Page 2" without a total) and Previous /
+  // Next. \`page\` counts from 1; without \`total\`, \`more\` says whether there's a next page.
+  pager({ page, size, total, more, onPage }) {
+    const last = total === undefined ? (more ? page + 1 : page) : Math.max(1, Math.ceil(total / size));
+    const label = total === undefined
+      ? kit.t("kit.page", { page: kit.number(page) })
+      : kit.t("kit.range", { from: kit.number(total ? (page - 1) * size + 1 : 0), to: kit.number(Math.min(total, page * size)), total: kit.number(total) });
+    return h("nav", { className: "pager", "aria-label": kit.t("kit.pages") },
+      h("span", { className: "muted small" }, label),
+      h("div", { className: "row" },
+        h("button", { type: "button", className: "btn outline sm", disabled: page <= 1, onclick: () => onPage(page - 1) }, kit.t("kit.previous")),
+        h("button", { type: "button", className: "btn outline sm", disabled: page >= last, onclick: () => onPage(page + 1) }, kit.t("kit.next"))));
+  },
 };
 const apply = (theme, language, dir) => {
   if (theme) document.documentElement.dataset.theme = theme === "dark" ? "dark" : "light";
@@ -93,9 +125,7 @@ kit.saved = () => kit.dirty(false);
 if (bar) {
   const save = bar.querySelector(".btn");
   if (save) save.classList.add("sm");
-  const NS = "http://www.w3.org/2000/svg", icon = document.createElementNS(NS, "svg");
-  for (const [key, value] of Object.entries({ viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "2", "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })) icon.setAttribute(key, value);
-  for (const d of ["M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0", "M12 8v4", "M12 16h.01"]) { const path = document.createElementNS(NS, "path"); path.setAttribute("d", d); icon.append(path); }
+  const icon = svgIcon(["M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0", "M12 8v4", "M12 16h.01"]);
   bar.setAttribute("role", "region");
   bar.setAttribute("aria-labelledby", "kitBarLabel");
   bar.replaceChildren(h("div", {}, icon, h("span", { id: "kitBarLabel", className: "bar-label", "data-t": "kit.unsaved" }),
@@ -114,8 +144,26 @@ addEventListener("DOMContentLoaded", () => {
 });
 `;
 
-/** The kit's own strings (the save bar), as the dashboard words them. */
+/** The kit's own strings (the save bar, the header and the pager), as the dashboard words them. */
 export const KIT_COPY: TCopy = {
-  en: { "kit.unsaved": "Unsaved changes", "kit.discard": "Discard" },
-  ar: { "kit.unsaved": "تغييرات غير محفوظة", "kit.discard": "تجاهل" },
+  en: {
+    "kit.unsaved": "Unsaved changes",
+    "kit.discard": "Discard",
+    "kit.back": "Back",
+    "kit.pages": "Pages",
+    "kit.range": "{from}–{to} of {total}",
+    "kit.page": "Page {page}",
+    "kit.previous": "Previous",
+    "kit.next": "Next",
+  },
+  ar: {
+    "kit.unsaved": "تغييرات غير محفوظة",
+    "kit.discard": "تجاهل",
+    "kit.back": "رجوع",
+    "kit.pages": "الصفحات",
+    "kit.range": "{from}–{to} من {total}",
+    "kit.page": "صفحة {page}",
+    "kit.previous": "السابق",
+    "kit.next": "التالي",
+  },
 };

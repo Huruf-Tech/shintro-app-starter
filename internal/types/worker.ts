@@ -5116,6 +5116,108 @@ export type THookTypes = {
       };
     };
   };
+  "shipping/cancel": {
+    pre: {
+      input: {
+        order: {
+          id: string;
+          number: number;
+          currency: string;
+          market?: string;
+          language?: string;
+          lines: Array<{
+            index: number;
+            productId?: string;
+            variantId: string;
+            title: string;
+            variantTitle?: string;
+            sku?: string;
+            quantity: number;
+            price: number;
+            total: number;
+            requiresShipping: boolean;
+            giftCard: boolean;
+            tracked: boolean;
+          }>;
+          subtotal: number;
+          shippingTotal: number;
+          discountTotal: number;
+          taxTotal: number;
+          taxIncluded: boolean;
+          dutyTotal: number;
+          total: number;
+          refundedTotal: number;
+          financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
+          fulfillmentStatus: "unfulfilled" | "fulfilled";
+          paymentMethod: string;
+          shippingMethod: string;
+          carrier?: string;
+          shippingOptions?: Record<string, string>;
+          delivery: "shipping" | "local" | "pickup";
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
+          tags: string[];
+          discountCodes: string[];
+          email: string;
+          customer?: {
+            id: string;
+            email: string;
+            firstName?: string;
+            lastName?: string;
+            phone?: string;
+            tags: string[];
+            ordersCount: number;
+            acceptsMarketing: boolean;
+            taxExempt: boolean;
+          };
+          shippingAddress?: {
+            name: string;
+            company?: string;
+            address1: string;
+            address2?: string;
+            city: string;
+            province?: string;
+            zip?: string;
+            country: string;
+            phone?: string;
+          };
+          note?: string;
+          checkoutFields?: Record<string, string>;
+          consent?: {
+            analytics: boolean;
+            marketing: boolean;
+          };
+          attribution?: {
+            visitorId?: string;
+            landing?: string;
+            referrer?: string;
+            clickIds?: Record<string, string>;
+            utm?: Record<string, string>;
+            cookies?: Record<string, Record<string, string>>;
+          };
+          cancelledAt?: string;
+          cancelReason?: string;
+          createdAt: string;
+          updatedAt: string;
+        };
+        shipment: {
+          trackingNumber: string;
+          carrier?: string;
+        };
+        test: boolean;
+        idempotencyKey: string;
+      };
+      output: {
+        status: "cancelled";
+      } | {
+        status: "failed";
+        message: string;
+      };
+    };
+  };
   "shipping/cancel-transfer": {
     pre: {
       input: {

@@ -101,6 +101,10 @@ Use the variables, never raw colours:
 - **Save like the dashboard:**
   - **Full screens:** edits show the save bar, Save calls your API, then `kit.saved()` and a toast.
   - **Cards:** send `dirty` and answer the page's `save` (see `server/screens/product-card.ts`).
+- **Page header and lists like the dashboard's:** `kit.header({ title, description, back, actions })`
+  draws the title row (a back button when `back` is a function or one of your screen paths; actions
+  at the end), and `kit.pager({ page, size, total, onPage })` puts "1–20 of 135" with Previous / Next
+  under a list (without a total, pass `more` for whether there's a next page).
 - **Write text with `h()` or `textContent`, never `innerHTML`.** Values from your API are data.
 - **Cards and dialogs:** a transparent background and no page padding. Shintro draws the card and its
   title, and `kit.js` sends `resize` for you.
