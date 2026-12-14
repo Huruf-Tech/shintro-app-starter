@@ -13,7 +13,7 @@
  *   kit.open(url, popup?)      a page outside the dashboard (OAuth sign-in), from a click handler
  *   kit.money(minor, currency) kit.date(iso)      kit.lang    kit.context ({ page, ids, target? } in cards and dialogs)
  *   kit.ready(fn)              called after every init (theme or language change): redraw strings there
- *   kit.on(type, fn)           other dashboard messages ("save" and "discard" in cards)
+ *   kit.on(type, fn)           other dashboard messages ("save", "discard" and "changed" in cards)
  *   kit.send(message)          any bridge message ({ type: "close" }, { type: "navigate", to } …)
  *   kit.dirty() / kit.saved()  a full screen's save bar (<div class="bar"> holding the Save button)
  *   h(tag, attrs, ...children) builds elements; text is always text, never markup

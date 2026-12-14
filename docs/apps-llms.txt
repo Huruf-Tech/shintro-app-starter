@@ -156,7 +156,8 @@ Routes: `GET /shop`; `GET /markets` (read_markets); `GET /:resource`, `GET /:res
 `products`, `collections`, `inventory`, `locations` (read_inventory), `orders`, `customers`,
 `companies`, `discounts`, `giftCards` (read scope; lists `{ results }` with `limit` ≤ 250, `offset`,
 `sort[field]=1|-1`, `filters[field]=value`: e.g. products `variants.sku`, customers `email`/`phone`,
-orders `number`/`email`); `POST /products`, `PATCH /products/:id`, `POST /collections`,
+orders `number`/`email`; orders carry `transactions`: each payment and refund with method, amount,
+date, reference and payment app); `POST /products`, `PATCH /products/:id`, `POST /collections`,
 `PATCH /collections/:id` (write_products; a product change that sends `variants` should send
 `stockWas: [{ id, quantity, levels? }]`, the stock last read: only the difference is applied, so a
 sale in between is kept; without it a variant without locations takes the sent `quantity`);
@@ -191,8 +192,8 @@ Lines, ≤ 5 MB, ≤ 5 000 lines), `GET /bulk/:id` (status, line errors, a 15-mi
   Verify alg, iss, aud, exp; send it to your server in a header.
 - Bridge (`parent.postMessage(msg, "*")`; accept only `event.source === window.parent`; any message
   may carry `id`, echoed in its reply). From Shintro: `init { theme, language, dir, store: { name },
-  screen, context: null | { page, ids, target? } }`, `token { token }`, `save { id, context }` and
-  `discard` (cards), `error { for, message }`. To Shintro: `init`, `token`, `toast { message, error? }`
+  screen, context: null | { page, ids, target? } }`, `token { token }`, `save { id, context }`,
+  `discard` and `changed { context }` (cards: the record changed, load it again), `error { for, message }`. To Shintro: `init`, `token`, `toast { message, error? }`
   (plain, ≤ 200 shown), `title { title }`, `loading { loading }`, `navigate { to: { screen } | { page,
   id } }` (pages `order`, `product`, `customer`, `collection`, `draft-order`), `close` (dialogs),
   `resize { height }` (dialogs and cards, 120 to 2 000), `dirty { dirty }`, `saved { id }`,

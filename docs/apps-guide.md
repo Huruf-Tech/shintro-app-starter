@@ -609,7 +609,7 @@ write: you get a 400 with its message (or a 502 or 503 when it failed).
 | `GET /:resource`, `GET /:resource/:id` | read of it | `products`, `collections`, `inventory`, `locations` (`read_inventory`: their names for inventory's location ids), `orders`, `customers`, `companies`, `discounts`, `giftCards`; `GET /products?channel=app:<your handle>` lists only the products on your sales channel (§7); products carry their page's `url`, and `?market=<handle>` (on lists and one product) keeps those the market sells, with that market's `url` and each variant's `marketPrice` `{ price, compareAtPrice }` in its currency (`market.currency`) |
 | `POST /products`, `PATCH /products/:id` | `write_products` | create and change products (the dashboard's rules and hooks) |
 | `POST /collections`, `PATCH /collections/:id` | `write_products` | create and change collections |
-| `POST /inventory/adjust` `{ locationId?, changes[≤100] }` | `write_inventory` | adjust stock |
+| `POST /inventory/adjust` `{ locationId?, changes[≤100] }` | `write_inventory` | adjust stock by difference, at `locationId` or else the store's default location (the total and that location's level move together); a change for a variant that doesn't exist is a `404` naming it, and then nothing in the call is changed |
 | `PATCH /orders/:id` `{ shippingAddress?, email? }` | `write_orders` | edit an open, unfulfilled order: its address (same country only) or email; `409` otherwise |
 | `POST /orders/:id/pay` | `write_order_payments` | mark an unpaid order paid (money taken outside Shintro: cash on delivery collected, a bank transfer arrived), as staff do; `400` when it's paid, cancelled or waiting for its payment app |
 | `POST /orders/:id/cancel` `{ reason?, restock?, notify?, key }` | `write_cancellations` | cancel (stock back and the customer emailed by default); a paid order gets a refund request, not its money back |
@@ -661,7 +661,10 @@ by number (`1042` or `#1042`) or email; customers by email or name; collections 
 discounts by code. One record is the record itself. Records never carry other apps' data: your own
 metafields come as `metafields`. Every record has `adminUrl` (its page in the dashboard, for staff
 with access), orders `statusUrl` (the order status page, a secret link like the one in the confirmation
-email: personal data) and `fulfillment` (tracking number and link, carrier, status and delivery events).
+email: personal data), `fulfillment` (tracking number and link, carrier, status and delivery events) and
+`transactions`: each payment and refund as `{ kind: "payment" | "refund", method, amount, currency,
+status, at, reference?, gateway? }` (gift cards, store credit, the rest paid the way the order says with
+the payment app and its reference, then each refund), for accounting apps matching the bank.
 `drafts` lists draft orders (`read_orders`).
 
 **Filters per resource** (all also take `createdAt` and `updatedAt`): products `status`, `handle`,
@@ -1010,6 +1013,8 @@ The dashboard sends:
   saved its record first, so `context.ids` has its id (a new record's too). Save, then answer
   `saved` or `save-failed` with the same `id`, within 10 seconds.
 - `{ type: "discard" }`: a card: the merchant discarded their changes.
+- `{ type: "changed", context }`: a card: its record changed on the page (marked paid, refunded,
+  cancelled, fulfilled or saved). Load what you show again.
 - `{ type: "error", id, for, message }`: a refused request.
 
 Your page sends:
