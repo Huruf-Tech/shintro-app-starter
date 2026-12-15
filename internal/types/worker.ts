@@ -138,6 +138,36 @@ export type THookTypes = {
       };
     };
   };
+  "articles/created": {
+    post: {
+      input: {
+        article: {
+          id: string;
+          blogId: string;
+          title: string;
+          handle: string;
+          excerpt: string;
+          author?: string;
+          tags: string[];
+          status: "draft" | "published";
+          publishedAt?: string;
+          createdAt: string;
+        };
+      };
+    };
+  };
+  "blogs/created": {
+    post: {
+      input: {
+        blog: {
+          id: string;
+          title: string;
+          handle: string;
+          createdAt: string;
+        };
+      };
+    };
+  };
   "carts/add-line": {
     pre: {
       input: {
@@ -524,6 +554,13 @@ export type THookTypes = {
             height?: number;
           };
           delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
           deliveryEstimate?: {
             from: string;
             to: string;
@@ -695,6 +732,13 @@ export type THookTypes = {
             height?: number;
           };
           delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
           deliveryEstimate?: {
             from: string;
             to: string;
@@ -1363,6 +1407,42 @@ export type THookTypes = {
       };
     };
   };
+  "customers/account-enabled": {
+    post: {
+      input: {
+        customer: {
+          id: string;
+          email: string;
+          firstName?: string;
+          lastName?: string;
+          phone?: string;
+          addresses: Array<{
+            name: string;
+            company?: string;
+            address1: string;
+            address2?: string;
+            city: string;
+            province?: string;
+            zip?: string;
+            country: string;
+            phone?: string;
+          }>;
+          note?: string;
+          acceptsMarketing: boolean;
+          tags: string[];
+          marketingConsent?: {
+            source: string;
+            at: string;
+          };
+          ordersCount: number;
+          totalSpent: number;
+          storeCredit: number;
+          createdAt: string;
+          updatedAt: string;
+        };
+      };
+    };
+  };
   "customers/create": {
     pre: {
       input: {
@@ -1416,6 +1496,10 @@ export type THookTypes = {
           note?: string;
           acceptsMarketing: boolean;
           tags: string[];
+          marketingConsent?: {
+            source: string;
+            at: string;
+          };
           ordersCount: number;
           totalSpent: number;
           storeCredit: number;
@@ -1472,6 +1556,10 @@ export type THookTypes = {
           note?: string;
           acceptsMarketing: boolean;
           tags: string[];
+          marketingConsent?: {
+            source: string;
+            at: string;
+          };
           ordersCount: number;
           totalSpent: number;
           storeCredit: number;
@@ -1508,6 +1596,10 @@ export type THookTypes = {
           note?: string;
           acceptsMarketing: boolean;
           tags: string[];
+          marketingConsent?: {
+            source: string;
+            at: string;
+          };
           ordersCount: number;
           totalSpent: number;
           storeCredit: number;
@@ -1704,6 +1796,60 @@ export type THookTypes = {
       };
     };
   };
+  "drafts/created": {
+    post: {
+      input: {
+        draft: {
+          id: string;
+          number: number;
+          status: "open" | "invoice_sent" | "completed";
+          currency: string;
+          lines: Array<{
+            productId?: string;
+            variantId: string;
+            title: string;
+            variantTitle?: string;
+            sku?: string;
+            quantity: number;
+            price: number;
+            total: number;
+            requiresShipping: boolean;
+            giftCard: boolean;
+          }>;
+          subtotal: number;
+          discountTotal: number;
+          shippingTotal: number;
+          total: number;
+          email?: string;
+          customer?: {
+            id: string;
+            email: string;
+            firstName?: string;
+            lastName?: string;
+            phone?: string;
+            tags: string[];
+            ordersCount: number;
+            acceptsMarketing: boolean;
+            taxExempt: boolean;
+          };
+          shippingAddress?: {
+            name: string;
+            company?: string;
+            address1: string;
+            address2?: string;
+            city: string;
+            province?: string;
+            zip?: string;
+            country: string;
+            phone?: string;
+          };
+          tags: string[];
+          createdAt: string;
+          updatedAt: string;
+        };
+      };
+    };
+  };
   "drafts/invoice-paid": {
     post: {
       input: {
@@ -1796,6 +1942,13 @@ export type THookTypes = {
             height?: number;
           };
           delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
           deliveryEstimate?: {
             from: string;
             to: string;
@@ -1903,6 +2056,60 @@ export type THookTypes = {
       };
     };
   };
+  "drafts/updated": {
+    post: {
+      input: {
+        draft: {
+          id: string;
+          number: number;
+          status: "open" | "invoice_sent" | "completed";
+          currency: string;
+          lines: Array<{
+            productId?: string;
+            variantId: string;
+            title: string;
+            variantTitle?: string;
+            sku?: string;
+            quantity: number;
+            price: number;
+            total: number;
+            requiresShipping: boolean;
+            giftCard: boolean;
+          }>;
+          subtotal: number;
+          discountTotal: number;
+          shippingTotal: number;
+          total: number;
+          email?: string;
+          customer?: {
+            id: string;
+            email: string;
+            firstName?: string;
+            lastName?: string;
+            phone?: string;
+            tags: string[];
+            ordersCount: number;
+            acceptsMarketing: boolean;
+            taxExempt: boolean;
+          };
+          shippingAddress?: {
+            name: string;
+            company?: string;
+            address1: string;
+            address2?: string;
+            city: string;
+            province?: string;
+            zip?: string;
+            country: string;
+            phone?: string;
+          };
+          tags: string[];
+          createdAt: string;
+          updatedAt: string;
+        };
+      };
+    };
+  };
   "e-invoices/issue": {
     pre: {
       input: {
@@ -1947,6 +2154,13 @@ export type THookTypes = {
             height?: number;
           };
           delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
           deliveryEstimate?: {
             from: string;
             to: string;
@@ -2080,6 +2294,13 @@ export type THookTypes = {
             height?: number;
           };
           delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
           deliveryEstimate?: {
             from: string;
             to: string;
@@ -2183,6 +2404,13 @@ export type THookTypes = {
             height?: number;
           };
           delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
           deliveryEstimate?: {
             from: string;
             to: string;
@@ -2292,6 +2520,13 @@ export type THookTypes = {
             height?: number;
           };
           delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
           deliveryEstimate?: {
             from: string;
             to: string;
@@ -2401,6 +2636,13 @@ export type THookTypes = {
             height?: number;
           };
           delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
           deliveryEstimate?: {
             from: string;
             to: string;
@@ -2521,6 +2763,13 @@ export type THookTypes = {
             height?: number;
           };
           delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
           deliveryEstimate?: {
             from: string;
             to: string;
@@ -2721,6 +2970,13 @@ export type THookTypes = {
             height?: number;
           };
           delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
           deliveryEstimate?: {
             from: string;
             to: string;
@@ -3018,6 +3274,13 @@ export type THookTypes = {
             height?: number;
           };
           delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
           deliveryEstimate?: {
             from: string;
             to: string;
@@ -3123,6 +3386,13 @@ export type THookTypes = {
             height?: number;
           };
           delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
           deliveryEstimate?: {
             from: string;
             to: string;
@@ -3219,6 +3489,13 @@ export type THookTypes = {
             height?: number;
           };
           delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
           deliveryEstimate?: {
             from: string;
             to: string;
@@ -3315,6 +3592,13 @@ export type THookTypes = {
             height?: number;
           };
           delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
           deliveryEstimate?: {
             from: string;
             to: string;
@@ -3429,6 +3713,13 @@ export type THookTypes = {
             height?: number;
           };
           delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
           deliveryEstimate?: {
             from: string;
             to: string;
@@ -3525,6 +3816,13 @@ export type THookTypes = {
             height?: number;
           };
           delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
           deliveryEstimate?: {
             from: string;
             to: string;
@@ -3621,6 +3919,116 @@ export type THookTypes = {
             height?: number;
           };
           delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
+          tags: string[];
+          discountCodes: string[];
+          email: string;
+          customer?: {
+            id: string;
+            email: string;
+            firstName?: string;
+            lastName?: string;
+            phone?: string;
+            tags: string[];
+            ordersCount: number;
+            acceptsMarketing: boolean;
+            taxExempt: boolean;
+          };
+          shippingAddress?: {
+            name: string;
+            company?: string;
+            address1: string;
+            address2?: string;
+            city: string;
+            province?: string;
+            zip?: string;
+            country: string;
+            phone?: string;
+          };
+          note?: string;
+          checkoutFields?: Record<string, string>;
+          consent?: {
+            analytics: boolean;
+            marketing: boolean;
+          };
+          attribution?: {
+            visitorId?: string;
+            landing?: string;
+            referrer?: string;
+            clickIds?: Record<string, string>;
+            utm?: Record<string, string>;
+            cookies?: Record<string, Record<string, string>>;
+          };
+          cancelledAt?: string;
+          cancelReason?: string;
+          createdAt: string;
+          updatedAt: string;
+        };
+      };
+    };
+  };
+  "orders/risk-flagged": {
+    post: {
+      input: {
+        order: {
+          id: string;
+          number: number;
+          currency: string;
+          market?: string;
+          language?: string;
+          lines: Array<{
+            index: number;
+            productId?: string;
+            variantId: string;
+            title: string;
+            variantTitle?: string;
+            sku?: string;
+            quantity: number;
+            price: number;
+            total: number;
+            requiresShipping: boolean;
+            giftCard: boolean;
+            tracked: boolean;
+          }>;
+          subtotal: number;
+          shippingTotal: number;
+          discountTotal: number;
+          taxTotal: number;
+          taxIncluded: boolean;
+          dutyTotal: number;
+          total: number;
+          refundedTotal: number;
+          financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
+          fulfillmentStatus: "unfulfilled" | "fulfilled";
+          paymentMethod: string;
+          shippingMethod: string;
+          carrier?: string;
+          shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
+          delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
           deliveryEstimate?: {
             from: string;
             to: string;
@@ -3835,6 +4243,13 @@ export type THookTypes = {
             height?: number;
           };
           delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
           deliveryEstimate?: {
             from: string;
             to: string;
@@ -3940,6 +4355,13 @@ export type THookTypes = {
             height?: number;
           };
           delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
           deliveryEstimate?: {
             from: string;
             to: string;
@@ -4074,6 +4496,13 @@ export type THookTypes = {
             height?: number;
           };
           delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
           deliveryEstimate?: {
             from: string;
             to: string;
@@ -4608,6 +5037,74 @@ export type THookTypes = {
       };
     };
   };
+  "purchase-orders/created": {
+    post: {
+      input: {
+        purchaseOrder: {
+          id: string;
+          number: string;
+          status: "draft" | "ordered" | "partial" | "received" | "cancelled";
+          supplier?: {
+            id: string;
+            name: string;
+          };
+          location: {
+            id: string;
+            name: string;
+          };
+          lines: Array<{
+            productId: string;
+            variantId: string;
+            sku?: string;
+            quantity: number;
+            title: string;
+            cost: number;
+            received: number;
+          }>;
+          expectedAt?: string;
+          receivedAt?: string;
+          createdAt: string;
+        };
+      };
+    };
+  };
+  "purchase-orders/received": {
+    post: {
+      input: {
+        purchaseOrder: {
+          id: string;
+          number: string;
+          status: "draft" | "ordered" | "partial" | "received" | "cancelled";
+          supplier?: {
+            id: string;
+            name: string;
+          };
+          location: {
+            id: string;
+            name: string;
+          };
+          lines: Array<{
+            productId: string;
+            variantId: string;
+            sku?: string;
+            quantity: number;
+            title: string;
+            cost: number;
+            received: number;
+          }>;
+          expectedAt?: string;
+          receivedAt?: string;
+          createdAt: string;
+        };
+        received: Array<{
+          productId: string;
+          variantId: string;
+          sku?: string;
+          quantity: number;
+        }>;
+      };
+    };
+  };
   "refunds/create": {
     pre: {
       input: {
@@ -4652,6 +5149,13 @@ export type THookTypes = {
             height?: number;
           };
           delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
           deliveryEstimate?: {
             from: string;
             to: string;
@@ -4764,6 +5268,13 @@ export type THookTypes = {
             height?: number;
           };
           delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
           deliveryEstimate?: {
             from: string;
             to: string;
@@ -4870,6 +5381,13 @@ export type THookTypes = {
             height?: number;
           };
           delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
           deliveryEstimate?: {
             from: string;
             to: string;
@@ -4977,6 +5495,13 @@ export type THookTypes = {
             height?: number;
           };
           delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
           deliveryEstimate?: {
             from: string;
             to: string;
@@ -5096,6 +5621,13 @@ export type THookTypes = {
             height?: number;
           };
           delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
           deliveryEstimate?: {
             from: string;
             to: string;
@@ -5310,6 +5842,13 @@ export type THookTypes = {
             height?: number;
           };
           delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
           deliveryEstimate?: {
             from: string;
             to: string;

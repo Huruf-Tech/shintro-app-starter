@@ -69,12 +69,13 @@ the owner or Full access), is never listed, and runs only there. Private apps ar
 3. **Running.** Hooks, the Admin API, screens, blocks … all within what was approved.
 4. **Updates.** A version that asks for nothing new moves stores at once (`app/updated`). One that
    asks for more waits for the merchant's **Update** button; the approved version keeps running.
-   A new **optional** scope (`optionalScopes`) is only offered: the merchant can turn it on then, or
-   later from the app's page (Change what it can see), and can switch optional scopes off again;
-   each change sends `app/updated`, whose `install.scopes` lists what the install holds now.
-   "More" is a new scope, hook, required field, pixel field, checkout field or **checkout embed**
-   (shoppers see it). New dashboard embeds don't count: only staff see them, so they arrive with
-   the update.
+   The merchant can switch optional scopes and fields on or off later from the app's page (Change
+   what it can see); each change sends `app/updated`, whose `install.scopes` lists what the install
+   holds now. "More" is a new scope, hook, required field, pixel field, checkout field, **checkout
+   embed** (shoppers see it), or an **optional** field or scope that's new in this version (not in
+   the one the store runs): the Update screen shows it ticked, and the merchant can untick it. An
+   optional one the merchant turned off before stays off, and alone never holds an update. New
+   dashboard embeds don't count: only staff see them, so they arrive with the update.
 5. **Off and on.** `app/disabled` and `app/enabled`. Off: no hooks, blocks, pixels or API.
 6. **Uninstall.** Only when off and holding no provider job. Its blocks, content, metafields and
    install data are deleted in Shintro; `app/uninstalled` and `privacy/store-erase` tell you to
@@ -610,7 +611,7 @@ write: you get a 400 with its message (or a 502 or 503 when it failed).
 |---|---|---|
 | `GET /shop` | any install | the store's name, currency, languages, its public `domain` and `url` (its live primary domain, else its Shintro address), and `domains`: every address it answers on (its Shintro one first, then its verified custom domains), for your framed pages' `frame-ancestors` |
 | `GET /markets` | `read_markets` | the store's markets, each with `addresses`: per language, the `prefix` its pages take (`""`, `/ar`, `/en-ae`) and its home `url` |
-| `GET /:resource`, `GET /:resource/:id` | read of it | `products`, `collections`, `inventory`, `locations` (`read_inventory`: their names for inventory's location ids), `orders`, `customers`, `companies`, `discounts`, `giftCards`; `GET /products?channel=app:<your handle>` lists only the products on your sales channel (§7); products carry their page's `url`, and `?market=<handle>` (on lists and one product) keeps those the market sells, with that market's `url` and each variant's `marketPrice` `{ price, compareAtPrice }` in its currency (`market.currency`) |
+| `GET /:resource`, `GET /:resource/:id` | read of it | `products`, `collections`, `inventory`, `locations` (`read_inventory`: their names for inventory's location ids), `purchaseOrders` (`read_inventory`: `number`, `status`, `supplier { _id, name, email }`, `locationId`, `lines` with `sku`, `quantity` and `cost`, `received` by variant id, `expectedAt`, `receivedAt`), `transfers` (`read_inventory`), `orders` (with `salesChannel`: `online-store`, `buy-button`, `headless` or `draft`; `locationId` when it's about one location; `risk` when a fraud and risk app rated it), `drafts` (`read_orders`), `customers`, `companies`, `discounts`, `giftCards`, `blogs` and `articles` (`read_content`; `filters[blogId]`); `filters[number]=1043` (orders, drafts `D1001`, purchase orders, transfers) and `search=` on orders and drafts find one by its number; `GET /products?channel=app:<your handle>` lists only the products on your sales channel (§7); products carry their page's `url`, and `?market=<handle>` (on lists and one product) keeps those the market sells, with that market's `url` and each variant's `marketPrice` `{ price, compareAtPrice }` in its currency (`market.currency`) |
 | `POST /products`, `PATCH /products/:id` | `write_products` | create and change products (the dashboard's rules and hooks) |
 | `POST /collections`, `PATCH /collections/:id` | `write_products` | create and change collections |
 | `POST /inventory/adjust` `{ locationId?, changes[≤100] }` | `write_inventory` | adjust stock by difference, at `locationId` or else the store's default location (the total and that location's level move together); a change for a variant that doesn't exist is a `404` naming it, and then nothing in the call is changed |
@@ -626,9 +627,13 @@ write: you get a 400 with its message (or a 502 or 503 when it failed).
 | `POST /orders/:id/note` `{ staffNote }` | `write_orders` | the staff note |
 | `POST /orders/:id/tags` `{ add }` or `{ remove }` | `write_orders` | tags (≤ 10 a call) |
 | `POST /orders/:id/fulfill` `{ trackingNumber?, carrier?, trackingUrl? }` | `write_fulfillments` | fulfil (the customer is emailed) |
-| `POST /customers` `{ email, firstName?, lastName?, phone?, acceptsMarketing?, note?, tags? }` | `write_customers` | add a customer (`201 { _id }`; `400` when the email is taken: find them with `filters[email]`); `acceptsMarketing: true` only when they signed up for emails in your form |
+| `POST /customers` `{ email, firstName?, lastName?, phone?, addresses?, acceptsMarketing?, note?, tags? }` | `write_customers` | add a customer (`201 { _id }`; `400` when the email is taken: find them with `filters[email]`); `addresses` (≤ 10, the first is the default: `name`, `address1`, `city`, `country` and optional `company`, `address2`, `province`, `zip`, `phone`); `acceptsMarketing: true` only when they signed up for emails in your form, and the record keeps where that came from (`marketingConsent: { source: "app:<handle>", at }`) |
 | `PATCH /customers/:id` | `write_customers` | change a customer (only the fields sent); `acceptsMarketing: false` when they unsubscribe in your tool. Never `true` (`403 consent`): an app can't subscribe an existing customer; they subscribe on the store |
 | `POST /customers/:id/tags`, `POST /customers/:id/note` | `write_customers` | tags, the note |
+| `POST /companies` `{ name, externalId?, contacts?, mainContact?, locations, note?, tags? }` | `write_companies` | add a B2B company with at least one location (`201 { _id }`; `400` when `externalId` is taken) |
+| `POST /companies/:id/locations` `{ name, shippingAddress?, billingSameAsShipping?, billingAddress?, taxId?, taxExempt?, paymentTerms?, shipToAnyAddress?, submitAsDraft? }` | `write_companies` | add a location to a company (≤ 50; `201 { id }`) |
+| `POST /giftCards` `{ amount, customerEmail?, note?, expiresAt?, send? }` | `write_gift_cards` (the owner approves it) | issue a gift card in the store's currency (`amount` in minor units): `201 { _id, code, last4, currency }`, the code only this once; `send: true` emails it to `customerEmail`. At most 100 a day per app and store (`429`) |
+| `POST /articles` `{ blogId, title, handle?, body?, excerpt?, author?, tags?, status?, publishedAt?, image? }`, `PATCH /articles/:id` | `write_content` | a blog post: `body` is Markdown; `handle` from the title when missing; `status: "published"` puts it on the store at once (`publishedAt` now unless given); `image: { url, alt? }` is downloaded into the store's media (as an upload is checked) |
 | `GET/POST /content/:type/entries`, `PATCH/DELETE /content/entries/:id` | your own content types | entries of your `contentTypes` |
 | `PUT /metafields` `{ owner, id, key, value }` | read of the owner | your declared metafields (`null` removes) |
 | `GET/PUT /install-data` | your own | up to 16 KB of JSON per install |
@@ -1798,6 +1803,8 @@ data class), its answer, its business limits and a sample. Index:
 | [`inventory/transfer`](#inventorytransfer-pre) | pre | broadcast | any-blocks | default |  |
 | [`inventory/transfer-updated`](#inventorytransfer-updated-post) | post | broadcast |  | queue |  |
 | [`inventory/receive`](#inventoryreceive-pre) | pre | broadcast | any-blocks | default |  |
+| [`purchase-orders/created`](#purchase-orderscreated-post) | post | broadcast |  | queue |  |
+| [`purchase-orders/received`](#purchase-ordersreceived-post) | post | broadcast |  | queue |  |
 | [`inventory/changed`](#inventorychanged-post) | post | broadcast |  | queue | 100 |
 | [`inventory/low`](#inventorylow-post) | post | broadcast |  | queue |  |
 | [`inventory/levels`](#inventorylevels-pre) | pre | provider (stock) | one-app | default |  |
@@ -1835,6 +1842,7 @@ data class), its answer, its business limits and a sample. Index:
 | [`payments/failed`](#paymentsfailed-post) | post | broadcast |  | queue |  |
 | [`payments/refunded`](#paymentsrefunded-post) | post | broadcast |  | queue |  |
 | [`orders/created`](#orderscreated-post) | post | broadcast |  | queue |  |
+| [`orders/risk-flagged`](#ordersrisk-flagged-post) | post | broadcast |  | queue |  |
 | [`orders/paid`](#orderspaid-post) | post | broadcast |  | queue |  |
 | [`orders/payment-changed`](#orderspayment-changed-post) | post | broadcast |  | queue |  |
 | [`orders/cancel`](#orderscancel-pre) | pre | broadcast | any-blocks | default |  |
@@ -1858,8 +1866,11 @@ data class), its answer, its business limits and a sample. Index:
 | [`drafts/complete`](#draftscomplete-pre) | pre | broadcast | any-blocks | default |  |
 | [`drafts/invoice-sent`](#draftsinvoice-sent-post) | post | broadcast |  | queue |  |
 | [`drafts/invoice-paid`](#draftsinvoice-paid-post) | post | broadcast |  | queue |  |
+| [`drafts/created`](#draftscreated-post) | post | broadcast |  | queue |  |
+| [`drafts/updated`](#draftsupdated-post) | post | broadcast |  | queue |  |
 | [`customers/create`](#customerscreate-pre) | pre | broadcast | any-blocks | default |  |
 | [`customers/create`](#customerscreate-post) | post | broadcast |  | queue |  |
+| [`customers/account-enabled`](#customersaccount-enabled-post) | post | broadcast |  | queue |  |
 | [`customers/update`](#customersupdate-pre) | pre | broadcast | any-blocks | default |  |
 | [`customers/update`](#customersupdate-post) | post | broadcast |  | queue |  |
 | [`customers/delete`](#customersdelete-pre) | pre | broadcast | any-blocks | default |  |
@@ -1883,6 +1894,8 @@ data class), its answer, its business limits and a sample. Index:
 | [`subscriptions/pause`](#subscriptionspause-post) | post | broadcast |  | queue |  |
 | [`subscriptions/cancel`](#subscriptionscancel-pre) | pre | broadcast | any-blocks | default |  |
 | [`subscriptions/cancel`](#subscriptionscancel-post) | post | broadcast |  | queue |  |
+| [`blogs/created`](#blogscreated-post) | post | broadcast |  | queue |  |
+| [`articles/created`](#articlescreated-post) | post | broadcast |  | queue |  |
 | [`exchange-rates/fetch`](#exchange-ratesfetch-pre) | pre | provider (rates) | one-app | default |  |
 | [`messages/send`](#messagessend-pre) | pre | provider (messages) | one-app | default |  |
 | [`messages/sent`](#messagessent-post) | post | broadcast |  | queue |  |
@@ -3045,6 +3058,164 @@ A sample answer:
 ```json
 {
   "action": "allow"
+}
+```
+
+</details>
+
+#### `purchase-orders/created` (post)
+
+A purchase order was created (a draft to a supplier).
+
+| | |
+|---|---|
+| Kind | broadcast: every subscribed app is told |
+| Critical | no: it's sent after the change commits |
+| Time | queued in the change's transaction, sent after it commits: 5,000 ms per try, retried after 1, 2, 5, 10, 30, 60, 120 minutes (`HOOK_RETRY_SCHEDULE`) |
+| Batched | no |
+
+**Input** (the envelope's `data`):
+
+| Field | Type | Data |
+|---|---|---|
+| `purchaseOrder.id` | id | store |
+| `purchaseOrder.number` | string length ≤ 40 | store |
+| `purchaseOrder.status` | "draft" \| "ordered" \| "partial" \| "received" \| "cancelled" | store |
+| `purchaseOrder.supplier` (optional) | object |  |
+| `purchaseOrder.supplier.id` | id | store |
+| `purchaseOrder.supplier.name` | string length ≤ 200 | store |
+| `purchaseOrder.location.id` | id | store |
+| `purchaseOrder.location.name` | string length ≤ 100 | store |
+| `purchaseOrder.lines` | list (1–500 items) |  |
+| `purchaseOrder.lines.productId` | id | store |
+| `purchaseOrder.lines.variantId` | string length ≤ 64 | store |
+| `purchaseOrder.lines.sku` (optional) | string length ≤ 100 | store |
+| `purchaseOrder.lines.quantity` | integer 1–1,000,000,000 | store |
+| `purchaseOrder.lines.title` | string length ≤ 300 | store |
+| `purchaseOrder.lines.cost` | money | store |
+| `purchaseOrder.lines.received` | integer ≥ 0 | store |
+| `purchaseOrder.expectedAt` (optional) | date-time | store |
+| `purchaseOrder.receivedAt` (optional) | date-time | store |
+| `purchaseOrder.createdAt` | date-time | store |
+
+**Answer:** none. Any 2xx acknowledges it.
+
+<details><summary>Sample</summary>
+
+```json
+{
+  "purchaseOrder": {
+    "id": "674a1f2e9b1c4d0012a3ab01",
+    "number": "PO-1007",
+    "status": "ordered",
+    "supplier": {
+      "id": "674a1f2e9b1c4d0012a3ac01",
+      "name": "Faisalabad Textiles"
+    },
+    "location": {
+      "id": "674a1f2e9b1c4d0012a3a202",
+      "name": "Korangi warehouse"
+    },
+    "lines": [
+      {
+        "productId": "674a1f2e9b1c4d0012a3b001",
+        "variantId": "674a1f2e9b1c4d0012a3c001",
+        "sku": "LK-M-SND",
+        "quantity": 24,
+        "title": "Lawn kurta, M / Sand",
+        "cost": 180000,
+        "received": 0
+      }
+    ],
+    "expectedAt": "2026-11-21T09:30:00Z",
+    "createdAt": "2026-11-21T09:30:00Z"
+  }
+}
+```
+
+</details>
+
+#### `purchase-orders/received` (post)
+
+Stock on a purchase order arrived (some or all of it): `received` is what came in this time.
+
+| | |
+|---|---|
+| Kind | broadcast: every subscribed app is told |
+| Critical | no: it's sent after the change commits |
+| Time | queued in the change's transaction, sent after it commits: 5,000 ms per try, retried after 1, 2, 5, 10, 30, 60, 120 minutes (`HOOK_RETRY_SCHEDULE`) |
+| Batched | no |
+
+**Input** (the envelope's `data`):
+
+| Field | Type | Data |
+|---|---|---|
+| `purchaseOrder.id` | id | store |
+| `purchaseOrder.number` | string length ≤ 40 | store |
+| `purchaseOrder.status` | "draft" \| "ordered" \| "partial" \| "received" \| "cancelled" | store |
+| `purchaseOrder.supplier` (optional) | object |  |
+| `purchaseOrder.supplier.id` | id | store |
+| `purchaseOrder.supplier.name` | string length ≤ 200 | store |
+| `purchaseOrder.location.id` | id | store |
+| `purchaseOrder.location.name` | string length ≤ 100 | store |
+| `purchaseOrder.lines` | list (1–500 items) |  |
+| `purchaseOrder.lines.productId` | id | store |
+| `purchaseOrder.lines.variantId` | string length ≤ 64 | store |
+| `purchaseOrder.lines.sku` (optional) | string length ≤ 100 | store |
+| `purchaseOrder.lines.quantity` | integer 1–1,000,000,000 | store |
+| `purchaseOrder.lines.title` | string length ≤ 300 | store |
+| `purchaseOrder.lines.cost` | money | store |
+| `purchaseOrder.lines.received` | integer ≥ 0 | store |
+| `purchaseOrder.expectedAt` (optional) | date-time | store |
+| `purchaseOrder.receivedAt` (optional) | date-time | store |
+| `purchaseOrder.createdAt` | date-time | store |
+| `received` | list (1–500 items) |  |
+| `received.productId` | id | store |
+| `received.variantId` | string length ≤ 64 | store |
+| `received.sku` (optional) | string length ≤ 100 | store |
+| `received.quantity` | integer 1–1,000,000,000 | store |
+
+**Answer:** none. Any 2xx acknowledges it.
+
+<details><summary>Sample</summary>
+
+```json
+{
+  "purchaseOrder": {
+    "id": "674a1f2e9b1c4d0012a3ab01",
+    "number": "PO-1007",
+    "status": "received",
+    "supplier": {
+      "id": "674a1f2e9b1c4d0012a3ac01",
+      "name": "Faisalabad Textiles"
+    },
+    "location": {
+      "id": "674a1f2e9b1c4d0012a3a202",
+      "name": "Korangi warehouse"
+    },
+    "lines": [
+      {
+        "productId": "674a1f2e9b1c4d0012a3b001",
+        "variantId": "674a1f2e9b1c4d0012a3c001",
+        "sku": "LK-M-SND",
+        "quantity": 24,
+        "title": "Lawn kurta, M / Sand",
+        "cost": 180000,
+        "received": 24
+      }
+    ],
+    "expectedAt": "2026-11-21T09:30:00Z",
+    "createdAt": "2026-11-21T09:30:00Z",
+    "receivedAt": "2026-11-21T09:30:00Z"
+  },
+  "received": [
+    {
+      "productId": "674a1f2e9b1c4d0012a3b001",
+      "variantId": "674a1f2e9b1c4d0012a3c001",
+      "sku": "LK-M-SND",
+      "quantity": 24
+    }
+  ]
 }
 ```
 
@@ -4995,6 +5166,8 @@ The fraud and risk app rates an order as it's placed; staff see its recommendati
       "height": 10
     },
     "delivery": "shipping",
+    "salesChannel": "online-store",
+    "locationId": "674a1f2e9b1c4d0012a3a202",
     "deliveryEstimate": {
       "from": "2026-11-18",
       "to": "2026-11-20",
@@ -5155,6 +5328,8 @@ A checkout was completed and its order placed.
       "height": 10
     },
     "delivery": "shipping",
+    "salesChannel": "online-store",
+    "locationId": "674a1f2e9b1c4d0012a3a202",
     "deliveryEstimate": {
       "from": "2026-11-18",
       "to": "2026-11-20",
@@ -6324,6 +6499,8 @@ A payment succeeded.
       "height": 10
     },
     "delivery": "shipping",
+    "salesChannel": "online-store",
+    "locationId": "674a1f2e9b1c4d0012a3a202",
     "deliveryEstimate": {
       "from": "2026-11-18",
       "to": "2026-11-20",
@@ -6480,6 +6657,8 @@ A payment failed or expired.
       "height": 10
     },
     "delivery": "shipping",
+    "salesChannel": "online-store",
+    "locationId": "674a1f2e9b1c4d0012a3a202",
     "deliveryEstimate": {
       "from": "2026-11-18",
       "to": "2026-11-20",
@@ -6636,6 +6815,8 @@ Money went back to a payment at the gateway.
       "height": 10
     },
     "delivery": "shipping",
+    "salesChannel": "online-store",
+    "locationId": "674a1f2e9b1c4d0012a3a202",
     "deliveryEstimate": {
       "from": "2026-11-18",
       "to": "2026-11-20",
@@ -6792,6 +6973,8 @@ An order was placed (checkout, a draft, or an app).
       "height": 10
     },
     "delivery": "shipping",
+    "salesChannel": "online-store",
+    "locationId": "674a1f2e9b1c4d0012a3a202",
     "deliveryEstimate": {
       "from": "2026-11-18",
       "to": "2026-11-20",
@@ -6850,6 +7033,159 @@ An order was placed (checkout, a draft, or an app).
     },
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
+  }
+}
+```
+
+</details>
+
+#### `orders/risk-flagged` (post)
+
+The fraud and risk app rated an order high risk when it was placed (its `risk`): hold it, or tell staff, before it ships.
+
+| | |
+|---|---|
+| Kind | broadcast: every subscribed app is told |
+| Critical | no: it's sent after the change commits |
+| Time | queued in the change's transaction, sent after it commits: 5,000 ms per try, retried after 1, 2, 5, 10, 30, 60, 120 minutes (`HOOK_RETRY_SCHEDULE`) |
+| Batched | no |
+
+**Input** (the envelope's `data`):
+
+| Field | Type | Data |
+|---|---|---|
+| `order` | [Order](#order) |  |
+
+**Answer:** none. Any 2xx acknowledges it.
+
+<details><summary>Sample</summary>
+
+```json
+{
+  "order": {
+    "id": "674a1f2e9b1c4d0012a3d001",
+    "number": 1042,
+    "currency": "PKR",
+    "market": "pk",
+    "language": "en",
+    "lines": [
+      {
+        "index": 0,
+        "productId": "674a1f2e9b1c4d0012a3b001",
+        "variantId": "674a1f2e9b1c4d0012a3c001",
+        "title": "Lawn kurta",
+        "variantTitle": "M / Sand",
+        "sku": "LK-M-SND",
+        "quantity": 2,
+        "price": 450000,
+        "total": 900000,
+        "requiresShipping": true,
+        "giftCard": false,
+        "tracked": true
+      },
+      {
+        "index": 1,
+        "productId": "674a1f2e9b1c4d0012a3b002",
+        "variantId": "674a1f2e9b1c4d0012a3c002",
+        "title": "Leather wallet",
+        "variantTitle": "Brown",
+        "sku": "LW-BRN",
+        "quantity": 1,
+        "price": 250000,
+        "total": 250000,
+        "requiresShipping": true,
+        "giftCard": false,
+        "tracked": true
+      }
+    ],
+    "subtotal": 1150000,
+    "shippingTotal": 25000,
+    "discountTotal": 0,
+    "taxTotal": 207000,
+    "taxIncluded": false,
+    "dutyTotal": 0,
+    "total": 1382000,
+    "refundedTotal": 0,
+    "financialStatus": "paid",
+    "fulfillmentStatus": "unfulfilled",
+    "paymentMethod": "app:stripe",
+    "shippingMethod": "TCS Overnight",
+    "carrier": "app:tcs",
+    "shippingOptions": {
+      "slot": "evening"
+    },
+    "parcel": {
+      "weight": 1200,
+      "length": 30,
+      "width": 20,
+      "height": 10
+    },
+    "delivery": "shipping",
+    "salesChannel": "online-store",
+    "locationId": "674a1f2e9b1c4d0012a3a202",
+    "deliveryEstimate": {
+      "from": "2026-11-18",
+      "to": "2026-11-20",
+      "source": "courier"
+    },
+    "tags": [],
+    "discountCodes": [],
+    "email": "ayesha@example.com",
+    "customer": {
+      "id": "674a1f2e9b1c4d0012a3e001",
+      "email": "ayesha@example.com",
+      "firstName": "Ayesha",
+      "lastName": "Khan",
+      "phone": "+923001234567",
+      "tags": [
+        "vip"
+      ],
+      "ordersCount": 3,
+      "acceptsMarketing": true,
+      "taxExempt": false
+    },
+    "shippingAddress": {
+      "name": "Ayesha Khan",
+      "address1": "House 14, Street 7, Block 5",
+      "address2": "Clifton",
+      "city": "Karachi",
+      "province": "Sindh",
+      "zip": "75600",
+      "country": "PK",
+      "phone": "+923001234567"
+    },
+    "note": "Please call before delivery.",
+    "checkoutFields": {
+      "gift-wrap.message": "Happy birthday, Sara!"
+    },
+    "consent": {
+      "analytics": true,
+      "marketing": true
+    },
+    "attribution": {
+      "visitorId": "v_6f2c1a9b4d",
+      "landing": "https://shop.example.com/products/linen-shirt",
+      "referrer": "https://www.facebook.com/",
+      "clickIds": {
+        "fbclid": "IwAR2xQ7"
+      },
+      "utm": {
+        "utm_source": "facebook",
+        "utm_campaign": "spring"
+      },
+      "cookies": {
+        "meta-ads": {
+          "_fbp": "fb.1.1767225600000.123456789"
+        }
+      }
+    },
+    "createdAt": "2026-11-21T09:30:00Z",
+    "updatedAt": "2026-11-21T09:30:00Z",
+    "risk": {
+      "level": "high",
+      "recommendation": "review",
+      "message": "The card's country doesn't match the shipping address."
+    }
   }
 }
 ```
@@ -6938,6 +7274,8 @@ An order became paid.
       "height": 10
     },
     "delivery": "shipping",
+    "salesChannel": "online-store",
+    "locationId": "674a1f2e9b1c4d0012a3a202",
     "deliveryEstimate": {
       "from": "2026-11-18",
       "to": "2026-11-20",
@@ -7084,6 +7422,8 @@ An unpaid order's way to pay changed: the customer chose another (an app, cash o
       "height": 10
     },
     "delivery": "shipping",
+    "salesChannel": "online-store",
+    "locationId": "674a1f2e9b1c4d0012a3a202",
     "deliveryEstimate": {
       "from": "2026-11-18",
       "to": "2026-11-20",
@@ -7242,6 +7582,8 @@ Before an order is cancelled: allow or block.
       "height": 10
     },
     "delivery": "shipping",
+    "salesChannel": "online-store",
+    "locationId": "674a1f2e9b1c4d0012a3a202",
     "deliveryEstimate": {
       "from": "2026-11-18",
       "to": "2026-11-20",
@@ -7399,6 +7741,8 @@ An order was cancelled.
       "height": 10
     },
     "delivery": "shipping",
+    "salesChannel": "online-store",
+    "locationId": "674a1f2e9b1c4d0012a3a202",
     "deliveryEstimate": {
       "from": "2026-11-18",
       "to": "2026-11-20",
@@ -7564,6 +7908,8 @@ Before an order's lines change (added, removed, quantities): allow or block.
       "height": 10
     },
     "delivery": "shipping",
+    "salesChannel": "online-store",
+    "locationId": "674a1f2e9b1c4d0012a3a202",
     "deliveryEstimate": {
       "from": "2026-11-18",
       "to": "2026-11-20",
@@ -7734,6 +8080,8 @@ An order's lines changed.
       "height": 10
     },
     "delivery": "shipping",
+    "salesChannel": "online-store",
+    "locationId": "674a1f2e9b1c4d0012a3a202",
     "deliveryEstimate": {
       "from": "2026-11-18",
       "to": "2026-11-20",
@@ -7895,6 +8243,8 @@ The location's fulfilment app (3PL) is asked to fulfil lines of an order.
       "height": 10
     },
     "delivery": "shipping",
+    "salesChannel": "online-store",
+    "locationId": "674a1f2e9b1c4d0012a3a202",
     "deliveryEstimate": {
       "from": "2026-11-18",
       "to": "2026-11-20",
@@ -8082,6 +8432,8 @@ Ask the fulfilment app to stop a fulfilment it accepted.
       "height": 10
     },
     "delivery": "shipping",
+    "salesChannel": "online-store",
+    "locationId": "674a1f2e9b1c4d0012a3a202",
     "deliveryEstimate": {
       "from": "2026-11-18",
       "to": "2026-11-20",
@@ -8262,6 +8614,8 @@ The shipment's carrier books it and returns its tracking number and label.
       "height": 10
     },
     "delivery": "shipping",
+    "salesChannel": "online-store",
+    "locationId": "674a1f2e9b1c4d0012a3a202",
     "deliveryEstimate": {
       "from": "2026-11-18",
       "to": "2026-11-20",
@@ -8477,6 +8831,8 @@ The courier app that booked an order's shipment is asked to cancel it: the merch
       "height": 10
     },
     "delivery": "shipping",
+    "salesChannel": "online-store",
+    "locationId": "674a1f2e9b1c4d0012a3a202",
     "deliveryEstimate": {
       "from": "2026-11-18",
       "to": "2026-11-20",
@@ -8928,6 +9284,8 @@ Lines of an order were fulfilled.
       "height": 10
     },
     "delivery": "shipping",
+    "salesChannel": "online-store",
+    "locationId": "674a1f2e9b1c4d0012a3a202",
     "deliveryEstimate": {
       "from": "2026-11-18",
       "to": "2026-11-20",
@@ -9094,6 +9452,8 @@ A fulfilment's tracking changed.
       "height": 10
     },
     "delivery": "shipping",
+    "salesChannel": "online-store",
+    "locationId": "674a1f2e9b1c4d0012a3a202",
     "deliveryEstimate": {
       "from": "2026-11-18",
       "to": "2026-11-20",
@@ -9260,6 +9620,8 @@ A fulfilment was delivered.
       "height": 10
     },
     "delivery": "shipping",
+    "salesChannel": "online-store",
+    "locationId": "674a1f2e9b1c4d0012a3a202",
     "deliveryEstimate": {
       "from": "2026-11-18",
       "to": "2026-11-20",
@@ -9438,6 +9800,8 @@ Before a customer's return request is accepted: allow or block.
       "height": 10
     },
     "delivery": "shipping",
+    "salesChannel": "online-store",
+    "locationId": "674a1f2e9b1c4d0012a3a202",
     "deliveryEstimate": {
       "from": "2026-11-18",
       "to": "2026-11-20",
@@ -9603,6 +9967,8 @@ A customer asked to return lines of an order.
       "height": 10
     },
     "delivery": "shipping",
+    "salesChannel": "online-store",
+    "locationId": "674a1f2e9b1c4d0012a3a202",
     "deliveryEstimate": {
       "from": "2026-11-18",
       "to": "2026-11-20",
@@ -9766,6 +10132,8 @@ Before a refund is recorded: allow or block.
       "height": 10
     },
     "delivery": "shipping",
+    "salesChannel": "online-store",
+    "locationId": "674a1f2e9b1c4d0012a3a202",
     "deliveryEstimate": {
       "from": "2026-11-18",
       "to": "2026-11-20",
@@ -9933,6 +10301,8 @@ A refund was recorded on an order.
       "height": 10
     },
     "delivery": "shipping",
+    "salesChannel": "online-store",
+    "locationId": "674a1f2e9b1c4d0012a3a202",
     "deliveryEstimate": {
       "from": "2026-11-18",
       "to": "2026-11-20",
@@ -10362,6 +10732,8 @@ A draft order's invoice was paid, and its order made.
       "height": 10
     },
     "delivery": "shipping",
+    "salesChannel": "online-store",
+    "locationId": "674a1f2e9b1c4d0012a3a202",
     "deliveryEstimate": {
       "from": "2026-11-18",
       "to": "2026-11-20",
@@ -10419,6 +10791,192 @@ A draft order's invoice was paid, and its order made.
       }
     },
     "createdAt": "2026-11-21T09:30:00Z",
+    "updatedAt": "2026-11-21T09:30:00Z"
+  }
+}
+```
+
+</details>
+
+#### `drafts/created` (post)
+
+A draft order was created (in the dashboard or by an app).
+
+| | |
+|---|---|
+| Kind | broadcast: every subscribed app is told |
+| Critical | no: it's sent after the change commits |
+| Time | queued in the change's transaction, sent after it commits: 5,000 ms per try, retried after 1, 2, 5, 10, 30, 60, 120 minutes (`HOOK_RETRY_SCHEDULE`) |
+| Batched | no |
+
+**Input** (the envelope's `data`):
+
+| Field | Type | Data |
+|---|---|---|
+| `draft` | [Draft](#draft) |  |
+
+**Answer:** none. Any 2xx acknowledges it.
+
+<details><summary>Sample</summary>
+
+```json
+{
+  "draft": {
+    "id": "674a1f2e9b1c4d0012a3a601",
+    "number": 12,
+    "status": "invoice_sent",
+    "currency": "PKR",
+    "lines": [
+      {
+        "productId": "674a1f2e9b1c4d0012a3b001",
+        "variantId": "674a1f2e9b1c4d0012a3c001",
+        "title": "Lawn kurta",
+        "variantTitle": "M / Sand",
+        "sku": "LK-M-SND",
+        "quantity": 2,
+        "price": 450000,
+        "total": 900000,
+        "requiresShipping": true,
+        "giftCard": false
+      },
+      {
+        "productId": "674a1f2e9b1c4d0012a3b002",
+        "variantId": "674a1f2e9b1c4d0012a3c002",
+        "title": "Leather wallet",
+        "variantTitle": "Brown",
+        "sku": "LW-BRN",
+        "quantity": 1,
+        "price": 250000,
+        "total": 250000,
+        "requiresShipping": true,
+        "giftCard": false
+      }
+    ],
+    "subtotal": 1150000,
+    "discountTotal": 50000,
+    "shippingTotal": 25000,
+    "total": 1125000,
+    "email": "ayesha@example.com",
+    "customer": {
+      "id": "674a1f2e9b1c4d0012a3e001",
+      "email": "ayesha@example.com",
+      "firstName": "Ayesha",
+      "lastName": "Khan",
+      "phone": "+923001234567",
+      "tags": [
+        "vip"
+      ],
+      "ordersCount": 3,
+      "acceptsMarketing": true,
+      "taxExempt": false
+    },
+    "shippingAddress": {
+      "name": "Ayesha Khan",
+      "address1": "House 14, Street 7, Block 5",
+      "address2": "Clifton",
+      "city": "Karachi",
+      "province": "Sindh",
+      "zip": "75600",
+      "country": "PK",
+      "phone": "+923001234567"
+    },
+    "tags": [
+      "phone-order"
+    ],
+    "createdAt": "2026-11-02T14:05:00Z",
+    "updatedAt": "2026-11-21T09:30:00Z"
+  }
+}
+```
+
+</details>
+
+#### `drafts/updated` (post)
+
+A draft order was changed (its lines, customer, address, discount, shipping or tags).
+
+| | |
+|---|---|
+| Kind | broadcast: every subscribed app is told |
+| Critical | no: it's sent after the change commits |
+| Time | queued in the change's transaction, sent after it commits: 5,000 ms per try, retried after 1, 2, 5, 10, 30, 60, 120 minutes (`HOOK_RETRY_SCHEDULE`) |
+| Batched | no |
+
+**Input** (the envelope's `data`):
+
+| Field | Type | Data |
+|---|---|---|
+| `draft` | [Draft](#draft) |  |
+
+**Answer:** none. Any 2xx acknowledges it.
+
+<details><summary>Sample</summary>
+
+```json
+{
+  "draft": {
+    "id": "674a1f2e9b1c4d0012a3a601",
+    "number": 12,
+    "status": "invoice_sent",
+    "currency": "PKR",
+    "lines": [
+      {
+        "productId": "674a1f2e9b1c4d0012a3b001",
+        "variantId": "674a1f2e9b1c4d0012a3c001",
+        "title": "Lawn kurta",
+        "variantTitle": "M / Sand",
+        "sku": "LK-M-SND",
+        "quantity": 2,
+        "price": 450000,
+        "total": 900000,
+        "requiresShipping": true,
+        "giftCard": false
+      },
+      {
+        "productId": "674a1f2e9b1c4d0012a3b002",
+        "variantId": "674a1f2e9b1c4d0012a3c002",
+        "title": "Leather wallet",
+        "variantTitle": "Brown",
+        "sku": "LW-BRN",
+        "quantity": 1,
+        "price": 250000,
+        "total": 250000,
+        "requiresShipping": true,
+        "giftCard": false
+      }
+    ],
+    "subtotal": 1150000,
+    "discountTotal": 50000,
+    "shippingTotal": 25000,
+    "total": 1125000,
+    "email": "ayesha@example.com",
+    "customer": {
+      "id": "674a1f2e9b1c4d0012a3e001",
+      "email": "ayesha@example.com",
+      "firstName": "Ayesha",
+      "lastName": "Khan",
+      "phone": "+923001234567",
+      "tags": [
+        "vip"
+      ],
+      "ordersCount": 3,
+      "acceptsMarketing": true,
+      "taxExempt": false
+    },
+    "shippingAddress": {
+      "name": "Ayesha Khan",
+      "address1": "House 14, Street 7, Block 5",
+      "address2": "Clifton",
+      "city": "Karachi",
+      "province": "Sindh",
+      "zip": "75600",
+      "country": "PK",
+      "phone": "+923001234567"
+    },
+    "tags": [
+      "wholesale"
+    ],
+    "createdAt": "2026-11-02T14:05:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   }
 }
@@ -10499,6 +11057,63 @@ A sample answer:
 #### `customers/create` (post)
 
 A customer was created.
+
+| | |
+|---|---|
+| Kind | broadcast: every subscribed app is told |
+| Critical | no: it's sent after the change commits |
+| Time | queued in the change's transaction, sent after it commits: 5,000 ms per try, retried after 1, 2, 5, 10, 30, 60, 120 minutes (`HOOK_RETRY_SCHEDULE`) |
+| Batched | no |
+
+**Input** (the envelope's `data`):
+
+| Field | Type | Data |
+|---|---|---|
+| `customer` | [Customer](#customer) |  |
+
+**Answer:** none. Any 2xx acknowledges it.
+
+<details><summary>Sample</summary>
+
+```json
+{
+  "customer": {
+    "id": "674a1f2e9b1c4d0012a3e001",
+    "email": "ayesha@example.com",
+    "firstName": "Ayesha",
+    "lastName": "Khan",
+    "phone": "+923001234567",
+    "addresses": [
+      {
+        "name": "Ayesha Khan",
+        "address1": "House 14, Street 7, Block 5",
+        "address2": "Clifton",
+        "city": "Karachi",
+        "province": "Sindh",
+        "zip": "75600",
+        "country": "PK",
+        "phone": "+923001234567"
+      }
+    ],
+    "note": "Prefers WhatsApp.",
+    "acceptsMarketing": true,
+    "tags": [
+      "vip"
+    ],
+    "ordersCount": 3,
+    "totalSpent": 3640000,
+    "storeCredit": 0,
+    "createdAt": "2026-11-02T14:05:00Z",
+    "updatedAt": "2026-11-21T09:30:00Z"
+  }
+}
+```
+
+</details>
+
+#### `customers/account-enabled` (post)
+
+A customer signed in to their account on the store for the first time.
 
 | | |
 |---|---|
@@ -11596,6 +12211,8 @@ A gift card paid part or all of an order.
       "height": 10
     },
     "delivery": "shipping",
+    "salesChannel": "online-store",
+    "locationId": "674a1f2e9b1c4d0012a3a202",
     "deliveryEstimate": {
       "from": "2026-11-18",
       "to": "2026-11-20",
@@ -12363,6 +12980,94 @@ A subscription contract was cancelled.
 
 ### Store-level providers, lifecycle and privacy
 
+#### `blogs/created` (post)
+
+A blog was created.
+
+| | |
+|---|---|
+| Kind | broadcast: every subscribed app is told |
+| Critical | no: it's sent after the change commits |
+| Time | queued in the change's transaction, sent after it commits: 5,000 ms per try, retried after 1, 2, 5, 10, 30, 60, 120 minutes (`HOOK_RETRY_SCHEDULE`) |
+| Batched | no |
+
+**Input** (the envelope's `data`):
+
+| Field | Type | Data |
+|---|---|---|
+| `blog.id` | id | store |
+| `blog.title` | string length ≤ 255 | store |
+| `blog.handle` | string length ≤ 100 | store |
+| `blog.createdAt` | date-time | store |
+
+**Answer:** none. Any 2xx acknowledges it.
+
+<details><summary>Sample</summary>
+
+```json
+{
+  "blog": {
+    "id": "674a1f2e9b1c4d0012a3ad01",
+    "title": "Journal",
+    "handle": "journal",
+    "createdAt": "2026-11-21T09:30:00Z"
+  }
+}
+```
+
+</details>
+
+#### `articles/created` (post)
+
+A blog post was created (a draft, or published).
+
+| | |
+|---|---|
+| Kind | broadcast: every subscribed app is told |
+| Critical | no: it's sent after the change commits |
+| Time | queued in the change's transaction, sent after it commits: 5,000 ms per try, retried after 1, 2, 5, 10, 30, 60, 120 minutes (`HOOK_RETRY_SCHEDULE`) |
+| Batched | no |
+
+**Input** (the envelope's `data`):
+
+| Field | Type | Data |
+|---|---|---|
+| `article.id` | id | store |
+| `article.blogId` | id | store |
+| `article.title` | string length ≤ 255 | store |
+| `article.handle` | string length ≤ 100 | store |
+| `article.excerpt` | string length ≤ 2,000 | store |
+| `article.author` (optional) | string length ≤ 120 | store |
+| `article.tags` | list of string length ≤ 50 (≤ 50 items) | store |
+| `article.status` | "draft" \| "published" | store |
+| `article.publishedAt` (optional) | date-time | store |
+| `article.createdAt` | date-time | store |
+
+**Answer:** none. Any 2xx acknowledges it.
+
+<details><summary>Sample</summary>
+
+```json
+{
+  "article": {
+    "id": "674a1f2e9b1c4d0012a3ae01",
+    "blogId": "674a1f2e9b1c4d0012a3ad01",
+    "title": "How we dye our lawn",
+    "handle": "how-we-dye-our-lawn",
+    "excerpt": "From the first wash to the last colour fix.",
+    "author": "Ayesha",
+    "tags": [
+      "process"
+    ],
+    "status": "published",
+    "publishedAt": "2026-11-21T09:30:00Z",
+    "createdAt": "2026-11-21T09:30:00Z"
+  }
+}
+```
+
+</details>
+
 #### `exchange-rates/fetch` (pre)
 
 The rates app gives today's exchange rates from the store's currency.
@@ -12753,6 +13458,8 @@ The market's e-invoicing app issues the order's legal invoice (retried through t
       "height": 10
     },
     "delivery": "shipping",
+    "salesChannel": "online-store",
+    "locationId": "674a1f2e9b1c4d0012a3a202",
     "deliveryEstimate": {
       "from": "2026-11-18",
       "to": "2026-11-20",
@@ -13253,6 +13960,12 @@ Records many hooks share. A field inside one is asked for by its full path (`ord
 | `parcel.width` (optional) | number ≥ 0 | order |
 | `parcel.height` (optional) | number ≥ 0 | order |
 | `delivery` | "shipping" \| "local" \| "pickup" | order |
+| `salesChannel` (optional) | "online-store" \| "buy-button" \| "headless" \| "draft" | order |
+| `locationId` (optional) | id | order |
+| `risk` (optional) | object |  |
+| `risk.level` | "low" \| "medium" \| "high" | order |
+| `risk.recommendation` | "accept" \| "review" \| "cancel" | order |
+| `risk.message` (optional) | string length ≤ 500 | order |
 | `deliveryEstimate` (optional) | object |  |
 | `deliveryEstimate.from` | string | order |
 | `deliveryEstimate.to` | string | order |
@@ -13457,6 +14170,9 @@ Records many hooks share. A field inside one is asked for by its full path (`ord
 | `note` (optional) | string length ≤ 5,000 | personal |
 | `acceptsMarketing` | boolean | order |
 | `tags` | list of string length ≤ 255 (≤ 250 items) | order |
+| `marketingConsent` (optional) | object |  |
+| `marketingConsent.source` | string length ≤ 60 | order |
+| `marketingConsent.at` | date-time | order |
 | `ordersCount` | integer ≥ 0 | order |
 | `totalSpent` | money | order |
 | `storeCredit` | money | order |
