@@ -1269,7 +1269,8 @@ can be linked at once.
   budget, after Shintro's own rates. It's non-critical: a carrier that fails or is late is left out,
   and the merchant sees why under your app in Settings › Shipping ("Failing", with the last failure).
   Answer `{ "rates": [{ "id", "name", "description"?, "price", "currency"?, "freeOver"?, "estimate"?:
-  { "minDays", "maxDays" } }] }` (ids unique; `[]` when you don't deliver there).
+  { "minDays", "maxDays" } }] }` (ids unique; `[]` when you don't deliver there). `description`
+  (up to 200 characters, the shopper's language) shows under the rate's name at checkout.
   - **Currency:** price in `quote.currency`, or in the store's own currency (`GET /shop` `currency`, an
     internal app's `ctx.store.currency`) with `"currency"` on the rate: Shintro converts it at the
     market's rate, as it does the merchant's own rates. Any other currency leaves the rate out.
@@ -1277,7 +1278,9 @@ can be linked at once.
     processing time and counts the store's working days, cut-off time and holidays. A rate without one
     shows the store's default delivery time (Settings › Shipping and delivery), if it has one.
   - **`freeOver`** (in the rate's currency): the rate is free once the subtotal reaches it. The shopper's choice is saved as the order's
-  `carrier` (`app:<handle>`) and `shippingMethod` (the rate's name).
+  `carrier` (`app:<handle>`) and `shippingMethod` (the rate's name). The order keeps the quote's
+  `parcel` (grams with the package's weight, and its centimetres): ask for `order.parcel.weight` (and
+  the sizes) in your order hooks' `fields`; `GET /orders/:id` has it too.
 - **Booking** (`shipping/book`): when the merchant fulfils an order shipped with your rate and types no
   tracking number. You get the order, the shipment (lines, weight and size, the cash to collect on
   delivery), `from` (the location) and `to`; answer `{ "trackingNumber", "trackingUrl"?, "labelUrl"?,
@@ -1332,7 +1335,9 @@ can be linked at once.
 `maxLength`), `date`, `choice` (2 to 30 `options`) and `checkbox`, each optionally `required`.
 Shintro checks the answers (plain text, a choice one of its options, a date `YYYY-MM-DD`, a checkbox
 `"true"`), then calls every app's `checkout/validate` with that app's own values in `fields` (by
-key), so you can block the order with a message. The order keeps them as
+key), so you can block the order with a message. Its `cart.shippingRate` is the rate checkout chose
+(`id`, `name`, `price`, and `carrier`: a carrier app's handle), so a courier app can check the
+address and phone against its own rate. The order keeps them as
 `checkoutFields["<handle>.<key>"]`; post hooks give each app only its own.
 
 ## 14. Blocks, embeds and pixels
@@ -4929,6 +4934,12 @@ The fraud and risk app rates an order as it's placed; staff see its recommendati
     "shippingOptions": {
       "slot": "evening"
     },
+    "parcel": {
+      "weight": 1200,
+      "length": 30,
+      "width": 20,
+      "height": 10
+    },
     "delivery": "shipping",
     "deliveryEstimate": {
       "from": "2026-11-18",
@@ -5082,6 +5093,12 @@ A checkout was completed and its order placed.
     "carrier": "app:tcs",
     "shippingOptions": {
       "slot": "evening"
+    },
+    "parcel": {
+      "weight": 1200,
+      "length": 30,
+      "width": 20,
+      "height": 10
     },
     "delivery": "shipping",
     "deliveryEstimate": {
@@ -6246,6 +6263,12 @@ A payment succeeded.
     "shippingOptions": {
       "slot": "evening"
     },
+    "parcel": {
+      "weight": 1200,
+      "length": 30,
+      "width": 20,
+      "height": 10
+    },
     "delivery": "shipping",
     "deliveryEstimate": {
       "from": "2026-11-18",
@@ -6395,6 +6418,12 @@ A payment failed or expired.
     "carrier": "app:tcs",
     "shippingOptions": {
       "slot": "evening"
+    },
+    "parcel": {
+      "weight": 1200,
+      "length": 30,
+      "width": 20,
+      "height": 10
     },
     "delivery": "shipping",
     "deliveryEstimate": {
@@ -6546,6 +6575,12 @@ Money went back to a payment at the gateway.
     "shippingOptions": {
       "slot": "evening"
     },
+    "parcel": {
+      "weight": 1200,
+      "length": 30,
+      "width": 20,
+      "height": 10
+    },
     "delivery": "shipping",
     "deliveryEstimate": {
       "from": "2026-11-18",
@@ -6696,6 +6731,12 @@ An order was placed (checkout, a draft, or an app).
     "shippingOptions": {
       "slot": "evening"
     },
+    "parcel": {
+      "weight": 1200,
+      "length": 30,
+      "width": 20,
+      "height": 10
+    },
     "delivery": "shipping",
     "deliveryEstimate": {
       "from": "2026-11-18",
@@ -6836,6 +6877,12 @@ An order became paid.
     "shippingOptions": {
       "slot": "evening"
     },
+    "parcel": {
+      "weight": 1200,
+      "length": 30,
+      "width": 20,
+      "height": 10
+    },
     "delivery": "shipping",
     "deliveryEstimate": {
       "from": "2026-11-18",
@@ -6975,6 +7022,12 @@ An unpaid order's way to pay changed: the customer chose another (an app, cash o
     "carrier": "app:tcs",
     "shippingOptions": {
       "slot": "evening"
+    },
+    "parcel": {
+      "weight": 1200,
+      "length": 30,
+      "width": 20,
+      "height": 10
     },
     "delivery": "shipping",
     "deliveryEstimate": {
@@ -7128,6 +7181,12 @@ Before an order is cancelled: allow or block.
     "shippingOptions": {
       "slot": "evening"
     },
+    "parcel": {
+      "weight": 1200,
+      "length": 30,
+      "width": 20,
+      "height": 10
+    },
     "delivery": "shipping",
     "deliveryEstimate": {
       "from": "2026-11-18",
@@ -7278,6 +7337,12 @@ An order was cancelled.
     "carrier": "app:tcs",
     "shippingOptions": {
       "slot": "evening"
+    },
+    "parcel": {
+      "weight": 1200,
+      "length": 30,
+      "width": 20,
+      "height": 10
     },
     "delivery": "shipping",
     "deliveryEstimate": {
@@ -7437,6 +7502,12 @@ Before an order's lines change (added, removed, quantities): allow or block.
     "carrier": "app:tcs",
     "shippingOptions": {
       "slot": "evening"
+    },
+    "parcel": {
+      "weight": 1200,
+      "length": 30,
+      "width": 20,
+      "height": 10
     },
     "delivery": "shipping",
     "deliveryEstimate": {
@@ -7602,6 +7673,12 @@ An order's lines changed.
     "shippingOptions": {
       "slot": "evening"
     },
+    "parcel": {
+      "weight": 1200,
+      "length": 30,
+      "width": 20,
+      "height": 10
+    },
     "delivery": "shipping",
     "deliveryEstimate": {
       "from": "2026-11-18",
@@ -7756,6 +7833,12 @@ The location's fulfilment app (3PL) is asked to fulfil lines of an order.
     "carrier": "app:tcs",
     "shippingOptions": {
       "slot": "evening"
+    },
+    "parcel": {
+      "weight": 1200,
+      "length": 30,
+      "width": 20,
+      "height": 10
     },
     "delivery": "shipping",
     "deliveryEstimate": {
@@ -7938,6 +8021,12 @@ Ask the fulfilment app to stop a fulfilment it accepted.
     "shippingOptions": {
       "slot": "evening"
     },
+    "parcel": {
+      "weight": 1200,
+      "length": 30,
+      "width": 20,
+      "height": 10
+    },
     "delivery": "shipping",
     "deliveryEstimate": {
       "from": "2026-11-18",
@@ -8111,6 +8200,12 @@ The shipment's carrier books it and returns its tracking number and label.
     "carrier": "app:tcs",
     "shippingOptions": {
       "slot": "evening"
+    },
+    "parcel": {
+      "weight": 1200,
+      "length": 30,
+      "width": 20,
+      "height": 10
     },
     "delivery": "shipping",
     "deliveryEstimate": {
@@ -8320,6 +8415,12 @@ The courier app that booked an order's shipment is asked to cancel it: the merch
     "carrier": "app:tcs",
     "shippingOptions": {
       "slot": "evening"
+    },
+    "parcel": {
+      "weight": 1200,
+      "length": 30,
+      "width": 20,
+      "height": 10
     },
     "delivery": "shipping",
     "deliveryEstimate": {
@@ -8766,6 +8867,12 @@ Lines of an order were fulfilled.
     "shippingOptions": {
       "slot": "evening"
     },
+    "parcel": {
+      "weight": 1200,
+      "length": 30,
+      "width": 20,
+      "height": 10
+    },
     "delivery": "shipping",
     "deliveryEstimate": {
       "from": "2026-11-18",
@@ -8926,6 +9033,12 @@ A fulfilment's tracking changed.
     "shippingOptions": {
       "slot": "evening"
     },
+    "parcel": {
+      "weight": 1200,
+      "length": 30,
+      "width": 20,
+      "height": 10
+    },
     "delivery": "shipping",
     "deliveryEstimate": {
       "from": "2026-11-18",
@@ -9085,6 +9198,12 @@ A fulfilment was delivered.
     "carrier": "app:tcs",
     "shippingOptions": {
       "slot": "evening"
+    },
+    "parcel": {
+      "weight": 1200,
+      "length": 30,
+      "width": 20,
+      "height": 10
     },
     "delivery": "shipping",
     "deliveryEstimate": {
@@ -9258,6 +9377,12 @@ Before a customer's return request is accepted: allow or block.
     "shippingOptions": {
       "slot": "evening"
     },
+    "parcel": {
+      "weight": 1200,
+      "length": 30,
+      "width": 20,
+      "height": 10
+    },
     "delivery": "shipping",
     "deliveryEstimate": {
       "from": "2026-11-18",
@@ -9417,6 +9542,12 @@ A customer asked to return lines of an order.
     "shippingOptions": {
       "slot": "evening"
     },
+    "parcel": {
+      "weight": 1200,
+      "length": 30,
+      "width": 20,
+      "height": 10
+    },
     "delivery": "shipping",
     "deliveryEstimate": {
       "from": "2026-11-18",
@@ -9573,6 +9704,12 @@ Before a refund is recorded: allow or block.
     "carrier": "app:tcs",
     "shippingOptions": {
       "slot": "evening"
+    },
+    "parcel": {
+      "weight": 1200,
+      "length": 30,
+      "width": 20,
+      "height": 10
     },
     "delivery": "shipping",
     "deliveryEstimate": {
@@ -9734,6 +9871,12 @@ A refund was recorded on an order.
     "carrier": "app:tcs",
     "shippingOptions": {
       "slot": "evening"
+    },
+    "parcel": {
+      "weight": 1200,
+      "length": 30,
+      "width": 20,
+      "height": 10
     },
     "delivery": "shipping",
     "deliveryEstimate": {
@@ -10157,6 +10300,12 @@ A draft order's invoice was paid, and its order made.
     "carrier": "app:tcs",
     "shippingOptions": {
       "slot": "evening"
+    },
+    "parcel": {
+      "weight": 1200,
+      "length": 30,
+      "width": 20,
+      "height": 10
     },
     "delivery": "shipping",
     "deliveryEstimate": {
@@ -11386,6 +11535,12 @@ A gift card paid part or all of an order.
     "shippingOptions": {
       "slot": "evening"
     },
+    "parcel": {
+      "weight": 1200,
+      "length": 30,
+      "width": 20,
+      "height": 10
+    },
     "delivery": "shipping",
     "deliveryEstimate": {
       "from": "2026-11-18",
@@ -12537,6 +12692,12 @@ The market's e-invoicing app issues the order's legal invoice (retried through t
     "shippingOptions": {
       "slot": "evening"
     },
+    "parcel": {
+      "weight": 1200,
+      "length": 30,
+      "width": 20,
+      "height": 10
+    },
     "delivery": "shipping",
     "deliveryEstimate": {
       "from": "2026-11-18",
@@ -13032,6 +13193,11 @@ Records many hooks share. A field inside one is asked for by its full path (`ord
 | `shippingMethod` | string length ≤ 100 | order |
 | `carrier` (optional) | string length ≤ 60 | order |
 | `shippingOptions` (optional) | { [string length ≤ 40]: string length ≤ 200 } | order |
+| `parcel` (optional) | object |  |
+| `parcel.weight` | number ≥ 0 | order |
+| `parcel.length` (optional) | number ≥ 0 | order |
+| `parcel.width` (optional) | number ≥ 0 | order |
+| `parcel.height` (optional) | number ≥ 0 | order |
 | `delivery` | "shipping" \| "local" \| "pickup" | order |
 | `deliveryEstimate` (optional) | object |  |
 | `deliveryEstimate.from` | string | order |

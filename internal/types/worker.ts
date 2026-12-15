@@ -517,6 +517,12 @@ export type THookTypes = {
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
           delivery: "shipping" | "local" | "pickup";
           deliveryEstimate?: {
             from: string;
@@ -682,6 +688,12 @@ export type THookTypes = {
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
           delivery: "shipping" | "local" | "pickup";
           deliveryEstimate?: {
             from: string;
@@ -1777,6 +1789,12 @@ export type THookTypes = {
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
           delivery: "shipping" | "local" | "pickup";
           deliveryEstimate?: {
             from: string;
@@ -1922,6 +1940,12 @@ export type THookTypes = {
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
           delivery: "shipping" | "local" | "pickup";
           deliveryEstimate?: {
             from: string;
@@ -2049,6 +2073,12 @@ export type THookTypes = {
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
           delivery: "shipping" | "local" | "pickup";
           deliveryEstimate?: {
             from: string;
@@ -2146,6 +2176,12 @@ export type THookTypes = {
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
           delivery: "shipping" | "local" | "pickup";
           deliveryEstimate?: {
             from: string;
@@ -2249,6 +2285,12 @@ export type THookTypes = {
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
           delivery: "shipping" | "local" | "pickup";
           deliveryEstimate?: {
             from: string;
@@ -2352,6 +2394,12 @@ export type THookTypes = {
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
           delivery: "shipping" | "local" | "pickup";
           deliveryEstimate?: {
             from: string;
@@ -2466,6 +2514,12 @@ export type THookTypes = {
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
           delivery: "shipping" | "local" | "pickup";
           deliveryEstimate?: {
             from: string;
@@ -2660,6 +2714,12 @@ export type THookTypes = {
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
           delivery: "shipping" | "local" | "pickup";
           deliveryEstimate?: {
             from: string;
@@ -2951,6 +3011,12 @@ export type THookTypes = {
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
           delivery: "shipping" | "local" | "pickup";
           deliveryEstimate?: {
             from: string;
@@ -3050,6 +3116,12 @@ export type THookTypes = {
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
           delivery: "shipping" | "local" | "pickup";
           deliveryEstimate?: {
             from: string;
@@ -3140,6 +3212,12 @@ export type THookTypes = {
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
           delivery: "shipping" | "local" | "pickup";
           deliveryEstimate?: {
             from: string;
@@ -3230,6 +3308,12 @@ export type THookTypes = {
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
           delivery: "shipping" | "local" | "pickup";
           deliveryEstimate?: {
             from: string;
@@ -3338,6 +3422,12 @@ export type THookTypes = {
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
           delivery: "shipping" | "local" | "pickup";
           deliveryEstimate?: {
             from: string;
@@ -3428,6 +3518,12 @@ export type THookTypes = {
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
           delivery: "shipping" | "local" | "pickup";
           deliveryEstimate?: {
             from: string;
@@ -3518,6 +3614,12 @@ export type THookTypes = {
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
           delivery: "shipping" | "local" | "pickup";
           deliveryEstimate?: {
             from: string;
@@ -3726,6 +3828,12 @@ export type THookTypes = {
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
           delivery: "shipping" | "local" | "pickup";
           deliveryEstimate?: {
             from: string;
@@ -3825,6 +3933,12 @@ export type THookTypes = {
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
           delivery: "shipping" | "local" | "pickup";
           deliveryEstimate?: {
             from: string;
@@ -3953,6 +4067,12 @@ export type THookTypes = {
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
           delivery: "shipping" | "local" | "pickup";
           deliveryEstimate?: {
             from: string;
@@ -4525,6 +4645,12 @@ export type THookTypes = {
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
           delivery: "shipping" | "local" | "pickup";
           deliveryEstimate?: {
             from: string;
@@ -4631,6 +4757,12 @@ export type THookTypes = {
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
           delivery: "shipping" | "local" | "pickup";
           deliveryEstimate?: {
             from: string;
@@ -4731,6 +4863,12 @@ export type THookTypes = {
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
           delivery: "shipping" | "local" | "pickup";
           deliveryEstimate?: {
             from: string;
@@ -4832,6 +4970,12 @@ export type THookTypes = {
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
           delivery: "shipping" | "local" | "pickup";
           deliveryEstimate?: {
             from: string;
@@ -4945,6 +5089,12 @@ export type THookTypes = {
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
           delivery: "shipping" | "local" | "pickup";
           deliveryEstimate?: {
             from: string;
@@ -5153,6 +5303,12 @@ export type THookTypes = {
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
           delivery: "shipping" | "local" | "pickup";
           deliveryEstimate?: {
             from: string;
