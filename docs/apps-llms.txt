@@ -168,7 +168,8 @@ Errors: `{ "error": { "code", "message" } }`, codes `unauthorized` (401), `inval
 Routes: `GET /shop`; `GET /markets` (read_markets); `GET /:resource`, `GET /:resource/:id` for
 `products`, `collections`, `inventory`, `locations`, `purchaseOrders` (with `supplier { _id, name,
 email }`, lines' `sku`/`quantity`/`cost`, `received`, `receivedAt`), `transfers` (read_inventory), `orders`
-(`salesChannel`, `locationId`, `risk`), `drafts`, `customers`, `companies`, `discounts`, `giftCards`,
+(`salesChannel`, `locationId`, `risk`, B2B `company`/`paymentTerms`/`dueAt`; `filters[company.id]`,
+`filters[dueAt][$lt]`), `drafts` (`company: { id, locationId }`: placed on its terms), `customers`, `companies`, `discounts`, `giftCards`,
 `blogs`, `articles` (read_content; `filters[blogId]`) (read scope; lists `{ results }` with `limit` ≤ 250,
 `offset`, `sort[field]=1|-1`, `filters[field]=value`: e.g. products `variants.sku`, customers
 `email`/`phone`, orders and drafts `number` (`1043`, `D1001`) or `search=`; orders carry `transactions`: each payment and refund with method, amount,
@@ -181,6 +182,9 @@ store has a location and every tracked variant's stock is at one, the default lo
 `POST /orders/:id/events { message }`, `/note { staffNote }`, `/tags { add | remove }`
 (write_orders); `POST /orders/:id/fulfill { trackingNumber?, carrier?, trackingUrl? }`
 (write_fulfillments); `POST /orders/:id/pay` (write_order_payments: paid outside Shintro);
+`POST /orders/:id/items { add?, quantities?, remove?, discount?: keep|reapply, notify? }` (write_orders: an unpaid
+cash on delivery order not yet shipping; stock, tax and total follow, shipping stays; orders/edit pre,
+orders/edited post; 409 otherwise);
 `POST /customers`, `PATCH /customers/:id` (write_customers; `addresses` ≤ 10, the first the default;
 `acceptsMarketing: true` only on a form sign-up's create, kept as `marketingConsent { source: "app:<handle>",
 at }`, never on a PATCH: 403), `POST /customers/:id/tags`, `/note` (write_customers); `POST /companies`
@@ -1049,6 +1053,14 @@ privacy/store-erase | post | mandatory |  | queue |
 - delivery: "shipping" | "local" | "pickup" [order]
 - salesChannel?: "online-store" | "buy-button" | "headless" | "draft" [order]
 - locationId?: id [order]
+- company?: object
+- company.id: id [order]
+- company.name: string length ≤ 200 [order]
+- company.locationId: string length ≤ 24 [order]
+- company.locationName: string length ≤ 100 [order]
+- company.taxId?: string length ≤ 50 [order]
+- paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90" [order]
+- dueAt?: date-time [order]
 - risk?: object
 - risk.level: "low" | "medium" | "high" [order]
 - risk.recommendation: "accept" | "review" | "cancel" [order]

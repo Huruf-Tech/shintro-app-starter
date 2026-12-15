@@ -556,6 +556,15 @@ export type THookTypes = {
           delivery: "shipping" | "local" | "pickup";
           salesChannel: "online-store" | "buy-button" | "headless" | "draft";
           locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
           risk?: {
             level: "low" | "medium" | "high";
             recommendation: "accept" | "review" | "cancel";
@@ -734,6 +743,15 @@ export type THookTypes = {
           delivery: "shipping" | "local" | "pickup";
           salesChannel: "online-store" | "buy-button" | "headless" | "draft";
           locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
           risk?: {
             level: "low" | "medium" | "high";
             recommendation: "accept" | "review" | "cancel";
@@ -1944,6 +1962,15 @@ export type THookTypes = {
           delivery: "shipping" | "local" | "pickup";
           salesChannel: "online-store" | "buy-button" | "headless" | "draft";
           locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
           risk?: {
             level: "low" | "medium" | "high";
             recommendation: "accept" | "review" | "cancel";
@@ -2156,6 +2183,15 @@ export type THookTypes = {
           delivery: "shipping" | "local" | "pickup";
           salesChannel: "online-store" | "buy-button" | "headless" | "draft";
           locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
           risk?: {
             level: "low" | "medium" | "high";
             recommendation: "accept" | "review" | "cancel";
@@ -2296,6 +2332,15 @@ export type THookTypes = {
           delivery: "shipping" | "local" | "pickup";
           salesChannel: "online-store" | "buy-button" | "headless" | "draft";
           locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
           risk?: {
             level: "low" | "medium" | "high";
             recommendation: "accept" | "review" | "cancel";
@@ -2406,6 +2451,15 @@ export type THookTypes = {
           delivery: "shipping" | "local" | "pickup";
           salesChannel: "online-store" | "buy-button" | "headless" | "draft";
           locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
           risk?: {
             level: "low" | "medium" | "high";
             recommendation: "accept" | "review" | "cancel";
@@ -2522,6 +2576,15 @@ export type THookTypes = {
           delivery: "shipping" | "local" | "pickup";
           salesChannel: "online-store" | "buy-button" | "headless" | "draft";
           locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
           risk?: {
             level: "low" | "medium" | "high";
             recommendation: "accept" | "review" | "cancel";
@@ -2638,6 +2701,15 @@ export type THookTypes = {
           delivery: "shipping" | "local" | "pickup";
           salesChannel: "online-store" | "buy-button" | "headless" | "draft";
           locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
           risk?: {
             level: "low" | "medium" | "high";
             recommendation: "accept" | "review" | "cancel";
@@ -2765,6 +2837,15 @@ export type THookTypes = {
           delivery: "shipping" | "local" | "pickup";
           salesChannel: "online-store" | "buy-button" | "headless" | "draft";
           locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
           risk?: {
             level: "low" | "medium" | "high";
             recommendation: "accept" | "review" | "cancel";
@@ -2972,6 +3053,15 @@ export type THookTypes = {
           delivery: "shipping" | "local" | "pickup";
           salesChannel: "online-store" | "buy-button" | "headless" | "draft";
           locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
           risk?: {
             level: "low" | "medium" | "high";
             recommendation: "accept" | "review" | "cancel";
@@ -3276,6 +3366,15 @@ export type THookTypes = {
           delivery: "shipping" | "local" | "pickup";
           salesChannel: "online-store" | "buy-button" | "headless" | "draft";
           locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
           risk?: {
             level: "low" | "medium" | "high";
             recommendation: "accept" | "review" | "cancel";
@@ -3388,6 +3487,15 @@ export type THookTypes = {
           delivery: "shipping" | "local" | "pickup";
           salesChannel: "online-store" | "buy-button" | "headless" | "draft";
           locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
           risk?: {
             level: "low" | "medium" | "high";
             recommendation: "accept" | "review" | "cancel";
@@ -3491,6 +3599,15 @@ export type THookTypes = {
           delivery: "shipping" | "local" | "pickup";
           salesChannel: "online-store" | "buy-button" | "headless" | "draft";
           locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
           risk?: {
             level: "low" | "medium" | "high";
             recommendation: "accept" | "review" | "cancel";
@@ -3594,6 +3711,15 @@ export type THookTypes = {
           delivery: "shipping" | "local" | "pickup";
           salesChannel: "online-store" | "buy-button" | "headless" | "draft";
           locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
           risk?: {
             level: "low" | "medium" | "high";
             recommendation: "accept" | "review" | "cancel";
@@ -3715,6 +3841,15 @@ export type THookTypes = {
           delivery: "shipping" | "local" | "pickup";
           salesChannel: "online-store" | "buy-button" | "headless" | "draft";
           locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
           risk?: {
             level: "low" | "medium" | "high";
             recommendation: "accept" | "review" | "cancel";
@@ -3818,6 +3953,15 @@ export type THookTypes = {
           delivery: "shipping" | "local" | "pickup";
           salesChannel: "online-store" | "buy-button" | "headless" | "draft";
           locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
           risk?: {
             level: "low" | "medium" | "high";
             recommendation: "accept" | "review" | "cancel";
@@ -3921,6 +4065,15 @@ export type THookTypes = {
           delivery: "shipping" | "local" | "pickup";
           salesChannel: "online-store" | "buy-button" | "headless" | "draft";
           locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
           risk?: {
             level: "low" | "medium" | "high";
             recommendation: "accept" | "review" | "cancel";
@@ -4024,6 +4177,15 @@ export type THookTypes = {
           delivery: "shipping" | "local" | "pickup";
           salesChannel: "online-store" | "buy-button" | "headless" | "draft";
           locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
           risk?: {
             level: "low" | "medium" | "high";
             recommendation: "accept" | "review" | "cancel";
@@ -4245,6 +4407,15 @@ export type THookTypes = {
           delivery: "shipping" | "local" | "pickup";
           salesChannel: "online-store" | "buy-button" | "headless" | "draft";
           locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
           risk?: {
             level: "low" | "medium" | "high";
             recommendation: "accept" | "review" | "cancel";
@@ -4357,6 +4528,15 @@ export type THookTypes = {
           delivery: "shipping" | "local" | "pickup";
           salesChannel: "online-store" | "buy-button" | "headless" | "draft";
           locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
           risk?: {
             level: "low" | "medium" | "high";
             recommendation: "accept" | "review" | "cancel";
@@ -4498,6 +4678,15 @@ export type THookTypes = {
           delivery: "shipping" | "local" | "pickup";
           salesChannel: "online-store" | "buy-button" | "headless" | "draft";
           locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
           risk?: {
             level: "low" | "medium" | "high";
             recommendation: "accept" | "review" | "cancel";
@@ -5151,6 +5340,15 @@ export type THookTypes = {
           delivery: "shipping" | "local" | "pickup";
           salesChannel: "online-store" | "buy-button" | "headless" | "draft";
           locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
           risk?: {
             level: "low" | "medium" | "high";
             recommendation: "accept" | "review" | "cancel";
@@ -5270,6 +5468,15 @@ export type THookTypes = {
           delivery: "shipping" | "local" | "pickup";
           salesChannel: "online-store" | "buy-button" | "headless" | "draft";
           locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
           risk?: {
             level: "low" | "medium" | "high";
             recommendation: "accept" | "review" | "cancel";
@@ -5383,6 +5590,15 @@ export type THookTypes = {
           delivery: "shipping" | "local" | "pickup";
           salesChannel: "online-store" | "buy-button" | "headless" | "draft";
           locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
           risk?: {
             level: "low" | "medium" | "high";
             recommendation: "accept" | "review" | "cancel";
@@ -5497,6 +5713,15 @@ export type THookTypes = {
           delivery: "shipping" | "local" | "pickup";
           salesChannel: "online-store" | "buy-button" | "headless" | "draft";
           locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
           risk?: {
             level: "low" | "medium" | "high";
             recommendation: "accept" | "review" | "cancel";
@@ -5623,6 +5848,15 @@ export type THookTypes = {
           delivery: "shipping" | "local" | "pickup";
           salesChannel: "online-store" | "buy-button" | "headless" | "draft";
           locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
           risk?: {
             level: "low" | "medium" | "high";
             recommendation: "accept" | "review" | "cancel";
@@ -5844,6 +6078,15 @@ export type THookTypes = {
           delivery: "shipping" | "local" | "pickup";
           salesChannel: "online-store" | "buy-button" | "headless" | "draft";
           locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
           risk?: {
             level: "low" | "medium" | "high";
             recommendation: "accept" | "review" | "cancel";
