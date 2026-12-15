@@ -392,6 +392,13 @@ never sends a secret back (only set or last 4), an empty one keeps the saved one
 erased on `app/uninstalled` and `privacy/store-erase`. Copy `apps/whatsapp/src/settings.ts` (payment
 apps: the payments kit's `fields`, `secret: true`).
 
+Policies: `apps/<handle>/legal/privacy.<lang>.md` and `terms.<lang>.md` (English required, others
+optional), front matter `title`, `description`, `updated` (YYYY-MM-DD), then `## Title {#id}` sections,
+paragraphs and `- ` lists; `{company}`, `{privacyEmail}`, `{privacy}`, `{terms}` fill in. shintro.com
+builds `/legal/apps/<handle>/privacy/` (and `/terms/`); app.json's `listing.privacy` / `listing.terms`
+link those (tests/apps/legal.test.ts). External apps host their own: what they receive and why, where
+it goes, what they keep and for how long, what they do on the privacy events, who to contact.
+
 Long work: every call ≤ 10 s, nothing runs on its own. Keep a service in step with post hooks (queued,
 retried; throw to retry); a first full sync runs from the settings screen page by page (a cursor in
 `ctx.db`, the screen loops with progress). Scheduled, delayed or background jobs: never (by design: they share Shintro's servers).
@@ -653,6 +660,7 @@ privacy/store-erase | post | mandatory |  | queue |
 - listing.screenshots?: list of string /^assets\// length ≤ 110 (Name a file in assets/) (≤ 10 items). Images in `assets/` (`assets/store.en.webp`).
 - listing.support: string /^(https:\/\/|mailto:)\S+$/ length ≤ 500. An https or mailto link for help.
 - listing.privacy?: string /^https:\/\/[^\s/?#]+\S*$/ length ≤ 500. Your privacy policy (https). Required when the app asks for a personal field or a personal scope.
+- listing.terms?: string /^https:\/\/[^\s/?#]+\S*$/ length ≤ 500. Your terms of service (https), if the app has its own.
 - provides?: list of "tax" | "payments" | "shipping" | "fulfilment" | "stock" | "e-invoicing" | "fraud" | "address" | "rates" | "messages" | "gift-cards" | "b2b-terms" | "search" | "translation" or objects (≤ 14). The provider contracts it implements: a module name, or an object with the module's options.
 - provides[].module: "tax" | "payments" | "shipping" | "fulfilment" | "stock" | "e-invoicing" | "fraud" | "address" | "rates" | "messages" | "gift-cards" | "b2b-terms" | "search" | "translation". The contract (see Provider contracts).
 - provides[].currencies?: list of currency (1–200 items). Payments: the currencies it takes (checkout offers it only for orders in them).

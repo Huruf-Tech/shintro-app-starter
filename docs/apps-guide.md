@@ -1187,6 +1187,59 @@ payload, so they take no `fields`.
 `app/disabled` and `app/uninstalled` reach you even though the install is off. Your obligations
 under the privacy events stand whether or not you subscribed to the data in question.
 
+### Privacy policy and terms
+
+`listing.privacy` links your privacy policy. It's required once the app asks for a personal field
+or a personal scope (`app/privacy-required`). `listing.terms` links your terms of service, if the
+app has its own. Both are https links, shown on the app's App Store page.
+
+**What the privacy policy covers**, in plain words a merchant can pass on to their shoppers:
+
+- who you are, and that you handle the store's data on the merchant's behalf;
+- what you receive from Shintro (the fields and scopes you ask for) and why;
+- where you send it (your servers, other services) and what you keep, for how long;
+- what you do on `privacy/customer-export`, `privacy/customer-erase`, `privacy/store-erase` and
+  `app/uninstalled`;
+- what the optional scopes the merchant approves let the app do (refunds, discounts …);
+- how to reach you about privacy.
+
+**External apps** host both pages on their own site.
+
+**Internal apps** keep theirs in the app's folder, and shintro.com builds the pages from it:
+
+```
+apps/<handle>/legal/
+  privacy.en.md      the privacy policy; privacy.ar.md … per language (English shows meanwhile)
+  terms.en.md        its terms of service (optional), the same way
+```
+
+app.json links them: `"privacy": "https://shintro.com/legal/apps/<handle>/privacy/"` and
+`"terms": "https://shintro.com/legal/apps/<handle>/terms/"`. Each file is front matter, then the text:
+
+```md
+---
+title: Stripe Privacy Policy
+description: How the Stripe app for Shintro stores handles information.
+updated: 2026-12-15
+---
+The intro. {company}, {email} and {privacyEmail} become Shintro's details; {privacy} and {terms}
+link Shintro's own Privacy Policy and Terms of Service.
+
+## What the app keeps {#kept}
+
+A paragraph.
+
+- A list item.
+- Another.
+```
+
+`description` is one line, for search engines and the card on shintro.com/legal/. The text has
+`## ` sections (give each an `{#id}` anchor, the same in every language), paragraphs and `- `
+lists, blocks separated by a blank line. `tests/apps/legal.test.ts` checks the files and the
+listing links. The pages (`/legal/apps/<handle>/privacy/`, in every language) go live with the
+next homepage build (`npm run build` in public/homepage), listed on the Legal page, in the sitemap
+and in llms.txt.
+
 ## 11. Payment apps
 
 `"provides": [{ "module": "payments", "currencies": ["PKR", "USD"], "refunds"?: "partial" | "whole" |
@@ -1643,6 +1696,7 @@ apps/<handle>/
     screens.ts       the dashboard screens and the screen API (and checkout embed pages)
     types.ts         the API's objects and what the app keeps
   package/           app.json, locales, assets, blocks: the zip and its App Store listing
+  legal/             its privacy policy and terms, if it has them (see "Privacy policy and terms")
 ```
 
 **`worker.ts` only attaches.** It's the same five lines in every app:
@@ -13675,6 +13729,7 @@ access) to approve it. Hook payloads need no scope.
 | `listing.screenshots` | list of string /^assets\// length ≤ 110 (Name a file in assets/) (≤ 10 items) |  | Images in `assets/` (`assets/store.en.webp`). |
 | `listing.support` | string /^(https:\/\/\|mailto:)\S+$/ length ≤ 500 | yes | An https or mailto link for help. |
 | `listing.privacy` | string /^https:\/\/[^\s/?#]+\S*$/ length ≤ 500 |  | Your privacy policy (https). Required when the app asks for a personal field or a personal scope. |
+| `listing.terms` | string /^https:\/\/[^\s/?#]+\S*$/ length ≤ 500 |  | Your terms of service (https), if the app has its own. |
 | `provides` | list of "tax" \| "payments" \| "shipping" \| "fulfilment" \| "stock" \| "e-invoicing" \| "fraud" \| "address" \| "rates" \| "messages" \| "gift-cards" \| "b2b-terms" \| "search" \| "translation" or objects (≤ 14) |  | The provider contracts it implements: a module name, or an object with the module's options. |
 | `provides[].module` | "tax" \| "payments" \| "shipping" \| "fulfilment" \| "stock" \| "e-invoicing" \| "fraud" \| "address" \| "rates" \| "messages" \| "gift-cards" \| "b2b-terms" \| "search" \| "translation" | yes | The contract (see Provider contracts). |
 | `provides[].currencies` | list of currency (1–200 items) |  | Payments: the currencies it takes (checkout offers it only for orders in them). |
