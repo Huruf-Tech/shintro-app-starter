@@ -611,7 +611,7 @@ write: you get a 400 with its message (or a 502 or 503 when it failed).
 |---|---|---|
 | `GET /shop` | any install | the store's name, currency, languages, its public `domain` and `url` (its live primary domain, else its Shintro address), and `domains`: every address it answers on (its Shintro one first, then its verified custom domains), for your framed pages' `frame-ancestors` |
 | `GET /markets` | `read_markets` | the store's markets, each with `addresses`: per language, the `prefix` its pages take (`""`, `/ar`, `/en-ae`) and its home `url` |
-| `GET /:resource`, `GET /:resource/:id` | read of it | `products`, `collections`, `inventory`, `locations` (`read_inventory`: their names for inventory's location ids), `purchaseOrders` (`read_inventory`: `number`, `status`, `supplier { _id, name, email }`, `locationId`, `lines` with `sku`, `quantity` and `cost`, `received` by variant id, `expectedAt`, `receivedAt`), `transfers` (`read_inventory`), `orders` (with `salesChannel`: `online-store`, `buy-button`, `headless` or `draft`; `locationId` when it's about one location; `risk` when a fraud and risk app rated it; B2B `company`, `paymentTerms` and `dueAt`, with `filters[company.id]` and `filters[dueAt][$lt]` for overdue ones), `drafts` (`read_orders`), `customers`, `companies`, `discounts`, `giftCards`, `blogs` and `articles` (`read_content`; `filters[blogId]`); `filters[number]=1043` (orders, drafts `D1001`, purchase orders, transfers) and `search=` on orders and drafts find one by its number; `GET /products?channel=app:<your handle>` lists only the products on your sales channel (§7); products carry their page's `url`, and `?market=<handle>` (on lists and one product) keeps those the market sells, with that market's `url` and each variant's `marketPrice` `{ price, compareAtPrice }` in its currency (`market.currency`) |
+| `GET /:resource`, `GET /:resource/:id` | read of it | `products`, `collections`, `inventory`, `locations` (`read_inventory`: their names for inventory's location ids), `purchaseOrders` (`read_inventory`: `number`, `status`, `supplier { _id, name, email }`, `locationId`, `lines` with `sku`, `quantity` and `cost`, `received` by variant id, `expectedAt`, `receivedAt`), `transfers` (`read_inventory`), `orders` (with `salesChannel`: `online-store`, `buy-button`, `headless` or `draft`; `locationId` when it's about one location; `risk` when a fraud and risk app rated it; B2B `company`, `paymentTerms` and `dueAt`, with `filters[company.id]` and `filters[dueAt][$lt]` for overdue ones), `drafts` (`read_orders`; `totals { currency, lines, subtotal, discountTotal, shippingTotal, taxTotal, taxIncluded, total }` as of its last save, as its hooks have them; a completed draft's order keeps its tags), `customers`, `companies`, `discounts`, `giftCards`, `blogs` and `articles` (`read_content`; `filters[blogId]`); `filters[number]=1043` (orders, drafts `D1001`, purchase orders, transfers) and `search=` on orders and drafts find one by its number; `GET /products?channel=app:<your handle>` lists only the products on your sales channel (§7); products carry their page's `url`, and `?market=<handle>` (on lists and one product) keeps those the market sells, with that market's `url` and each variant's `marketPrice` `{ price, compareAtPrice }` in its currency (`market.currency`) |
 | `POST /products`, `PATCH /products/:id` | `write_products` | create and change products (the dashboard's rules and hooks) |
 | `POST /collections`, `PATCH /collections/:id` | `write_products` | create and change collections |
 | `POST /inventory/adjust` `{ locationId?, changes[≤100] }` | `write_inventory` | adjust stock by difference, at `locationId` or else the store's default location (the total and that location's level move together); a change for a variant that doesn't exist is a `404` naming it, and then nothing in the call is changed |
@@ -631,6 +631,9 @@ write: you get a 400 with its message (or a 502 or 503 when it failed).
 | `POST /customers` `{ email, firstName?, lastName?, phone?, addresses?, acceptsMarketing?, note?, tags? }` | `write_customers` | add a customer (`201 { _id }`; `400` when the email is taken: find them with `filters[email]`); `addresses` (≤ 10, the first is the default: `name`, `address1`, `city`, `country` and optional `company`, `address2`, `province`, `zip`, `phone`); `acceptsMarketing: true` only when they signed up for emails in your form, and the record keeps where that came from (`marketingConsent: { source: "app:<handle>", at }`) |
 | `PATCH /customers/:id` | `write_customers` | change a customer (only the fields sent); `acceptsMarketing: false` when they unsubscribe in your tool. Never `true` (`403 consent`): an app can't subscribe an existing customer; they subscribe on the store |
 | `POST /customers/:id/tags`, `POST /customers/:id/note` | `write_customers` | tags, the note |
+| `PATCH /customers/:id` `{ acceptsMarketing | acceptsSmsMarketing }` | `write_customers` | consent: `false` unsubscribes anyone; `true` subscribes again only a customer **your app** unsubscribed (`marketingConsent` / `smsConsent` `{ source: "app:<handle>", at, subscribed: false }`), else `403 consent`. SMS needs a phone number (`400`). Each change is recorded with its source and time, and on the customer's timeline |
+| `POST /customers/:id/events` `{ type, message, at? }` | `write_customers` | an event on the customer's timeline in the dashboard (`type` yours, like `email.opened`; the last 200 kept), shown with your app's name |
+| `GET /segments`, `GET /segments/:id/customers?limit&after` | `read_customers` | the store's segments, and a segment's customers matched now: by id order, `limit` ≤ 250, `after` the last id (`next` in the answer). At most 30 member reads a minute per app and store (`429`); a slow query answers `503 busy`. No join/leave events: read a segment again when you need it |
 | `POST /companies` `{ name, externalId?, contacts?, mainContact?, locations, note?, tags? }` | `write_companies` | add a B2B company with at least one location (`201 { _id }`; `400` when `externalId` is taken) |
 | `POST /companies/:id/locations` `{ name, shippingAddress?, billingSameAsShipping?, billingAddress?, taxId?, taxExempt?, paymentTerms?, shipToAnyAddress?, submitAsDraft? }` | `write_companies` | add a location to a company (≤ 50; `201 { id }`) |
 | `POST /giftCards` `{ amount, customerEmail?, note?, expiresAt?, send? }` | `write_gift_cards` (the owner approves it) | issue a gift card in the store's currency (`amount` in minor units): `201 { _id, code, last4, currency }`, the code only this once; `send: true` emails it to `customerEmail`. At most 100 a day per app and store (`429`) |
@@ -14178,10 +14181,16 @@ Records many hooks share. A field inside one is asked for by its full path (`ord
 | `addresses` | [Address](#address) |  |
 | `note` (optional) | string length ≤ 5,000 | personal |
 | `acceptsMarketing` | boolean | order |
+| `acceptsSmsMarketing` (optional) | boolean | order |
 | `tags` | list of string length ≤ 255 (≤ 250 items) | order |
 | `marketingConsent` (optional) | object |  |
 | `marketingConsent.source` | string length ≤ 60 | order |
 | `marketingConsent.at` | date-time | order |
+| `marketingConsent.subscribed` (optional) | boolean | order |
+| `smsConsent` (optional) | object |  |
+| `smsConsent.source` | string length ≤ 60 | order |
+| `smsConsent.at` | date-time | order |
+| `smsConsent.subscribed` (optional) | boolean | order |
 | `ordersCount` | integer ≥ 0 | order |
 | `totalSpent` | money | order |
 | `storeCredit` | money | order |
@@ -14200,6 +14209,7 @@ Records many hooks share. A field inside one is asked for by its full path (`ord
 | `addresses` | [Address](#address) |  |
 | `note` (optional) | string length ≤ 5,000 | personal |
 | `acceptsMarketing` | boolean | order |
+| `acceptsSmsMarketing` (optional) | boolean | order |
 | `tags` | list of string length ≤ 255 (≤ 250 items) | order |
 
 #### Company

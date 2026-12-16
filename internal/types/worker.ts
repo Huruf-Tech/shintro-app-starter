@@ -1447,10 +1447,17 @@ export type THookTypes = {
           }>;
           note?: string;
           acceptsMarketing: boolean;
+          acceptsSmsMarketing?: boolean;
           tags: string[];
           marketingConsent?: {
             source: string;
             at: string;
+            subscribed?: boolean;
+          };
+          smsConsent?: {
+            source: string;
+            at: string;
+            subscribed?: boolean;
           };
           ordersCount: number;
           totalSpent: number;
@@ -1482,6 +1489,7 @@ export type THookTypes = {
           }>;
           note?: string;
           acceptsMarketing: boolean;
+          acceptsSmsMarketing?: boolean;
           tags: string[];
         };
       };
@@ -1513,10 +1521,17 @@ export type THookTypes = {
           }>;
           note?: string;
           acceptsMarketing: boolean;
+          acceptsSmsMarketing?: boolean;
           tags: string[];
           marketingConsent?: {
             source: string;
             at: string;
+            subscribed?: boolean;
+          };
+          smsConsent?: {
+            source: string;
+            at: string;
+            subscribed?: boolean;
           };
           ordersCount: number;
           totalSpent: number;
@@ -1573,10 +1588,17 @@ export type THookTypes = {
           }>;
           note?: string;
           acceptsMarketing: boolean;
+          acceptsSmsMarketing?: boolean;
           tags: string[];
           marketingConsent?: {
             source: string;
             at: string;
+            subscribed?: boolean;
+          };
+          smsConsent?: {
+            source: string;
+            at: string;
+            subscribed?: boolean;
           };
           ordersCount: number;
           totalSpent: number;
@@ -1613,10 +1635,17 @@ export type THookTypes = {
           }>;
           note?: string;
           acceptsMarketing: boolean;
+          acceptsSmsMarketing?: boolean;
           tags: string[];
           marketingConsent?: {
             source: string;
             at: string;
+            subscribed?: boolean;
+          };
+          smsConsent?: {
+            source: string;
+            at: string;
+            subscribed?: boolean;
           };
           ordersCount: number;
           totalSpent: number;

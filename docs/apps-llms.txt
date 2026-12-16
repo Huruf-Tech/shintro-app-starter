@@ -169,7 +169,7 @@ Routes: `GET /shop`; `GET /markets` (read_markets); `GET /:resource`, `GET /:res
 `products`, `collections`, `inventory`, `locations`, `purchaseOrders` (with `supplier { _id, name,
 email }`, lines' `sku`/`quantity`/`cost`, `received`, `receivedAt`), `transfers` (read_inventory), `orders`
 (`salesChannel`, `locationId`, `risk`, B2B `company`/`paymentTerms`/`dueAt`; `filters[company.id]`,
-`filters[dueAt][$lt]`), `drafts` (`company: { id, locationId }`: placed on its terms), `customers`, `companies`, `discounts`, `giftCards`,
+`filters[dueAt][$lt]`), `drafts` (`totals` as of its last save; `company: { id, locationId }`: placed on its terms), `customers`, `companies`, `discounts`, `giftCards`,
 `blogs`, `articles` (read_content; `filters[blogId]`) (read scope; lists `{ results }` with `limit` ≤ 250,
 `offset`, `sort[field]=1|-1`, `filters[field]=value`: e.g. products `variants.sku`, customers
 `email`/`phone`, orders and drafts `number` (`1043`, `D1001`) or `search=`; orders carry `transactions`: each payment and refund with method, amount,
@@ -182,10 +182,13 @@ store has a location and every tracked variant's stock is at one, the default lo
 `POST /orders/:id/events { message }`, `/note { staffNote }`, `/tags { add | remove }`
 (write_orders); `POST /orders/:id/fulfill { trackingNumber?, carrier?, trackingUrl? }`
 (write_fulfillments); `POST /orders/:id/pay` (write_order_payments: paid outside Shintro);
+`POST /customers/:id/events { type, message, at? }` (write_customers: the customer's timeline);
+`GET /segments`, `GET /segments/:id/customers?limit≤250&after` (read_customers; 30/min, 503 busy);
 `POST /orders/:id/items { add?, quantities?, remove?, discount?: keep|reapply, notify? }` (write_orders: an unpaid
 cash on delivery order not yet shipping; stock, tax and total follow, shipping stays; orders/edit pre,
 orders/edited post; 409 otherwise);
-`POST /customers`, `PATCH /customers/:id` (write_customers; `addresses` ≤ 10, the first the default;
+`POST /customers`, `PATCH /customers/:id` (write_customers; `acceptsSmsMarketing` with a phone; `true` on PATCH only
+for a customer your app unsubscribed, else 403; `addresses` ≤ 10, the first the default;
 `acceptsMarketing: true` only on a form sign-up's create, kept as `marketingConsent { source: "app:<handle>",
 at }`, never on a PATCH: 403), `POST /customers/:id/tags`, `/note` (write_customers); `POST /companies`
 (with ≥ 1 location), `POST /companies/:id/locations` (write_companies); `POST /giftCards { amount, customerEmail?,
@@ -1247,10 +1250,16 @@ privacy/store-erase | post | mandatory |  | queue |
 - addresses: Address
 - note?: string length ≤ 5,000 [personal]
 - acceptsMarketing: boolean [order]
+- acceptsSmsMarketing?: boolean [order]
 - tags: list of string length ≤ 255 (≤ 250 items) [order]
 - marketingConsent?: object
 - marketingConsent.source: string length ≤ 60 [order]
 - marketingConsent.at: date-time [order]
+- marketingConsent.subscribed?: boolean [order]
+- smsConsent?: object
+- smsConsent.source: string length ≤ 60 [order]
+- smsConsent.at: date-time [order]
+- smsConsent.subscribed?: boolean [order]
 - ordersCount: integer ≥ 0 [order]
 - totalSpent: money [order]
 - storeCredit: money [order]
@@ -1266,6 +1275,7 @@ privacy/store-erase | post | mandatory |  | queue |
 - addresses: Address
 - note?: string length ≤ 5,000 [personal]
 - acceptsMarketing: boolean [order]
+- acceptsSmsMarketing?: boolean [order]
 - tags: list of string length ≤ 255 (≤ 250 items) [order]
 
 ### Company
