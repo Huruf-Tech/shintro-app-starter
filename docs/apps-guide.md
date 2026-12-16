@@ -604,7 +604,16 @@ Codes: `unauthorized`, `invalid_json`, `invalid`, `scope`, `forbidden`, `not_fou
 `replayed`, `rate_limited`, `too_large`, `expired`, `invalid_channel` (a `channel` that isn't yours),
 `invalid_market` (no active market has that handle), `suspended` (Shintro suspended that scope for
 your app on every store, with the reason: contact Shintro), `limit` (past a limit the merchant set
-for your app, such as refunds a day).
+for your app, such as refunds a day), `idempotency_mismatch`, `in_progress`.
+
+**Retries without doubles.** The money endpoints (`POST /giftCards`, `POST /discounts`, `POST /drafts`,
+`POST /orders/:id/pay`, `POST /orders/:id/items`) take an `Idempotency-Key` header (8–200 of
+`A-Za-z0-9_.:-`, your own, such as your tool's step id). The first request with it runs; the same key
+from your app on the same store within 24 hours answers the first result again, with
+`Idempotent-Replayed: true`, and makes nothing new (a gift card's code included). The same key with
+another body is a `422 idempotency_mismatch`; while the first is still running, `409 in_progress`
+(try again shortly). A request that failed keeps nothing, so retrying it runs it. Refunds, cancels and
+draft completion keep their own `key` in the body.
 
 **Everything you do is visible.** Each write is an entry in the store's Activity log under your app's
 name (the action, the record, when; 90 days), and every call is counted in the install's access
@@ -631,20 +640,23 @@ write: you get a 400 with its message (or a 502 or 503 when it failed).
 | `POST /drafts`, `PATCH /drafts/:id` | `write_draft_orders` | draft orders, as the dashboard's form sends them (`POST` answers `{ _id, number }`); `company: { id, locationId }` makes it a company's: completing it unpaid places the order on the location's payment terms (or the b2b-terms app's, after its credit check), with `company`, `paymentTerms` and `dueAt` on the order; a tax-exempt location pays no tax |
 | `POST /drafts/:id/invoice` `{ to?, message? }` | `write_draft_orders` | email the draft's payment link; answers `{ link }` |
 | `POST /drafts/:id/complete` `{ paid, key }` | `write_draft_orders` | the draft becomes an order (`paid`: paid outside Shintro); `{ number, orderId }` |
-| `POST /discounts`, `PATCH /discounts/:id` | `write_discounts` | discounts (a code or automatic), checked like the dashboard's; `active: false` turns one off |
+| `POST /discounts`, `PATCH /discounts/:id` | `write_discounts` | discounts (a code or automatic), checked like the dashboard's; `active: false` turns one off. `Idempotency-Key` makes a retry safe (above) |
+| `DELETE /discounts/:id` | `write_discounts` | delete a discount **your app** created (another's, or the merchant's, is a `404`); `GET /discounts` lists them all |
+| `GET /checkouts?abandoned=true&marketing?&since?&idleMinutes?&limit?&offset?` | `read_checkouts` | abandoned checkouts: carts that reached checkout's contact step (an email) and weren't ordered, idle at least `idleMinutes` (default 60, 15–10080), newest first, `limit` ≤ 100; each `{ id, email, acceptsMarketing, customer?, lines [{ productId, variantId, quantity }], discountCode?, updatedAt, recoveryUrl }`. `marketing=true` keeps only shoppers who ticked "Email me with news and offers": send recovery emails only to them. Carts go after 30 days |
 | `POST /orders/:id/events` `{ message }` | `write_orders` | an event on the order's timeline |
 | `POST /orders/:id/note` `{ staffNote }` | `write_orders` | the staff note |
 | `POST /orders/:id/tags` `{ add }` or `{ remove }` | `write_orders` | tags (≤ 10 a call) |
 | `POST /orders/:id/fulfill` `{ trackingNumber?, carrier?, trackingUrl? }` | `write_fulfillments` | fulfil (the customer is emailed) |
 | `POST /customers` `{ email, firstName?, lastName?, phone?, addresses?, acceptsMarketing?, note?, tags? }` | `write_customers` | add a customer (`201 { _id }`; `400` when the email is taken: find them with `filters[email]`); `addresses` (≤ 10, the first is the default: `name`, `address1`, `city`, `country` and optional `company`, `address2`, `province`, `zip`, `phone`); `acceptsMarketing: true` only when they signed up for emails in your form and confirmed it (double opt-in), never for contacts imported or added in another service or for an action another tool runs ([app policy](app-policy.md) §5.2); the record keeps where that came from (`marketingConsent: { source: "app:<handle>", at, subscribed }`) |
-| `PATCH /customers/:id` | `write_customers` | change a customer (only the fields sent); `acceptsMarketing: false` when they unsubscribe in your tool. Never `true` (`403 consent`): an app can't subscribe an existing customer; they subscribe on the store |
+| `PATCH /customers/:id` | `write_customers` | change a customer (only the fields sent); `acceptsMarketing: false` when they unsubscribe in your tool. Never `true` (`403 consent`): an app can't subscribe an existing customer; they subscribe on the store, or confirm Shintro's email (next row) |
+| `POST /customers/:id/marketing-confirmation` `{ language? }` | `write_customers` | double opt-in for an existing customer: Shintro emails them "Confirm your subscription" (the store's look and sender), and they're subscribed only when they confirm on Shintro's page, recorded with your app as the source (`marketingConsent: { source: "confirmation:<handle>", at, subscribed: true }`) and on their timeline. Answers `{ status: "sent" }`, or `"subscribed"` when they are already. One email per customer a day (`429`), 500 a day per app and store. You never set the consent yourself |
 | `POST /customers/:id/tags`, `POST /customers/:id/note` | `write_customers` | tags, the note |
 | `PATCH /customers/:id` `{ acceptsMarketing | acceptsSmsMarketing }` | `write_customers` | consent: `false` unsubscribes anyone; `true` subscribes again only a customer **your app** unsubscribed (`marketingConsent` / `smsConsent` `{ source: "app:<handle>", at, subscribed: false }`), else `403 consent`. SMS needs a phone number (`400`). Each change is recorded with its source and time, and on the customer's timeline |
 | `POST /customers/:id/events` `{ type, message, at? }` | `write_customers` | an event on the customer's timeline in the dashboard (`type` yours, like `email.opened`; the last 200 kept), shown with your app's name |
 | `GET /segments`, `GET /segments/:id/customers?limit&after` | `read_customers` | the store's segments, and a segment's customers matched now: by id order, `limit` ≤ 250, `after` the last id (`next` in the answer). At most 30 member reads a minute per app and store (`429`); a slow query answers `503 busy`. No join/leave events: read a segment again when you need it |
 | `POST /companies` `{ name, externalId?, contacts?, mainContact?, locations, note?, tags? }` | `write_companies` | add a B2B company with at least one location (`201 { _id }`; `400` when `externalId` is taken) |
 | `POST /companies/:id/locations` `{ name, shippingAddress?, billingSameAsShipping?, billingAddress?, taxId?, taxExempt?, paymentTerms?, shipToAnyAddress?, submitAsDraft? }` | `write_companies` | add a location to a company (≤ 50; `201 { id }`) |
-| `POST /giftCards` `{ amount, customerEmail?, note?, expiresAt?, send? }` | `write_gift_cards` (the owner approves it) | issue a gift card in the store's currency (`amount` in minor units): `201 { _id, code, last4, currency }`, the code only this once; `send: true` emails it to `customerEmail`. At most 100 a day per app and store (`429`) |
+| `POST /giftCards` `{ amount, customerEmail?, note?, expiresAt?, send? }` | `write_gift_cards` (the owner approves it) | issue a gift card in the store's currency (`amount` in minor units): `201 { _id, code, last4, currency }`, the code only this once (or again for a retry with the same `Idempotency-Key`); `send: true` emails it to `customerEmail`. At most 100 a day per app and store (`429`) |
 | `POST /articles` `{ blogId, title, handle?, body?, excerpt?, author?, tags?, status?, publishedAt?, image? }`, `PATCH /articles/:id` | `write_content` | a blog post: `body` is Markdown; `handle` from the title when missing; `status: "published"` puts it on the store at once (`publishedAt` now unless given); `image: { url, alt? }` is downloaded into the store's media (as an upload is checked) |
 | `GET/POST /content/:type/entries`, `PATCH/DELETE /content/entries/:id` | your own content types | entries of your `contentTypes` |
 | `PUT /metafields` `{ owner, id, key, value }` | read of the owner | your declared metafields (`null` removes) |
@@ -1620,6 +1632,8 @@ projection and limits as the signed Admin API.
    (without `Cookie` and `Authorization`) and return a `Response`.
 3. **`ctx`:**
    - `store`: `{ id, name, currency, language }` (not on screens: they fetch through the screen API);
+   - `scopes`: the permissions the store granted your app now, optional ones once ticked (read within
+     10 seconds of a change), so a screen or hook can tell what's on without waiting for `app/updated`;
    - `api`: `get`, `delete (path)`, `post`, `put`, `patch (path, body)`, Admin API paths without
      `/appApi/api` (`"/products?limit=10"`); resolves the JSON, throws `AppApiError(status, code,
      message)`;
@@ -5483,6 +5497,7 @@ Checkout's first step was filled in: the shopper's email and address (Google's b
 | `eventId` | string length ≤ 80 | store |
 | `cart` | [Cart](#cart) |  |
 | `recoveryUrl` (optional) | string length ≤ 500 | personal |
+| `acceptsMarketing` (optional) | boolean | order |
 | `paymentMethod` (optional) | string length ≤ 60 | order |
 | `consent` (optional) | object |  |
 | `consent.analytics` | boolean | order |
@@ -5616,6 +5631,7 @@ A delivery choice was made at checkout (Google's add_shipping_info).
 | `eventId` | string length ≤ 80 | store |
 | `cart` | [Cart](#cart) |  |
 | `recoveryUrl` (optional) | string length ≤ 500 | personal |
+| `acceptsMarketing` (optional) | boolean | order |
 | `paymentMethod` (optional) | string length ≤ 60 | order |
 | `consent` (optional) | object |  |
 | `consent.analytics` | boolean | order |
@@ -5749,6 +5765,7 @@ The shopper pressed Pay with a way to pay, before the order is placed (Meta's Ad
 | `eventId` | string length ≤ 80 | store |
 | `cart` | [Cart](#cart) |  |
 | `recoveryUrl` (optional) | string length ≤ 500 | personal |
+| `acceptsMarketing` (optional) | boolean | order |
 | `paymentMethod` (optional) | string length ≤ 60 | order |
 | `consent` (optional) | object |  |
 | `consent.analytics` | boolean | order |
@@ -10657,7 +10674,7 @@ A draft order's invoice was sent, with its payment link (it works until the draf
 
 #### `drafts/invoice-paid` (post)
 
-A draft order's invoice was paid, and its order made.
+A draft order's invoice was paid: sent once the order's payment succeeds (a card or gateway settled, or the order marked paid for cash on delivery or a bank transfer), not when the order is placed.
 
 | | |
 |---|---|
@@ -11315,7 +11332,7 @@ A sample answer:
 
 #### `customers/update` (post)
 
-A customer was saved.
+A customer was saved. `changes`: the fields that changed (names only) and the tags added and removed.
 
 | | |
 |---|---|
@@ -11329,6 +11346,10 @@ A customer was saved.
 | Field | Type | Data |
 |---|---|---|
 | `customer` | [Customer](#customer) |  |
+| `changes` (optional) | object |  |
+| `changes.fields` | list of string length ≤ 60 (≤ 100 items) | store |
+| `changes.tags.added` | list of string length ≤ 255 (≤ 250 items) | order |
+| `changes.tags.removed` | list of string length ≤ 255 (≤ 250 items) | order |
 
 **Answer:** none. Any 2xx acknowledges it.
 
@@ -14491,6 +14512,7 @@ access) to approve it. Hook payloads need no scope.
 | `read_fulfillments` | read | See fulfilments and their tracking | `fulfillments` | yes |  |
 | `write_fulfillments` | write | Fulfil orders and update tracking | `fulfillments` | yes |  |
 | `write_payments` | write | Resolve and reject payment sessions for your orders | `paymentSessions` |  | yes |
+| `read_checkouts` | read | See abandoned checkouts: the email, items and recovery link | `checkouts` | yes |  |
 | `read_customers` | read | See customers and segments | `customers`, `segments` | yes |  |
 | `write_customers` | write | Add, change and delete customers, and their store credit | `customers`, `segments`, `storeCredit` | yes | yes |
 | `read_companies` | read | See companies (B2B) and their locations | `companies` | yes |  |
@@ -14539,8 +14561,8 @@ access) to approve it. Hook payloads need no scope.
 | `provides[].channels` | list of ("email" \| "sms" \| "whatsapp") (1–3 items) |  | Messages: the channels it sends on. |
 | `provides[].refunds` | "partial" \| "whole" \| "none" |  | Payments: `partial` (default), `whole` (only whole payments) or `none` (refunds happen in the gateway's portal). |
 | `provides[].checkoutOrigins` | list of string length ≤ 300 (1–10 items) |  | Payments: the https origins it sends shoppers to pay on, besides its own url's. |
-| `scopes` | list of ("read_products" \| "write_products" \| "read_inventory" \| "write_inventory" \| "read_orders" \| "write_orders" \| "write_cancellations" \| "write_refunds" \| "write_draft_orders" \| "write_order_payments" \| "read_fulfillments" \| "write_fulfillments" \| "write_payments" \| "read_customers" \| "write_customers" \| "read_companies" \| "write_companies" \| "read_discounts" \| "write_discounts" \| "read_gift_cards" \| "write_gift_cards" \| "read_subscriptions" \| "write_subscriptions" \| "read_content" \| "write_content" \| "read_markets" \| "read_shipping" \| "read_translations" \| "write_translations") (≤ 29 items) |  | Admin API scopes it needs (see Scopes). Hook payloads need no scope: they're governed by `fields`. |
-| `optionalScopes` | list of ("read_products" \| "write_products" \| "read_inventory" \| "write_inventory" \| "read_orders" \| "write_orders" \| "write_cancellations" \| "write_refunds" \| "write_draft_orders" \| "write_order_payments" \| "read_fulfillments" \| "write_fulfillments" \| "write_payments" \| "read_customers" \| "write_customers" \| "read_companies" \| "write_companies" \| "read_discounts" \| "write_discounts" \| "read_gift_cards" \| "write_gift_cards" \| "read_subscriptions" \| "write_subscriptions" \| "read_content" \| "write_content" \| "read_markets" \| "read_shipping" \| "read_translations" \| "write_translations") (≤ 29 items) |  | Admin API scopes it works without: the merchant ticks them at install and can switch them off or on later (a call needing one that's off answers `403 scope`; `app/updated` lists the scopes it holds). Never also in `scopes`, never a provider contract's. |
+| `scopes` | list of ("read_products" \| "write_products" \| "read_inventory" \| "write_inventory" \| "read_orders" \| "write_orders" \| "write_cancellations" \| "write_refunds" \| "write_draft_orders" \| "write_order_payments" \| "read_fulfillments" \| "write_fulfillments" \| "write_payments" \| "read_checkouts" \| "read_customers" \| "write_customers" \| "read_companies" \| "write_companies" \| "read_discounts" \| "write_discounts" \| "read_gift_cards" \| "write_gift_cards" \| "read_subscriptions" \| "write_subscriptions" \| "read_content" \| "write_content" \| "read_markets" \| "read_shipping" \| "read_translations" \| "write_translations") (≤ 30 items) |  | Admin API scopes it needs (see Scopes). Hook payloads need no scope: they're governed by `fields`. |
+| `optionalScopes` | list of ("read_products" \| "write_products" \| "read_inventory" \| "write_inventory" \| "read_orders" \| "write_orders" \| "write_cancellations" \| "write_refunds" \| "write_draft_orders" \| "write_order_payments" \| "read_fulfillments" \| "write_fulfillments" \| "write_payments" \| "read_checkouts" \| "read_customers" \| "write_customers" \| "read_companies" \| "write_companies" \| "read_discounts" \| "write_discounts" \| "read_gift_cards" \| "write_gift_cards" \| "read_subscriptions" \| "write_subscriptions" \| "read_content" \| "write_content" \| "read_markets" \| "read_shipping" \| "read_translations" \| "write_translations") (≤ 30 items) |  | Admin API scopes it works without: they start ticked at install, except those that move money (the owner ticks each one they want), and the merchant can switch them off or on later (a call needing one that's off answers `403 scope`; `app/updated` and an internal app's `ctx.scopes` list the scopes it holds). Never also in `scopes`, never a provider contract's. |
 | `webhooks` | list of objects (≤ 200) |  | The hooks it subscribes to. Every app lists all 8 lifecycle and privacy events as post webhooks. |
 | `webhooks[].topic` | string /^[a-z0-9-]+\/[a-z0-9-]+$/ length ≤ 80 | yes | A catalogue topic, such as `orders/paid`. |
 | `webhooks[].phase` | "pre" \| "post" | yes | `pre` (Shintro waits for the answer) or `post` (told after the change). |

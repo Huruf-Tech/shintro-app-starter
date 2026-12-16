@@ -662,6 +662,7 @@ privacy/store-erase | post | mandatory |  | queue |
 | `read_fulfillments` | read | See fulfilments and their tracking | `fulfillments` | yes |  |
 | `write_fulfillments` | write | Fulfil orders and update tracking | `fulfillments` | yes |  |
 | `write_payments` | write | Resolve and reject payment sessions for your orders | `paymentSessions` |  | yes |
+| `read_checkouts` | read | See abandoned checkouts: the email, items and recovery link | `checkouts` | yes |  |
 | `read_customers` | read | See customers and segments | `customers`, `segments` | yes |  |
 | `write_customers` | write | Add, change and delete customers, and their store credit | `customers`, `segments`, `storeCredit` | yes | yes |
 | `read_companies` | read | See companies (B2B) and their locations | `companies` | yes |  |
@@ -708,8 +709,8 @@ privacy/store-erase | post | mandatory |  | queue |
 - provides[].channels?: list of ("email" | "sms" | "whatsapp") (1–3 items). Messages: the channels it sends on.
 - provides[].refunds?: "partial" | "whole" | "none". Payments: `partial` (default), `whole` (only whole payments) or `none` (refunds happen in the gateway's portal).
 - provides[].checkoutOrigins?: list of string length ≤ 300 (1–10 items). Payments: the https origins it sends shoppers to pay on, besides its own url's.
-- scopes?: list of ("read_products" | "write_products" | "read_inventory" | "write_inventory" | "read_orders" | "write_orders" | "write_cancellations" | "write_refunds" | "write_draft_orders" | "write_order_payments" | "read_fulfillments" | "write_fulfillments" | "write_payments" | "read_customers" | "write_customers" | "read_companies" | "write_companies" | "read_discounts" | "write_discounts" | "read_gift_cards" | "write_gift_cards" | "read_subscriptions" | "write_subscriptions" | "read_content" | "write_content" | "read_markets" | "read_shipping" | "read_translations" | "write_translations") (≤ 29 items). Admin API scopes it needs (see Scopes). Hook payloads need no scope: they're governed by `fields`.
-- optionalScopes?: list of ("read_products" | "write_products" | "read_inventory" | "write_inventory" | "read_orders" | "write_orders" | "write_cancellations" | "write_refunds" | "write_draft_orders" | "write_order_payments" | "read_fulfillments" | "write_fulfillments" | "write_payments" | "read_customers" | "write_customers" | "read_companies" | "write_companies" | "read_discounts" | "write_discounts" | "read_gift_cards" | "write_gift_cards" | "read_subscriptions" | "write_subscriptions" | "read_content" | "write_content" | "read_markets" | "read_shipping" | "read_translations" | "write_translations") (≤ 29 items). Admin API scopes it works without: the merchant ticks them at install and can switch them off or on later (a call needing one that's off answers `403 scope`; `app/updated` lists the scopes it holds). Never also in `scopes`, never a provider contract's.
+- scopes?: list of ("read_products" | "write_products" | "read_inventory" | "write_inventory" | "read_orders" | "write_orders" | "write_cancellations" | "write_refunds" | "write_draft_orders" | "write_order_payments" | "read_fulfillments" | "write_fulfillments" | "write_payments" | "read_checkouts" | "read_customers" | "write_customers" | "read_companies" | "write_companies" | "read_discounts" | "write_discounts" | "read_gift_cards" | "write_gift_cards" | "read_subscriptions" | "write_subscriptions" | "read_content" | "write_content" | "read_markets" | "read_shipping" | "read_translations" | "write_translations") (≤ 30 items). Admin API scopes it needs (see Scopes). Hook payloads need no scope: they're governed by `fields`.
+- optionalScopes?: list of ("read_products" | "write_products" | "read_inventory" | "write_inventory" | "read_orders" | "write_orders" | "write_cancellations" | "write_refunds" | "write_draft_orders" | "write_order_payments" | "read_fulfillments" | "write_fulfillments" | "write_payments" | "read_checkouts" | "read_customers" | "write_customers" | "read_companies" | "write_companies" | "read_discounts" | "write_discounts" | "read_gift_cards" | "write_gift_cards" | "read_subscriptions" | "write_subscriptions" | "read_content" | "write_content" | "read_markets" | "read_shipping" | "read_translations" | "write_translations") (≤ 30 items). Admin API scopes it works without: they start ticked at install, except those that move money (the owner ticks each one they want), and the merchant can switch them off or on later (a call needing one that's off answers `403 scope`; `app/updated` and an internal app's `ctx.scopes` list the scopes it holds). Never also in `scopes`, never a provider contract's.
 - webhooks?: list of objects (≤ 200). The hooks it subscribes to. Every app lists all 8 lifecycle and privacy events as post webhooks.
 - webhooks[].topic: string /^[a-z0-9-]+\/[a-z0-9-]+$/ length ≤ 80. A catalogue topic, such as `orders/paid`.
 - webhooks[].phase: "pre" | "post". `pre` (Shintro waits for the answer) or `post` (told after the change).
@@ -2324,6 +2325,7 @@ Input (`data`):
 - eventId: string length ≤ 80 [store]
 - cart: Cart
 - recoveryUrl?: string length ≤ 500 [personal]
+- acceptsMarketing?: boolean [order]
 - paymentMethod?: string length ≤ 60 [order]
 - consent?: object
 - consent.analytics: boolean [order]
@@ -2347,6 +2349,7 @@ Input (`data`):
 - eventId: string length ≤ 80 [store]
 - cart: Cart
 - recoveryUrl?: string length ≤ 500 [personal]
+- acceptsMarketing?: boolean [order]
 - paymentMethod?: string length ≤ 60 [order]
 - consent?: object
 - consent.analytics: boolean [order]
@@ -2370,6 +2373,7 @@ Input (`data`):
 - eventId: string length ≤ 80 [store]
 - cart: Cart
 - recoveryUrl?: string length ≤ 500 [personal]
+- acceptsMarketing?: boolean [order]
 - paymentMethod?: string length ≤ 60 [order]
 - consent?: object
 - consent.analytics: boolean [order]
@@ -3051,7 +3055,7 @@ Input (`data`):
 Sample input: {"draft":{"id":"674a1f2e9b1c4d0012a3a601","number":12,"status":"invoice_sent","currency":"PKR","lines":[{"productId":"674a1f2e9b1c4d0012a3b001","variantId":"674a1f2e9b1c4d0012a3c001","title":"Lawn kurta","variantTitle":"M / Sand","sku":"LK-M-SND","quantity":2,"price":450000,"total":900000,"requiresShipping":true,"giftCard":false},{"productId":"674a1f2e9b1c4d0012a3b002","variantId":"674a1f2e9b1c4d0012a3c002","title":"Leather wallet","variantTitle":"Brown","sku":"LW-BRN","quantity":1,"price":250000,"total":250000,"requiresShipping":true,"giftCard":false}],"subtotal":1150000,"discountTotal":50000,"shippingTotal":25000,"total":1125000,"email":"ayesha@example.com","customer":{"id":"674a1f2e9b1c4d0012a3e001","email":"ayesha@example.com","firstName":"Ayesha","lastName":"Khan","phone":"+923001234567","tags":["vip"],"ordersCount":3,"acceptsMarketing":true,"taxExempt":false},"shippingAddress":{"name":"Ayesha Khan","address1":"House 14, Street 7, Block 5","address2":"Clifton","city":"Karachi","province":"Sindh","zip":"75600","country":"PK","phone":"+923001234567"},"tags":["phone-order"],"createdAt":"2026-11-02T14:05:00Z","updatedAt":"2026-11-21T09:30:00Z"},"invoiceUrl":"https://demo.shintro.site/invoices/Qk3x9VbN2pL7sT4wY8zR1cF6hJ0mA5dE"}
 
 ### drafts/invoice-paid (post)
-A draft order's invoice was paid, and its order made.
+A draft order's invoice was paid: sent once the order's payment succeeds (a card or gateway settled, or the order marked paid for cash on delivery or a bank transfer), not when the order is placed.
 Kind: broadcast: every subscribed app is told.
 Critical: no: it's sent after the change commits.
 Time: queued in the change's transaction, sent after it commits: 5,000 ms per try, retried after 1, 2, 5, 10, 30, 60, 120 minutes (`HOOK_RETRY_SCHEDULE`).
@@ -3138,13 +3142,17 @@ Sample input: {"customer":{"id":"674a1f2e9b1c4d0012a3e001","email":"ayesha@examp
 Sample answer: {"action":"allow"}
 
 ### customers/update (post)
-A customer was saved.
+A customer was saved. `changes`: the fields that changed (names only) and the tags added and removed.
 Kind: broadcast: every subscribed app is told.
 Critical: no: it's sent after the change commits.
 Time: queued in the change's transaction, sent after it commits: 5,000 ms per try, retried after 1, 2, 5, 10, 30, 60, 120 minutes (`HOOK_RETRY_SCHEDULE`).
 Batched: no.
 Input (`data`):
 - customer: Customer
+- changes?: object
+- changes.fields: list of string length ≤ 60 (≤ 100 items) [store]
+- changes.tags.added: list of string length ≤ 255 (≤ 250 items) [order]
+- changes.tags.removed: list of string length ≤ 255 (≤ 250 items) [order]
 Sample input: {"customer":{"id":"674a1f2e9b1c4d0012a3e001","email":"ayesha@example.com","firstName":"Ayesha","lastName":"Khan","phone":"+923001234567","addresses":[{"name":"Ayesha Khan","address1":"House 14, Street 7, Block 5","address2":"Clifton","city":"Karachi","province":"Sindh","zip":"75600","country":"PK","phone":"+923001234567"}],"note":"Prefers WhatsApp.","acceptsMarketing":true,"tags":["vip"],"ordersCount":3,"totalSpent":3640000,"storeCredit":0,"createdAt":"2026-11-02T14:05:00Z","updatedAt":"2026-11-21T09:30:00Z"}}
 
 ### customers/delete (pre)

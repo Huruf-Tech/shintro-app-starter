@@ -866,6 +866,7 @@ export type THookTypes = {
           };
         };
         recoveryUrl?: string;
+        acceptsMarketing?: boolean;
         paymentMethod?: string;
         consent?: {
           analytics: boolean;
@@ -939,6 +940,7 @@ export type THookTypes = {
           };
         };
         recoveryUrl?: string;
+        acceptsMarketing?: boolean;
         paymentMethod?: string;
         consent?: {
           analytics: boolean;
@@ -1012,6 +1014,7 @@ export type THookTypes = {
           };
         };
         recoveryUrl?: string;
+        acceptsMarketing?: boolean;
         paymentMethod?: string;
         consent?: {
           analytics: boolean;
@@ -1652,6 +1655,13 @@ export type THookTypes = {
           storeCredit: number;
           createdAt: string;
           updatedAt: string;
+        };
+        changes?: {
+          fields: string[];
+          tags: {
+            added: string[];
+            removed: string[];
+          };
         };
       };
     };
@@ -7079,6 +7089,8 @@ export type TAppDb = {
 /** What every store-bound handler gets. */
 export type TContext = {
   store: TStore;
+  /** The permissions the store granted the app, as they are now (optional ones included once ticked). */
+  scopes: string[];
   api: TApi;
   db: TAppDb;
   /** Aborts at the call's limit (the main thread terminates the Worker when it's passed). */

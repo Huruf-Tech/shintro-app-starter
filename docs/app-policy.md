@@ -38,7 +38,7 @@ In force since 2026-12-16. The decisions behind each rule are in §13.
 3. **Money and value need the owner.** The scopes the guide's scope table marks as money (refunds,
    marking orders paid, customers' store credit, gift cards, subscriptions) are approved by the store's
    owner (or Full access); Shintro enforces it on install and update. They should be optional unless the
-   app is about them.
+   app is about them; optional ones start unticked, so the owner ticks each one they want.
 4. **Asking for more is an update.** New scopes, hooks or personal fields wait for the merchant's
    Update. An app never works around an approval it doesn't have (another app's token, scraping the
    dashboard, a shared account).
@@ -77,7 +77,8 @@ In force since 2026-12-16. The decisions behind each rule are in §13.
 10. **Money and value actions run once.** Every action that moves money or issues value (a refund, a
     cancellation, marking paid, an order, a gift card, a discount code) carries an idempotency key (the
     caller's, or one derived from its input) and a repeat with the same key does nothing again. Retries
-    from other tools (an automation tool retrying a step that timed out) must not double them.
+    from other tools (an automation tool retrying a step that timed out) must not double them. The
+    Admin API's money endpoints take an `Idempotency-Key` header for this; send one on every call to them.
 11. **Done means done.** An event is marked handled only after its work succeeded. Work that fails is
     retried, never silently dropped: an external app that acknowledged a post hook retries its own work;
     an internal app throws, and Shintro retries the hook.
@@ -119,7 +120,10 @@ In force since 2026-12-16. The decisions behind each rule are in §13.
    in) are "functional".
 2. **Marketing consent is the shopper's.** An app may unsubscribe anyone. It may subscribe a customer
    only when they opted in themselves: a new customer through the app's own sign-up form, or one the
-   same app unsubscribed who opted in again through it. It never subscribes existing customers in bulk,
+   same app unsubscribed who opted in again through it. Any other existing customer is subscribed only
+   by confirming Shintro's own email, which the app may ask Shintro to send
+   (`POST /customers/:id/marketing-confirmation`); the app never records that consent itself. It
+   never subscribes existing customers in bulk,
    never treats a purchase or an account as consent, and records where each consent came from. In
    particular:
    - **Contacts from the connected service never become subscribers.** Someone added to the
@@ -259,4 +263,5 @@ the current version.
 | 2026-12-16 | Apps re-subscribe only customers they unsubscribed themselves; SMS consent separate from email | §5.2, §5.3 |
 | 2026-12-16 | Internal apps are stateless (no volumes, files, local database or environment variables) | §9.1 |
 | 2026-12-16 | Apps from developers' repositories are audited against this policy before they become internal apps | §9.6 |
+| 2026-12-16 | Existing customers confirm marketing through Shintro's own email, asked by the app; money endpoints take an `Idempotency-Key`; optional permissions that move money start unticked at install | §5.2, §3.10, §2 |
 | 2026-12-16 | Lessons from reviewing two developers' apps: sensitive settings only for the owner and Full access (the ID token's new `full` claim); the store's address only from Shintro; idempotent money actions; handled only after success; no secrets in URLs, one key per job; registrations belong to their key; exact host lists; complete erasure; no subscribers from the connected service or other tools; double opt-in on sign-up forms; SMS only with SMS consent; storefront code declares its consent; marketing events only with marketing consent; tests stay tests; bounded fan-out; no placeholders | §1.5, §3.4, §3.8 to §3.13, §4.4, §5.2 to §5.6, §8.5, §8.6 |
