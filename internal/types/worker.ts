@@ -7091,8 +7091,11 @@ export type THookEvent = Omit<THookEnvelope, "data">;
 export type THookContext = TContext & { event: THookEvent };
 /** Screens are the app's pages (the shell): no store; their data comes through the screen API. */
 export type TScreenContext = { signal: AbortSignal; log: TLog };
-/** The screen API: the staff member the ID token names. */
-export type TScreenApiContext = TContext & { staff: string };
+/**
+ * The screen API: the staff member the ID token names, and whether they're the store's owner or have
+ * Full access (`full`: keep sensitive settings to them, docs/apps/app-policy.md §3.8).
+ */
+export type TScreenApiContext = TContext & { staff: string; full: boolean };
 /** The app proxy (H10): the signed-in customer, with consent, else null. */
 export type TProxyContext = TContext & { customer: string | null };
 

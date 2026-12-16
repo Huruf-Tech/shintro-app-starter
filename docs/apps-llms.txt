@@ -9,6 +9,19 @@
 
 ## 0. The rules that matter most
 
+Every app follows the app policy (/apps/app-policy.md): honest listing, least access, verified
+requests, secrets encrypted, data only to what the merchant connected, privacy events honoured, cookie
+and marketing consent respected, never checkout code, money only through owner-approved scopes and
+Shintro billing; internal apps stateless with no background jobs. Apps are reviewed against it. The
+checks apps most often fail (building-apps.md §20): sensitive settings only with the ID token's
+`full: true` (`ctx.full` internally); store links from `GET /shop`, never from a request; idempotency
+keys on money and value actions; handled only after success; no secrets in URLs or logs, separate
+encryption and signing keys; exact host lists; registrations tied to their key; no subscribing except
+your own form's new sign-ups (double opt-in) or customers you unsubscribed, never contacts from the
+connected service or other tools' actions; SMS only with `acceptsSmsMarketing`; tracking embeds declare
+`"consent"`; marketing events only with marketing consent; erase everything incl. derived data; `test`
+deliveries never reach live services; bounded fan-out; real contact details in the listing.
+
 1. **No SDK, any stack.** An external app is any HTTPS server (`"url": "https://<origin>"`, an
    origin only, port 443). Shintro posts signed JSON to it; it calls Shintro's Admin API with signed
    requests. Internal apps (`"url": "shintro://<handle>"`) are Shintro's own TypeScript in

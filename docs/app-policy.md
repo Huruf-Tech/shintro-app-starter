@@ -1,0 +1,262 @@
+# Shintro app policy
+
+What every Shintro app must do and must never do: apps in the App Store, private apps a store
+installs, and Shintro's own internal apps alike. Merchants trust an app with their store, their
+customers and their money; this policy is how Shintro keeps that trust. It sits beside the
+[app guide](building-apps.md), which explains how to build what's described here, and Shintro's
+[Terms of Service](https://shintro.com/legal/terms/) and
+[Acceptable Use Policy](https://shintro.com/legal/acceptable-use/), which apply to every app too.
+
+Shintro reviews apps against this policy before they're listed, and again when an update asks for
+more. A rule here is a requirement unless it says "should". When the app guide and this policy
+disagree, this policy wins; tell Shintro so the guide can be fixed.
+
+In force since 2026-12-16. The decisions behind each rule are in §13.
+
+## 1. Honest about what it is
+
+1. **The listing tells the truth.** Its name, description, screenshots and pricing describe what the
+   app does now, not what it may do one day. No fake reviews, no invented numbers, no claims of
+   endorsement by Shintro or anyone else.
+2. **Its own name and logo.** An app never uses another company's name or logo in a way that
+   suggests that company made or endorses it. "Chat for <Service>" or "<Service> Chat by <developer>"
+   describes what it works with; using the company's logo as the app's icon needs that company's
+   written permission. Never Shintro's name or logo as if the app were Shintro's, unless it is.
+3. **One app, one purpose.** It doesn't hide features unrelated to its listing, and doesn't duplicate
+   another app of the same developer to take more listing space.
+4. **No lookalikes.** No imitation of Shintro's dashboard, checkout or payment buttons to make
+   merchants or shoppers believe something is Shintro's when it isn't.
+5. **No placeholders.** The listing and `app.json` carry the developer's real name, website and support
+   email; never `dev@example.com`, a tunnel address or a test URL.
+
+## 2. Asks only for what it needs
+
+1. **Least access.** It asks for the scopes, hooks and fields its features use, and no more. Each
+   personal field has a `reason` the merchant can read.
+2. **Optional when it can be.** A feature only some merchants use (refunds from another tool,
+   discount codes) is an optional scope the merchant ticks, not a required one.
+3. **Money and value need the owner.** The scopes the guide's scope table marks as money (refunds,
+   marking orders paid, customers' store credit, gift cards, subscriptions) are approved by the store's
+   owner (or Full access); Shintro enforces it on install and update. They should be optional unless the
+   app is about them.
+4. **Asking for more is an update.** New scopes, hooks or personal fields wait for the merchant's
+   Update. An app never works around an approval it doesn't have (another app's token, scraping the
+   dashboard, a shared account).
+
+## 3. Security
+
+1. **Verify every request.** Every call from Shintro is verified as the guide describes: hooks and
+   the app proxy by their HMAC signature, compared in constant time, with the timestamp within 300
+   seconds; screens' ID tokens as JWTs (HS256, `iss`, `aud`, expiry). Every call from anyone else (a gateway's webhook, a service's callback, another tool calling the
+   app) is verified by that party's own signature or key. Nothing acts on an unverified request.
+2. **Keys and tokens are secrets.** The app's shared secret, merchants' API keys and OAuth tokens are
+   stored encrypted, never in source code, logs, error messages, URLs or the browser. Keys the app
+   issues (for example to another service calling it) are shown once, stored only as hashes, can be
+   revoked by the merchant, and belong to one store.
+3. **One store at a time.** A store's data, keys and settings are reachable only with that store's
+   install. Nothing one store does can read or change another store's.
+4. **No calls to addresses from input.** An app doesn't fetch a URL a merchant, shopper or third
+   party sent unless its host is on a fixed list of exact hostnames of the services it works with
+   (`hooks.example.com`, not every `*.example.com`), over HTTPS. No requests to private or internal
+   addresses, no following redirects to other hosts.
+5. **Safe screens and blocks.** Everything shown in a screen, block or embed is escaped; no data is put
+   into HTML, scripts or styles unescaped. Screens send no data to other origins than the app's own and
+   those in `csp.connect`.
+6. **Fails closed.** When a check can't run (a verification fails, a service is down), the app refuses
+   the action rather than doing it unchecked. A failing pre hook answers in time (allow when its job
+   isn't critical, as the guide says), never hangs.
+7. **Kept up to date.** Dependencies with known vulnerabilities are updated; reports of a vulnerability
+   in the app are answered and fixed. Shintro may suspend an app's access while a serious one is open.
+8. **Sensitive settings are the owner's.** Connecting or disconnecting the app's account with another
+   service (where every customer will then go), creating keys other tools use to act on the store, and
+   turning on money or value features are allowed only for the store's owner and Full access staff:
+   the ID token's `full` claim (`ctx.full` in an internal app's screen API). Other staff may view them.
+9. **The store's address comes from Shintro.** Links the app builds (in emails, feeds, messages) use the
+   store's address from `GET /shop` (`url`, `domains`) or what the merchant typed in the app's settings,
+   never an address sent by the storefront, a shopper, a header or a request body: anyone can send one.
+10. **Money and value actions run once.** Every action that moves money or issues value (a refund, a
+    cancellation, marking paid, an order, a gift card, a discount code) carries an idempotency key (the
+    caller's, or one derived from its input) and a repeat with the same key does nothing again. Retries
+    from other tools (an automation tool retrying a step that timed out) must not double them.
+11. **Done means done.** An event is marked handled only after its work succeeded. Work that fails is
+    retried, never silently dropped: an external app that acknowledged a post hook retries its own work;
+    an internal app throws, and Shintro retries the hook.
+12. **Secrets stay out of URLs and logs.** A webhook's secret goes in a header or a signature, not in its
+    path; if a service only allows a token in the URL, the app never logs that URL. One key per job:
+    encryption and signing use separate keys (derived from one secret, for example with HKDF).
+13. **What a key made goes with it.** Subscriptions, webhooks and settings created with a key belong to
+    that key: they're matched by it and removed when it's revoked.
+
+## 4. Data and privacy
+
+1. **The merchant's data, for the merchant.** An app uses a store's data only to provide its features
+   to that store. It never sells, rents or shares it, never uses it to build profiles across stores,
+   and never uses it for its own marketing or for training models for anyone else.
+2. **Only where the merchant sends it.** Data goes only to the app and to the services the merchant
+   connected it to (their email service, their automation account, their courier). Nothing else.
+3. **Keeps as little as it can, as short as it can.** It keeps what its features need, and deletes the
+   rest.
+4. **Honours the privacy events.** On `privacy/customer-export` it sends the merchant what it holds
+   about the customer; on `privacy/customer-erase` it deletes what it holds about them (and asks the
+   connected service to, where the app put it there); on `app/uninstalled` and `privacy/store-erase`
+   it deletes everything it holds for the store. These obligations stand whether or not the app
+   subscribed to the data. "Everything" includes copies and what's derived from them: codes given to the
+   customer, cart snapshots, queued or retried deliveries. When the connected service can't be reached
+   (disconnected, down), the app records the erase it couldn't do and shows it to the merchant.
+5. **A privacy policy.** An app that asks for personal data links a privacy policy (`listing.privacy`)
+   that says what it receives and why, where it sends it, what it keeps and for how long, what it does
+   on the privacy events, and how to reach the developer (guide: "Privacy policy and terms"). Shintro's
+   own apps have theirs on shintro.com.
+6. **Logs hold no personal data or secrets.** Errors and activity logs name records by id, never by a
+   customer's email, phone, address or a key.
+
+## 5. Shoppers' consent
+
+1. **Cookie consent first.** Storefront scripts, pixels and embeds that track, measure or advertise
+   run only after the shopper allowed their category (analytics or marketing) in the store's own
+   cookie banner, and stop when it's withdrawn. An app never shows a banner of its own and never sets
+   tracking cookies before consent. Features the shopper asked for (a chat they open, a form they fill
+   in) are "functional".
+2. **Marketing consent is the shopper's.** An app may unsubscribe anyone. It may subscribe a customer
+   only when they opted in themselves: a new customer through the app's own sign-up form, or one the
+   same app unsubscribed who opted in again through it. It never subscribes existing customers in bulk,
+   never treats a purchase or an account as consent, and records where each consent came from. In
+   particular:
+   - **Contacts from the connected service never become subscribers.** Someone added to the
+     merchant's list in another service (an import, a manual add, another integration) isn't a Shintro
+     customer who opted in: the app doesn't create or subscribe them in Shintro.
+   - **Other tools don't subscribe.** An action another tool runs (an automation, an import)
+     creates customers unsubscribed; it has no "accepts marketing" input.
+   - **Sign-up forms confirm.** A storefront sign-up form uses double opt-in: the person is subscribed
+     (in the service and in Shintro) only after confirming from the email sent to them, so nobody can
+     subscribe someone else's address. It never lifts an unsubscribe (a "blocklist") the person set in
+     the service.
+3. **SMS and email are separate.** Consent to one is never taken as consent to the other. A phone
+   number goes to a messaging service for marketing only with SMS consent (`acceptsSmsMarketing`);
+   otherwise it's sent as not subscribed to SMS, or not at all.
+4. **What shoppers see is honest.** Forms say what the shopper is signing up for; no pre-ticked
+   boxes, no hidden subscriptions.
+5. **Storefront code declares its consent.** A storefront embed or pixel that tracks, measures or
+   advertises declares its category in `app.json` (`"consent": "analytics"` or `"marketing"`), so
+   Shintro loads it only once the shopper allowed it. A block's script that tracks reads the shopper's
+   choice (`Shintro.consent.get()`) and sends nothing before it.
+6. **Marketing events need marketing consent.** Events used for marketing (an abandoned checkout or
+   cart, products viewed) go to marketing tools only for shoppers who accepted marketing.
+
+## 6. The storefront and checkout
+
+1. **Never checkout's code.** Apps don't run scripts in checkout, don't change its look, and don't
+   collect payment or card details outside a payment app's contract and its checkout embed. What an
+   app adds to checkout goes through the documented embeds and checkout fields, which shoppers see as
+   the app's.
+2. **Within its own space.** Blocks and embeds style only themselves (their CSS is scoped), don't
+   change the theme or other apps' content, and load outside scripts only from the addresses in
+   `csp.script` that the merchant saw on install.
+3. **Fast and accessible.** Storefront code loads after the page, doesn't block it, and works with a
+   keyboard and a screen reader.
+
+## 7. Money and value
+
+1. **Charges only through Shintro.** A paid app declares its `pricing`; the merchant approves it on
+   install, and it's billed with the store's Shintro plan. No other charges for the app's use, and no
+   pushing merchants to pay outside Shintro for what the listing offers.
+2. **Moving money is the merchant's decision.** Refunds, cancellations, marking paid and issuing gift
+   cards or discount codes happen only through the Admin API with the scopes the merchant approved
+   (the owner, for those the guide marks as money), and are recorded in the store's Activity log as
+   the app. Apps that let other tools trigger them (an
+   automation, a chat inbox) say so in their listing.
+3. **Limits on value.** An app that issues value (gift cards, discount codes) respects Shintro's limits
+   (for example 100 gift cards a day per app and store) and the store's plan limits, and never works
+   around them.
+4. **Payments through a payment app's contract.** Taking a payment is a payment app's job, through its
+   contract and Shintro's checkout. Other apps never take a shopper's payment.
+
+## 8. Reliability and fair use
+
+1. **Answers in time.** Pre hooks answer within their budget (2 seconds by default, 15 for the slow
+   hooks), post hooks are acknowledged within 5 seconds and their work done after.
+2. **At least once, in any order.** Post hooks can repeat and arrive out of order: the app dedupes by
+   the delivery id and never lets an older event overwrite a newer state.
+3. **Within the limits.** The app keeps to the Admin API's limits (240 calls a minute per app and
+   store, bulk operations for large jobs) and backs off on `429`. It doesn't poll what a hook can tell
+   it.
+4. **Works for every store it's installed on.** It handles the store's languages, currencies and
+   markets as the guide describes, and right-to-left languages in its screens.
+5. **Test events stay tests.** A delivery with `test: true` (Send test event, a payment app's test
+   mode) never reaches the merchant's live automations, messages or connected services as real.
+6. **Bounded fan-out.** An app that sends one event to many places (many subscriptions, many lists)
+   keeps within its time limits: it sends in batches and retries the rest (§3.11), never drops it.
+
+## 9. Shintro's own apps (internal apps)
+
+Apps that run inside Shintro (`apps/<handle>/`, `"url": "shintro://<handle>"`) follow everything
+above, and:
+
+1. **Stateless.** No server of their own, no file, disk, volume or local database, no environment
+   variables and no state kept in memory between calls. What they keep is in their own database
+   (`ctx.db`, scoped to the store), secrets sealed with `ctx.db.encrypt`.
+2. **No background work.** No queues, timers, scheduled or delayed jobs. Work happens in hooks (whose
+   retries Shintro runs), endpoints and screens; long work runs from the app's screen page by page.
+   Every call finishes within its limit (10 seconds; hooks their own, shorter ones).
+3. **Credentials from the merchant.** Each store's keys are entered on the app's settings screen; no
+   Shintro-held accounts.
+4. **Network only to `csp.connect`.** The services the app works with, listed in its manifest.
+5. **The standard layout and kits.** `src/` (`app.ts`, `client.ts`, `hooks.ts`, `endpoints.ts`,
+   `settings.ts`, `screens.ts`, `types.ts`), `worker.ts` only attaches the app, `package/`, a short
+   `README.md`, and `legal/` for its privacy policy and terms. Screens are built with the shared
+   screen kit so they look like the dashboard.
+6. **Reviewed before they're added.** An app from outside Shintro's codebase (a developer's own
+   repository) is audited against this policy, and ported to these rules, before it becomes internal.
+
+## 10. Prohibited
+
+An app must never:
+
+1. contain hidden features, backdoors, remote code loading, or code that changes what it does after
+   review without an update;
+2. give anyone (the developer included) access to a store or its data beyond what the merchant
+   approved;
+3. collect shoppers' or merchants' credentials, or ask them for Shintro passwords;
+4. sell, broker or share store data, or combine it across stores;
+5. send messages (email, SMS, chat) the shopper didn't agree to, or send them from the merchant's
+   name without the merchant setting it up;
+6. help a store break Shintro's Acceptable Use Policy or the law (illegal goods, fraud, deceptive
+   pricing, discrimination);
+7. mislead merchants or shoppers about prices, charges, data or who made the app;
+8. degrade Shintro, other apps or stores (excessive calls, scraping, attacks).
+
+## 11. Review and enforcement
+
+1. **Before listing.** Every upload passes the app check (structure, manifest, limits). Listed apps,
+   and every update that asks for more, are reviewed against this policy. Shintro may ask for a test
+   account, a demo or the code.
+2. **While listed.** Shintro may re-review an app at any time, and acts on merchants' and shoppers'
+   reports.
+3. **What happens.** Depending on how serious it is: a request to fix within a deadline, a scope
+   suspended (calls needing it answer `suspended`), the app hidden from the App Store, or the app removed
+   and disabled on every store. A breach that puts data or money at risk is acted on at once.
+4. **Developers are told.** Unless it would put stores at risk, Shintro explains what was found and
+   what to change.
+
+## 12. Keeping this current
+
+This policy changes as Shintro decides new things. Every decision that affects what apps may or must
+do is added here in the same change that implements it, and logged in §13. Reviews and new apps use
+the current version.
+
+## 13. Decisions behind the rules
+
+| Date | Decision | Rule |
+| --- | --- | --- |
+| 2026-11-17 | Apps' security model: framed screens on the app's origin, short ID tokens, scopes, signed webhooks, privacy events, sandboxed storefront code, never checkout code | §3, §4.4, §6.1 |
+| 2026-12-10 | Scopes split and optional; app writes recorded in the Activity log; money scopes need the owner; scope suspension | §2, §7.2, §11.3 |
+| 2026-12-10 | Functional cookie category for features the shopper asked for | §5.1 |
+| 2026-12-01 | Internal apps: no background or scheduled jobs | §9.2 |
+| 2026-12-15 | Name and logo: describe what the app works with; another company's logo needs its permission | §1.2 |
+| 2026-12-15 | External apps host their own privacy policy; Shintro's own apps have theirs on shintro.com (`legal/`) | §4.5, §9.5 |
+| 2026-12-15 | Marketing consent from apps only for new customers through the app's own form, recorded with its source | §5.2 |
+| 2026-12-15 | Gift cards from apps: owner-approved scope, at most 100 a day per app and store | §7.3 |
+| 2026-12-16 | Apps re-subscribe only customers they unsubscribed themselves; SMS consent separate from email | §5.2, §5.3 |
+| 2026-12-16 | Internal apps are stateless (no volumes, files, local database or environment variables) | §9.1 |
+| 2026-12-16 | Apps from developers' repositories are audited against this policy before they become internal apps | §9.6 |
+| 2026-12-16 | Lessons from reviewing two developers' apps: sensitive settings only for the owner and Full access (the ID token's new `full` claim); the store's address only from Shintro; idempotent money actions; handled only after success; no secrets in URLs, one key per job; registrations belong to their key; exact host lists; complete erasure; no subscribers from the connected service or other tools; double opt-in on sign-up forms; SMS only with SMS consent; storefront code declares its consent; marketing events only with marketing consent; tests stay tests; bounded fan-out; no placeholders | §1.5, §3.4, §3.8 to §3.13, §4.4, §5.2 to §5.6, §8.5, §8.6 |

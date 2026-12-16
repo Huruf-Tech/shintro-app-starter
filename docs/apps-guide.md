@@ -15,6 +15,11 @@ the pixel events and the limits all come from the code that enforces them, so th
 same guide for AI tools is [llms.txt](llms.txt). The storefront serves both, at
 `/apps/building-apps.md` and `/apps/llms.txt` (as it serves the themes guide at `/themes/llms.txt`).
 
+**Every app follows the [app policy](app-policy.md)** (`/apps/app-policy.md`): what an app must do and
+must never do (security, data and privacy, shoppers' consent, the storefront and checkout, money,
+reliability, and Shintro's own internal apps). Shintro reviews apps against it before listing them and
+when an update asks for more; when this guide and the policy disagree, the policy wins.
+
 - [1. Overview](#1-overview)
 - [2. The package](#2-the-package)
 - [3. app.json](#3-appjson)
@@ -34,6 +39,7 @@ same guide for AI tools is [llms.txt](llms.txt). The storefront serves both, at
 - [17. Limits and errors](#17-limits-and-errors)
 - [18. Internal apps](#18-internal-apps)
 - [19. Sample apps](#19-sample-apps)
+- [20. Before you submit](#20-before-you-submit)
 - [Reference](#reference): [hooks](#hooks), [shared shapes](#shared-shapes), [provider contracts](#provider-contracts), [scopes](#scopes), [app.json](#appjson-reference), [app check](#app-check-rules), [pixel events](#pixel-events)
 
 ## 1. Overview
@@ -222,6 +228,8 @@ minor units of the currency you name (cents for USD), at least one of:
 - **Usage** goes with a monthly recurring price or none (not yearly): report it as it happens
   (`POST /billing/usage`, §6), never more than the cap the merchant approved per month; it's billed
   at each period's end.
+- **Only through `pricing`:** what merchants pay for the app goes through this, billed by Shintro;
+  no other charges for its use ([app policy](app-policy.md) §7.1).
 - **Revenue share:** Shintro keeps a percentage an admin sets for your app; the rest is paid into
   your Shintro store's balance, in your currency, when each charge is paid (and taken back with a
   refund or a lost card dispute). Your store's Settings › Billing shows your earnings.
@@ -628,7 +636,7 @@ write: you get a 400 with its message (or a 502 or 503 when it failed).
 | `POST /orders/:id/note` `{ staffNote }` | `write_orders` | the staff note |
 | `POST /orders/:id/tags` `{ add }` or `{ remove }` | `write_orders` | tags (≤ 10 a call) |
 | `POST /orders/:id/fulfill` `{ trackingNumber?, carrier?, trackingUrl? }` | `write_fulfillments` | fulfil (the customer is emailed) |
-| `POST /customers` `{ email, firstName?, lastName?, phone?, addresses?, acceptsMarketing?, note?, tags? }` | `write_customers` | add a customer (`201 { _id }`; `400` when the email is taken: find them with `filters[email]`); `addresses` (≤ 10, the first is the default: `name`, `address1`, `city`, `country` and optional `company`, `address2`, `province`, `zip`, `phone`); `acceptsMarketing: true` only when they signed up for emails in your form, and the record keeps where that came from (`marketingConsent: { source: "app:<handle>", at }`) |
+| `POST /customers` `{ email, firstName?, lastName?, phone?, addresses?, acceptsMarketing?, note?, tags? }` | `write_customers` | add a customer (`201 { _id }`; `400` when the email is taken: find them with `filters[email]`); `addresses` (≤ 10, the first is the default: `name`, `address1`, `city`, `country` and optional `company`, `address2`, `province`, `zip`, `phone`); `acceptsMarketing: true` only when they signed up for emails in your form and confirmed it (double opt-in), never for contacts imported or added in another service or for an action another tool runs ([app policy](app-policy.md) §5.2); the record keeps where that came from (`marketingConsent: { source: "app:<handle>", at, subscribed }`) |
 | `PATCH /customers/:id` | `write_customers` | change a customer (only the fields sent); `acceptsMarketing: false` when they unsubscribe in your tool. Never `true` (`403 consent`): an app can't subscribe an existing customer; they subscribe on the store |
 | `POST /customers/:id/tags`, `POST /customers/:id/note` | `write_customers` | tags, the note |
 | `PATCH /customers/:id` `{ acceptsMarketing | acceptsSmsMarketing }` | `write_customers` | consent: `false` unsubscribes anyone; `true` subscribes again only a customer **your app** unsubscribed (`marketingConsent` / `smsConsent` `{ source: "app:<handle>", at, subscribed: false }`), else `403 consent`. SMS needs a phone number (`400`). Each change is recorded with its source and time, and on the customer's timeline |
@@ -1004,11 +1012,15 @@ A standard JWT (HS256), signed with your shared secret, valid 60 seconds:
 | `dest` | the store's id |
 | `sub` | the staff member's id |
 | `sid` | the install's id |
+| `full` | `true` when the staff member is the store's owner or has Full access |
 | `iat`, `exp` | issued, expires (`exp − iat` = 60) |
 | `jti` | a unique id |
 
 Verify it with any JWT library: HS256 only, the shared secret as the key (its UTF-8 text), `iss`,
-`aud`, and the expiry (allow a few seconds of clock skew). Then trust `dest` and `sub`. Send it from
+`aud`, and the expiry (allow a few seconds of clock skew). Then trust `dest` and `sub`. Keep sensitive
+settings to `full: true` (connecting your app to an account, creating keys other tools use, turning on
+money features; [app policy](app-policy.md) §3.8); an internal app reads it as `ctx.full` in its screen
+API. Send it from
 your page to your server in a header; never in a cookie. For a fresh one (they last a minute),
 ask the bridge.
 
@@ -1574,7 +1586,8 @@ required field: approve the update), `conflict` (two apps changed the same thing
 
 Internal apps are Shintro's own: TypeScript in this repo, run in a Deno Worker per app (shared by
 every store with it installed), with no file, env or process access and network only to `csp.connect`
-origins (and their own database). Shintro's data comes only through `ctx.api`, with the same scopes,
+origins (and their own database). They're stateless: what they keep is in their database, never in
+memory between calls, and they run no background work ([app policy](app-policy.md) §9). Shintro's data comes only through `ctx.api`, with the same scopes,
 projection and limits as the signed Admin API.
 
 1. **The folder:** `apps/<handle>/`, in [the app layout](#the-app-layout) below. `worker.ts` is the
@@ -1702,7 +1715,8 @@ apps/<handle>/
     hooks.ts         the hook handlers (a payment app: start, inquire, confirm, refund; a carrier: book)
     endpoints.ts     inbound webhooks and returns (/hooks/in/<handle>/<install>/<name>)
     settings.ts      what the merchant enters and how it's kept (sealed secrets)
-    screens.ts       the dashboard screens and the screen API (and checkout embed pages)
+    screens.ts       the dashboard screens and the screen API (and checkout embed pages), built
+                     with the shared screen kit (apps/_shared) so they look like the dashboard
     types.ts         the API's objects and what the app keeps
   package/           app.json, locales, assets, blocks: the zip and its App Store listing
   legal/             its privacy policy and terms, if it has them (see "Privacy policy and terms")
@@ -1759,6 +1773,59 @@ Each app's `README.md` names its API's docs and maps its files. The shared kits 
 `apps/_shared/screen.ts` (a dashboard-like screen with the bridge, light and dark, any direction),
 `apps/_payments/gateway.ts` (everything a gateway shares) and `apps/_shared/courier.ts` (everything a
 carrier shares), each the entry to its `src/`.
+
+## 20. Before you submit
+
+Shintro reviews every listed app, and every update that asks for more, against the
+[app policy](app-policy.md). These are the checks apps most often fail; go through them before you
+upload.
+
+**Security**
+
+- [ ] Every request is verified: Shintro's (HMAC, constant-time, 300 s window), and every other
+      caller's (a service's webhook signature or key). Nothing acts on an unverified request.
+- [ ] Sensitive settings (connecting an account, creating keys, money features) need `full: true` in
+      the ID token. (Policy §3.8)
+- [ ] Links you build use the store's address from `GET /shop`, never one sent by the storefront or a
+      request body. (§3.9)
+- [ ] Money and value actions (refunds, cancellations, mark paid, orders, gift cards, discount codes)
+      carry an idempotency key, so a retry never does them twice. (§3.10)
+- [ ] An event is marked handled only after its work succeeded; failed work is retried (your own
+      retries after acknowledging a post hook; an internal app throws). (§3.11)
+- [ ] Secrets are encrypted, never in URLs or logs; encryption and signing use separate keys; keys you
+      issue are stored as hashes, revocable and tied to one store. (§3.2, §3.12)
+- [ ] Outbound URLs from input are checked against exact hostnames, over HTTPS, without following
+      redirects elsewhere. (§3.4)
+- [ ] Subscriptions and webhooks made with a key are matched by it and removed with it. (§3.13)
+
+**Consent and privacy**
+
+- [ ] No path subscribes a customer except a new one through your own form (with double opt-in) or
+      one your app unsubscribed: not contacts imported or added in the connected service, not actions
+      other tools run, not existing customers. You never lift an unsubscribe the person set. (§5.2)
+- [ ] Phone numbers go to messaging services for marketing only with `acceptsSmsMarketing`. (§5.3)
+- [ ] Every storefront embed or pixel that tracks declares `"consent"` in `app.json`; a block's
+      script that tracks checks `Shintro.consent.get()` first. Nothing is sent before consent. (§5.1,
+      §5.5)
+- [ ] Marketing events (abandoned carts and checkouts, products viewed) only for shoppers who accepted
+      marketing. (§5.6)
+- [ ] Customer erase removes everything, copies and derived data included (codes given, cart
+      snapshots, queued deliveries), and in the connected service; what couldn't be erased is shown to
+      the merchant. (§4.4)
+- [ ] Logs hold ids, never emails, phones, addresses or keys. (§4.6)
+
+**Behaviour**
+
+- [ ] `test: true` deliveries never reach the merchant's live automations or services. (§8.5)
+- [ ] Sending to many places stays within your time limits, in batches, with the rest retried. (§8.6)
+- [ ] Scopes your features don't always need (money ones especially) are in `optionalScopes`.
+      (§2.2, §2.3)
+- [ ] The listing has your real name, website and support email; no `example.com`, tunnel or test URLs.
+      (§1.5)
+
+**Shintro's own apps** also: stateless (no server, volume, file, local database or environment
+variables, nothing kept in memory between calls), no queues, timers or delayed jobs, calls within their
+limits, the standard layout and screen kit. (§9)
 
 ## Reference
 
