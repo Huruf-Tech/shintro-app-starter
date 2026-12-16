@@ -1602,6 +1602,26 @@ origins (and their own database). They're stateless: what they keep is in their 
 memory between calls, and they run no background work ([app policy](app-policy.md) §9). Shintro's data comes only through `ctx.api`, with the same scopes,
 projection and limits as the signed Admin API.
 
+### Stateless: what to use instead
+
+An internal app has no server, disk or process of its own: Shintro starts its Worker when a call
+arrives, may run several at once on different machines, and stops it when idle. Anything kept outside
+`ctx.db` is lost, or seen by only one of them. So an app ported from its own server changes these:
+
+| On its own server | In an internal app |
+|---|---|
+| Deno KV, SQLite, files, a disk or volume | `ctx.db`: the app's own collections, every query already scoped to the store (`createIndex` for what it looks up) |
+| Environment variables, `.env`, config files | The app's settings in `ctx.db`, entered by the merchant on its settings screen; secrets sealed with `ctx.db.encrypt` (bound to the app and store) |
+| A job queue, `kv.enqueue`, workers, retries | The work in the hook itself: a post hook that throws is retried by Shintro (with backoff), so make each step safe to run twice |
+| Timers, `setTimeout`, cron, delayed jobs | None. Work that waits runs when something happens (a hook), or when the merchant opens the app's screen; a long job (a catalogue sync) runs from its screen page by page |
+| An in-memory cache or a counter between calls | Read it again (Shintro's calls are fast), or keep it in `ctx.db` |
+| Its own HTTP server and webhook URL | `endpoints.ts`: `/hooks/in/<handle>/<install>/<name>`, verified by the app itself (§9) |
+| One instance, a lock | Compare-and-set in `ctx.db` (`updateOne` with the value you read), or a unique index |
+
+Every call finishes within its limit (10 seconds; hooks their own, shorter ones). The `APP_…`
+variables and `APPS_MASTER_KEY` in step 5 below are Shintro's own server setup, read by Shintro,
+never by the app.
+
 1. **The folder:** `apps/<handle>/`, in [the app layout](#the-app-layout) below. `worker.ts` is the
    entry and only attaches the app; the app is in `src/`, which may import its own files, the shared
    kits (`apps/_payments/`, `apps/_shared/`), `@/lib/apps/worker.ts` and npm packages, never
@@ -1647,7 +1667,8 @@ projection and limits as the signed Admin API.
 4. **The registry:** add `["<handle>", new URL("./<handle>/worker.ts", import.meta.url)]` to
    `INTERNAL_APPS` in `apps/registry.ts`. An upload naming an unregistered `shintro://` handle is
    refused, so a zip can never load code that isn't in the repo.
-5. **Env** (Platform › Env or the process env): `APP_<HANDLE>_DATABASE_URL` (`-` becomes `_`; unset in
+5. **Shintro's server setup** (not the app's: an app reads no environment variables; Platform › Env
+   or the process env): `APP_<HANDLE>_DATABASE_URL` (`-` becomes `_`; unset in
    development: the main server's `shintro-app-<handle>` database), `APP_WORKER_DB_POOL` (1 to 10,
    default 3), `APP_WORKER_IDLE_MS` (default 10 minutes), and `APPS_MASTER_KEY` (process env only:
    the apps' secrets and keys derive from it).
