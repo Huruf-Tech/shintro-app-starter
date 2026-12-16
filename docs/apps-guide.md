@@ -607,7 +607,8 @@ your app on every store, with the reason: contact Shintro), `limit` (past a limi
 for your app, such as refunds a day), `idempotency_mismatch`, `in_progress`.
 
 **Retries without doubles.** The money endpoints (`POST /giftCards`, `POST /discounts`, `POST /drafts`,
-`POST /orders/:id/pay`, `POST /orders/:id/items`) take an `Idempotency-Key` header (8–200 of
+`POST /orders/:id/pay`, `POST /orders/:id/items`) take an `Idempotency-Key` header (internal apps:
+`ctx.api.post(path, body, { idempotencyKey })`; 8–200 of
 `A-Za-z0-9_.:-`, your own, such as your tool's step id). The first request with it runs; the same key
 from your app on the same store within 24 hours answers the first result again, with
 `Idempotent-Replayed: true`, and makes nothing new (a gift card's code included). The same key with
@@ -1654,9 +1655,11 @@ never by the app.
    - `store`: `{ id, name, currency, language }` (not on screens: they fetch through the screen API);
    - `scopes`: the permissions the store granted your app now, optional ones once ticked (read within
      10 seconds of a change), so a screen or hook can tell what's on without waiting for `app/updated`;
-   - `api`: `get`, `delete (path)`, `post`, `put`, `patch (path, body)`, Admin API paths without
-     `/appApi/api` (`"/products?limit=10"`); resolves the JSON, throws `AppApiError(status, code,
-     message)`;
+   - `api`: `get`, `delete (path)`, `post`, `put`, `patch (path, body, { idempotencyKey }?)`, Admin
+     API paths without `/appApi/api` (`"/products?limit=10"`); resolves the JSON, throws
+     `AppApiError(status, code, message)`. `idempotencyKey` is the money endpoints' `Idempotency-Key`
+     (§6): send one on a gift card, discount, draft, mark paid or order items call, so a retried hook
+     makes it once;
    - `db`: the app's own MongoDB, `collection(name)` with `find`, `findOne`, `countDocuments`,
      `insertOne`, `insertMany`, `updateOne`, `updateMany`, `deleteOne`, `deleteMany`, `createIndex`
      (every filter and insert carries the call's store; no `aggregate`), plus `encrypt(text)` and

@@ -411,7 +411,8 @@ approved hooks within `HOOK_CALL_TIMEOUT_MS` (tunnels are often slower than Send
 `apps/<handle>/worker.ts`: `export default workerApp({ hooks, endpoints, screens, screenApi, proxy,
 lifecycle })` (`@/lib/apps/worker.ts`; handlers typed from the catalogue). `ctx`: `store`, `api`
 (Admin API paths without `/appApi/api`), `db` (own MongoDB, store-scoped; `encrypt`/`decrypt`),
-`signal`, `log`, `event` (hooks), `staff` (screen API), `customer` (proxy), `scopes`. Register in
+`signal`, `log`, `event` (hooks), `staff` (screen API), `customer` (proxy), `scopes`; money writes take
+`ctx.api.post(path, body, { idempotencyKey })` (the `Idempotency-Key`). Register in
 `apps/registry.ts`; Shintro's own server setup (never read by the app): `APP_<HANDLE>_DATABASE_URL`,
 `APP_WORKER_DB_POOL`, `APP_WORKER_IDLE_MS`.
 

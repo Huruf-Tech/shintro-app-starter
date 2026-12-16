@@ -7042,13 +7042,31 @@ export class AppApiError extends Error {
  * the change made as the app): paths as in the REST docs, without `/appApi/api`, e.g.
  * `ctx.api.get("/products?limit=10")`. Resolves the JSON answer; throws `AppApiError` otherwise.
  */
+/**
+ * A write's options. `idempotencyKey`: the Admin API's `Idempotency-Key` (its money endpoints: a
+ * repeat with the same key within 24 hours answers the first result and makes nothing new).
+ */
+export type TApiOptions = { idempotencyKey?: string };
+
 export type TApi = {
   get<T = unknown>(path: string): Promise<T>;
   delete<T = unknown>(path: string): Promise<T>;
   /** A string body is sent as is (bulk imports' JSON Lines); anything else as JSON. */
-  post<T = unknown>(path: string, body?: unknown): Promise<T>;
-  put<T = unknown>(path: string, body?: unknown): Promise<T>;
-  patch<T = unknown>(path: string, body?: unknown): Promise<T>;
+  post<T = unknown>(
+    path: string,
+    body?: unknown,
+    options?: TApiOptions,
+  ): Promise<T>;
+  put<T = unknown>(
+    path: string,
+    body?: unknown,
+    options?: TApiOptions,
+  ): Promise<T>;
+  patch<T = unknown>(
+    path: string,
+    body?: unknown,
+    options?: TApiOptions,
+  ): Promise<T>;
 };
 
 /** One of the app's own collections, always scoped to the call's store (`tenant`). */
