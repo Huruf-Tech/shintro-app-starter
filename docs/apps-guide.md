@@ -1154,8 +1154,24 @@ window the dashboard opens is a normal one, with no way back to the dashboard or
    whether the store is connected. The window and your screen can't talk to each other (no opener,
    and browsers keep their storage apart).
 
-Internal apps: the start page and the callback are endpoints (`/hooks/in/<handle>/<install>/<name>`,
-§9), and the tokens are kept with `ctx.db.encrypt`.
+Internal apps: the start page is an endpoint on the store's own address
+(`/hooks/in/<handle>/<install>/start`), the tokens are kept with `ctx.db.encrypt`, and the callback is
+the **shared address** (§9 "Endpoints have two addresses"), because a provider accepts only
+redirect addresses registered with it and a store's own address differs per store:
+
+1. Register `https://<Shintro's API>/hooks/in/<handle>/callback` with the provider (any endpoint
+   name; `callback` here).
+2. In the start page, make a random nonce, keep it with the PKCE verifier in `ctx.db`, and send
+   `state: await ctx.signState(nonce)` and `redirect_uri: new URL(req.url).origin +
+   "/hooks/in/<handle>/callback"`.
+3. In `endpoints.callback`, refuse it unless `ctx.shared`; read `state` and take its nonce (the
+   fourth part: `v1.<store>.<expires>.<nonce>.<signature>`); find the nonce you kept for this store
+   and delete it (once only); then exchange the code with the PKCE verifier and keep the tokens
+   sealed.
+
+Shintro has already checked the signature, the expiry and the store, so a forged or replayed-late
+`state` never reaches you; keeping the nonce once stops a valid one being used twice, or another
+person's sign-in being linked to this store.
 
 ## 8. The app proxy
 
@@ -1671,8 +1687,22 @@ never by the app.
      (every filter and insert carries the call's store; no `aggregate`), plus `encrypt(text)` and
      `decrypt(sealed)` (AES-GCM bound to the app and store);
    - `signal` (aborts at the call's limit) and `log.info / warn / error`;
-   - hooks: `ctx.event` (the envelope without `data`); the screen API: `ctx.staff`; the proxy:
-     `ctx.customer`.
+   - `signState(nonce)`: a signed `state` naming this store, for a provider that calls back to your
+     shared address (below, and "Signing in to another service (OAuth)"); `nonce` is 8 to 128 of
+     `A-Z a-z 0-9 _ -`, your random part to keep and check once; it expires in 10 minutes;
+   - hooks: `ctx.event` (the envelope without `data`); endpoints: `ctx.shared` (reached through the
+     shared address); the screen API: `ctx.staff`, `ctx.full`; the proxy: `ctx.customer`.
+
+   **Endpoints have two addresses.** The store's own, `/hooks/in/<handle>/<install>/<name>`, for
+   gateway webhooks, payment returns and anything else a store's own settings point at. And the
+   shared one, `/hooks/in/<handle>/<name>`, the same for every store, for a provider that accepts only
+   addresses registered with it in advance (an OAuth callback). A request to the shared address must
+   carry a `state` from `ctx.signState`, in its query or a posted form: Shintro checks its signature
+   (your app's own key), that it hasn't expired, and that the store it names has your app installed
+   and enabled, then calls the same `endpoints[name]` for that store with `ctx.shared: true`. Anything
+   else (no `state`, altered, expired, another app's) is answered `400` and never reaches you.
+   Webhooks keep the store's own address. An endpoint meant for one address only can check
+   `ctx.shared` and refuse the other.
 4. **The registry:** add `["<handle>", new URL("./<handle>/worker.ts", import.meta.url)]` to
    `INTERNAL_APPS` in `apps/registry.ts`. An upload naming an unregistered `shintro://` handle is
    refused, so a zip can never load code that isn't in the repo.

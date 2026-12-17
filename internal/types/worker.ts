@@ -7114,6 +7114,12 @@ export type TContext = {
   /** Aborts at the call's limit (the main thread terminates the Worker when it's passed). */
   signal: AbortSignal;
   log: TLog;
+  /**
+   * A signed `state` for a provider that calls back to the app's shared address
+   * (`/hooks/in/<handle>/<name>`, one for every store): it names this store, expires in 10 minutes,
+   * and carries `nonce` (8 to 128 of A-Z a-z 0-9 _ -), the random part the app keeps and checks once.
+   */
+  signState(nonce: string): Promise<string>;
 };
 
 /** A hook's delivery (its id, topic, phase, version, store, time, test mode), without the data. */
@@ -7126,6 +7132,11 @@ export type TScreenContext = { signal: AbortSignal; log: TLog };
  * Full access (`full`: keep sensitive settings to them, docs/apps/app-policy.md §3.8).
  */
 export type TScreenApiContext = TContext & { staff: string; full: boolean };
+/**
+ * Endpoints: `shared` when the request came through the app's shared address with a signed state
+ * (`/hooks/in/<handle>/<name>`), false through the store's own (`/hooks/in/<handle>/<install>/<name>`).
+ */
+export type TEndpointContext = TContext & { shared: boolean };
 /** The app proxy (H10): the signed-in customer, with consent, else null. */
 export type TProxyContext = TContext & { customer: string | null };
 
@@ -7155,8 +7166,12 @@ export type TWorkerApp = {
       | THookHandler<T, TPrimary<T>>
       | { [P in TPhaseOf<T>]?: THookHandler<T, P> };
   };
-  /** `/hooks/in/<handle>/<install>/<name>`: gateway webhooks, shoppers returning from a payment page. */
-  endpoints?: Record<string, THttpHandler<TContext>>;
+  /**
+   * `/hooks/in/<handle>/<install>/<name>`: gateway webhooks, shoppers returning from a payment page;
+   * also `/hooks/in/<handle>/<name>` with a state from `ctx.signState` (`ctx.shared`), for a provider
+   * that takes one registered address for every store (an OAuth callback).
+   */
+  endpoints?: Record<string, THttpHandler<TEndpointContext>>;
   /** `/apps/<handle><path>`, by exact path (e.g. "/settings"). */
   screens?: Record<string, THttpHandler<TScreenContext>>;
   /** `/apps/<handle>/api/…` with a valid ID token (route on `new URL(req.url).pathname`). */

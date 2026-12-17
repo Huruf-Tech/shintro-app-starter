@@ -27,7 +27,8 @@ imports reach the real runtime, so a folder that type-checks here type-checks th
    src/app.ts        assembles the app: hooks, endpoints, screens, the screen API, lifecycle
    src/client.ts     the outside service's API: its address, auth, signatures, errors
    src/hooks.ts      the hook handlers
-   src/endpoints.ts  the service's webhooks (/hooks/in/<handle>/<install>/<name>)
+   src/endpoints.ts  the service's webhooks (/hooks/in/<handle>/<install>/<name>); a sign-in
+                     callback uses the shared /hooks/in/<handle>/<name> with ctx.signState
    src/settings.ts   what the merchant enters and how it's kept (secrets sealed per store)
    src/screens.ts    the dashboard screens (on the screen kit) and the screen API
    src/types.ts      the service's objects and what the app keeps
