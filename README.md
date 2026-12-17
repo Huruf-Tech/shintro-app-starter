@@ -314,7 +314,7 @@ a monthly `cap`. Amounts are in your currency's minor units.
 - [ ] Every money-moving or outside-world action is once per `idempotencyKey`.
 - [ ] `test: true` does nothing real.
 - [ ] Lifecycle and privacy events are honoured: erase means erase.
-- [ ] Fields and scopes are the fewest you need; personal fields have reasons.
+- [ ] Fields, `reads` and scopes are the fewest you need (every event's scope included); personal fields have reasons.
 - [ ] Screens look like the dashboard (`docs/design.md`), in light and dark, English and Arabic (RTL).
 - [ ] Blocks follow the theme's tokens, every text is a setting or `| t`, and the CSS is logical.
 - [ ] `deno task pack`, upload, 0 errors; Send test event on every hook you handle.

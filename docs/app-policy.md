@@ -48,8 +48,11 @@ In force since 2026-12-16. The decisions behind each rule are in §13.
 
 ## 2. Asks only for what it needs
 
-1. **Least access.** It asks for the scopes, hooks and fields its features use, and no more. Each
-   personal field has a `reason` the merchant can read.
+1. **Least access.** It asks for the scopes, hooks and fields its features use, and no more: the
+   fields it reads through the Admin API (`reads`) as narrowly as its features allow
+   (`orders.shippingAddress.*` rather than `orders.*` when the address is all it needs). One scope
+   covers a kind of data both ways (reading it and being sent its events). Each personal field has a
+   `reason` the merchant can read.
 2. **Optional when it can be.** A feature only some merchants use (refunds from another tool,
    discount codes) is an optional scope the merchant ticks, not a required one.
 3. **Money and value need the owner.** The scopes the guide's scope table marks as money (refunds,
@@ -331,6 +334,7 @@ the current version.
 | 2026-12-16 | Existing customers confirm marketing through Shintro's own email, asked by the app; money endpoints take an `Idempotency-Key`; optional permissions that move money start unticked at install | §5.2, §3.10, §2 |
 | 2026-12-17 | No abusive content (hate, harassment, threats, extremism, graphic violence, sexual content involving minors or shared without consent, self-harm, harmful scams and misinformation); content others post is moderated and reportable; no bullying, and no marketing to children | §6.4, §10.11, §10.12 |
 | 2026-12-17 | What other app stores reject for: complete and working, a clean listing, honest reviews, no separate sign-up, card data only with the gateway (PCI DSS), protected data and breaches told within 72 hours, third-party code declared, AI used openly, easy to leave, every charge listed, no leading away from Shintro, supported and maintained, no ads or notification spam, licensed content | §1.8 to §1.10, §2.5, §3.14, §3.15, §4.7, §4.8, §7.6 to §7.8, §8.7, §8.8, §10.9, §10.10 |
+| 2026-12-17 | Fine-grained permissions for every app: a scope covers reading its data and being sent its events; `reads` lists the Admin API fields an app sees (wildcards allowed), every answer is projected to them; other apps' data and Shintro's internals reach no app; existing installs migrated to what they had | §2.1 |
 | 2026-12-17 | Internal apps never take a company's official name or handle (handles start with `shintro-`); external apps prove their name and handle don't conflict with a company; an external app with Shintro's name, or posing as Shintro's own, is rejected | §1.2, §1.6, §1.7, §9.7 |
 | 2026-12-17 | Shintro's own apps named after another company follow the name rule too ("<Service> Payments by Shintro"); a payment app's `label` keeps the gateway's own name at checkout; apps ask only for the shopper details they send | §1.2, §2 |
 | 2026-12-17 | From auditing Shintro's own apps: real orders never paid with sandbox or test keys; paid only for the amount asked (a gateway discount is paying less) | §7.5 |

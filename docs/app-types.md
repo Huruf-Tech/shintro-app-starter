@@ -17,7 +17,7 @@ unknown key or a value over its limit is refused.
 | **Pre hook** (broadcast) | Shintro asks every subscribed app before a step: **allow**, **block** (with a message), or **change** (some hooks) | `webhooks[{ phase: "pre" }]` | `checkout/validate`, `discounts/calculate` |
 | **Provider** | The one app the merchant picked does a job: tax, payments, shipping … | `provides` + every hook of the contract | tax, Demo Pay, shipping |
 | **Post hook** | Told after a change (at least once, any order) | `webhooks[{ phase: "post" }]` | `orders/paid` |
-| **Admin API** | Read the store, and write what §3 lists | `scopes` | `server/api.ts` |
+| **Admin API** | Read the store, and write what §3 lists | `scopes`, and `reads` (the fields you read) | `server/api.ts` |
 | **Dashboard screen** | A full page under the app in the sidebar | `screens` | Settings |
 | **Dashboard embed** | A card on a record page, a menu action, a bulk action | `embeds.dashboard` | product card, order note |
 | **Checkout field** | A field Shintro draws in checkout; its value goes to `checkout/validate` and the order | `checkoutFields` | gift wrap |
@@ -325,6 +325,10 @@ Creating customers or store credit through the API isn't possible either. Don't 
 can't use: it makes the install screen longer, and the app's Access record shows the merchant (and
 Shintro's review) every scope it holds but never uses.
 
+- **One permission, both ways:** a scope covers reading its data and being sent its events
+  (`read_orders` for `orders/*` …), so every event you subscribe to needs its scope too. Within a
+  scope, `reads` lists the fields you read (`orders.*`, `orders.shippingAddress.*`, `orders.email`):
+  answers hold only those (apps-guide.md, "Permissions: scopes and fields").
 - **Optional scopes:** put the ones your app works without in `optionalScopes`. The merchant ticks them
   at install and can switch them off later; `app/updated` (its `install.scopes`) tells you what you hold.
 - **Money actions** (refunds, cancellations, completing a draft) take a `key`: a retry with the same key

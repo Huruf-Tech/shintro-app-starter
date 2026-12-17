@@ -48,9 +48,14 @@
   ],
   "scopes": [
     "read_products",
+    "read_checkouts",
+    "read_discounts",
     "write_orders",
     "write_fulfillments",
     "write_payments"
+  ],
+  "reads": [
+    { "path": "products.title", "required": true }
   ],
   "webhooks": [
     {

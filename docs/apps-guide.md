@@ -594,7 +594,8 @@ once and sign its own path and query, as above.
 In order: the five headers' formats and the timestamp (401), the body (at most 1 MB, 5 MB for bulk
 imports: 413; JSON: 400), the install (enabled on that store: 401), the signature (401), then the
 rate limit (240 a minute per app and store: 429 with `Retry-After`) and, for writes, the replay
-guard (409). Each route then needs its scope (403 `scope`). Errors are always:
+guard (409). Each route then needs its scope (403 `scope`), and a read its approved `reads` (403
+`fields`, see "Permissions: scopes and fields"). Errors are always:
 
 ```json
 { "error": { "code": "scope", "message": "This needs the write_orders scope." } }
@@ -604,7 +605,49 @@ Codes: `unauthorized`, `invalid_json`, `invalid`, `scope`, `forbidden`, `not_fou
 `replayed`, `rate_limited`, `too_large`, `expired`, `invalid_channel` (a `channel` that isn't yours),
 `invalid_market` (no active market has that handle), `suspended` (Shintro suspended that scope for
 your app on every store, with the reason: contact Shintro), `limit` (past a limit the merchant set
-for your app, such as refunds a day), `idempotency_mismatch`, `in_progress`.
+for your app, such as refunds a day), `idempotency_mismatch`, `in_progress`, `fields` (no approved
+`reads` of that resource, or a search, filter or sort by a field you may not read), `gone` (an export
+link after the store changed what you may read: export again).
+
+### Permissions: scopes and fields
+
+**One permission per kind of data.** A scope (`read_orders` …) lets your app read that data through
+the Admin API *and* be sent its events: `read_orders` covers `GET /orders` and `orders/*`,
+`payments/*`, `refunds/*` … (the Scopes table lists each scope's events; a write scope includes its
+read twin). An event your app subscribes to needs its scope in `scopes` or `optionalScopes` (the app
+check refuses it otherwise). While the merchant has that scope off, or Shintro suspended it, the event
+isn't sent, not even one already queued, and that's not counted as your failure. Provider contracts'
+hooks (payments, tax, shipping rates …) and the lifecycle and privacy events need no scope: they're the
+job the merchant linked you for, and their fields are approved per hook.
+
+**Fields: you get what you list.** Every readable resource has a field catalogue: each field is
+`store`, `order` or `personal`, like a hook's fields (the Fields table). List what you read in
+`reads`:
+
+```json
+"reads": [
+  { "path": "orders.*", "required": true },
+  { "path": "customers.email", "required": false, "reason": "t:reasons.email" }
+]
+```
+
+`resource.*` is every field of it, `resource.part.*` every field under that part
+(`orders.shippingAddress.*`), `resource.field` one field. The merchant approves them like a hook's
+fields (personal ones with your reason; optional ones can be unticked, now or later). Every answer
+holds only the approved fields, the record's `_id` and your own `metafields`, as a MongoDB projection
+would: lists, single reads, segment members, abandoned checkouts and bulk exports. Without an approved
+read of a resource, reading it answers `403 fields`. Searching (`search=`), filtering and sorting work
+only by fields you may read (`403 fields` otherwise), so they can't tell you anything about the rest.
+An export's file is projected the same way when it runs; once the store changes what you may read,
+its link answers `410 gone`.
+
+**Never readable.** Some fields reach no app: Shintro's internals (hashes, staff ids, search
+indexes), other apps' data (their metafields, checkout-field answers, cookies and timeline entries: an
+order shows only yours) and the customer's timeline. A link that opens a page with personal details
+is a personal field itself (`orders.statusUrl`).
+
+**A hook's `fields` take the same wildcards** (`order.shippingAddress.*`, `*`); the app check writes
+out the fields they cover.
 
 **Retries without doubles.** The money endpoints (`POST /giftCards`, `POST /discounts`, `POST /drafts`,
 `POST /orders/:id/pay`, `POST /orders/:id/items`) take an `Idempotency-Key` header (internal apps:
@@ -14553,43 +14596,72 @@ Records many hooks share. A field inside one is asked for by its full path (`ord
 
 ### Scopes
 
-Admin API scopes. A personal scope needs `listing.privacy`; a money scope needs the owner (or Full
-access) to approve it. Hook payloads need no scope.
+Permissions, one per kind of data: reading it through the Admin API and being sent its events (the
+Events column; a write scope includes its read twin's). A personal scope needs `listing.privacy`; a
+money scope needs the owner (or Full access) to approve it. Provider contracts' hooks and the
+lifecycle and privacy events need none. Within a scope, `reads` and each hook's `fields` say which
+fields (see Fields).
 
 <!-- generated:scopes -->
-| Scope | Access | What it allows | Resources | Personal | Money (owner approves) |
-|---|---|---|---|---|---|
-| `read_products` | read | See products, collections and media | `products`, `collections`, `media` |  |  |
-| `write_products` | write | Add, change and delete products, collections and media | `products`, `collections`, `media` |  |  |
-| `read_inventory` | read | See stock, locations, transfers and purchase orders | `inventory`, `locations`, `transfers`, `purchaseOrders` |  |  |
-| `write_inventory` | write | Adjust stock, and add transfers and purchase orders | `inventory`, `transfers`, `purchaseOrders` |  |  |
-| `read_orders` | read | See orders, draft orders, returns and refunds | `orders`, `drafts`, `returns`, `refunds` | yes |  |
-| `write_orders` | write | Change orders: notes, tags, timeline events, and an unfulfilled order's address and contact | `orders`, `returns` | yes |  |
-| `write_cancellations` | write | Cancel orders and put their stock back | `cancellations` | yes |  |
-| `write_refunds` | write | Refund orders | `refunds` | yes | yes |
-| `write_draft_orders` | write | Add and change draft orders, send their invoices and complete them | `drafts` | yes |  |
-| `write_order_payments` | write | Mark unpaid orders as paid (money taken outside Shintro) | `orderPayments` |  | yes |
-| `read_fulfillments` | read | See fulfilments and their tracking | `fulfillments` | yes |  |
-| `write_fulfillments` | write | Fulfil orders and update tracking | `fulfillments` | yes |  |
-| `write_payments` | write | Resolve and reject payment sessions for your orders | `paymentSessions` |  | yes |
-| `read_checkouts` | read | See abandoned checkouts: the email, items and recovery link | `checkouts` | yes |  |
-| `read_customers` | read | See customers and segments | `customers`, `segments` | yes |  |
-| `write_customers` | write | Add, change and delete customers, and their store credit | `customers`, `segments`, `storeCredit` | yes | yes |
-| `read_companies` | read | See companies (B2B) and their locations | `companies` | yes |  |
-| `write_companies` | write | Add and change companies (B2B) | `companies` | yes |  |
-| `read_discounts` | read | See discounts | `discounts` |  |  |
-| `write_discounts` | write | Add, change and delete discounts | `discounts` |  |  |
-| `read_gift_cards` | read | See gift cards and their balances | `giftCards` | yes |  |
-| `write_gift_cards` | write | Issue, change and disable gift cards | `giftCards` | yes | yes |
-| `read_subscriptions` | read | See subscription plans and contracts | `sellingPlans`, `subscriptions` | yes |  |
-| `write_subscriptions` | write | Change subscription plans and contracts | `sellingPlans`, `subscriptions` | yes | yes |
-| `read_content` | read | See pages, blogs, menus, content types and their entries | `pages`, `blogs`, `articles`, `menus`, `contentTypes`, `contentEntries` |  |  |
-| `write_content` | write | Add, change and delete pages, blogs, menus and content entries | `pages`, `blogs`, `articles`, `menus`, `contentEntries` |  |  |
-| `read_markets` | read | See markets, languages and currencies | `markets`, `localization` |  |  |
-| `read_shipping` | read | See shipping zones, rates and packages | `shipping` |  |  |
-| `read_translations` | read | See your store's translations | `translations` |  |  |
-| `write_translations` | write | Change your store's translations | `translations` |  |  |
+| Scope | Access | What it allows | Resources | Events it's sent | Personal | Money (owner approves) |
+|---|---|---|---|---|---|---|
+| `read_products` | read | See products, collections and media | `products`, `collections`, `media` | `products/*`, `collections/*` |  |  |
+| `write_products` | write | Add, change and delete products, collections and media | `products`, `collections`, `media` | `products/*`, `collections/*` |  |  |
+| `read_inventory` | read | See stock, locations, transfers and purchase orders | `inventory`, `locations`, `transfers`, `purchaseOrders` | `inventory/*`, `purchase-orders/*` |  |  |
+| `write_inventory` | write | Adjust stock, and add transfers and purchase orders | `inventory`, `transfers`, `purchaseOrders` | `inventory/*`, `purchase-orders/*` |  |  |
+| `read_orders` | read | See orders, draft orders, returns and refunds | `orders`, `drafts`, `returns`, `refunds` | `payments/*`, `orders/*`, `returns/*`, `refunds/*`, `drafts/*`, `e-invoices/*` | yes |  |
+| `write_orders` | write | Change orders: notes, tags, timeline events, and an unfulfilled order's address and contact | `orders`, `returns` | `payments/*`, `orders/*`, `returns/*`, `refunds/*`, `drafts/*`, `e-invoices/*` | yes |  |
+| `write_cancellations` | write | Cancel orders and put their stock back | `cancellations` | — | yes |  |
+| `write_refunds` | write | Refund orders | `refunds` | — | yes | yes |
+| `write_draft_orders` | write | Add and change draft orders, send their invoices and complete them | `drafts` | — | yes |  |
+| `write_order_payments` | write | Mark unpaid orders as paid (money taken outside Shintro) | `orderPayments` | — |  | yes |
+| `read_fulfillments` | read | See fulfilments and their tracking | `fulfillments` | `fulfillments/*` | yes |  |
+| `write_fulfillments` | write | Fulfil orders and update tracking | `fulfillments` | `fulfillments/*` | yes |  |
+| `write_payments` | write | Resolve and reject payment sessions for your orders | `paymentSessions` | — |  | yes |
+| `read_checkouts` | read | See abandoned checkouts: the email, items and recovery link | `checkouts` | `carts/*`, `checkout/*`, `checkouts/*` | yes |  |
+| `read_customers` | read | See customers and segments | `customers`, `segments` | `customers/*`, `messages/*` | yes |  |
+| `write_customers` | write | Add, change and delete customers, and their store credit | `customers`, `segments`, `storeCredit` | `customers/*`, `messages/*` | yes | yes |
+| `read_companies` | read | See companies (B2B) and their locations | `companies` | `companies/*` | yes |  |
+| `write_companies` | write | Add and change companies (B2B) | `companies` | `companies/*` | yes |  |
+| `read_discounts` | read | See discounts | `discounts` | `discounts/*` |  |  |
+| `write_discounts` | write | Add, change and delete discounts | `discounts` | `discounts/*` |  |  |
+| `read_gift_cards` | read | See gift cards and their balances | `giftCards` | `gift-cards/*` | yes |  |
+| `write_gift_cards` | write | Issue, change and disable gift cards | `giftCards` | `gift-cards/*` | yes | yes |
+| `read_subscriptions` | read | See subscription plans and contracts | `sellingPlans`, `subscriptions` | `subscriptions/*` | yes |  |
+| `write_subscriptions` | write | Change subscription plans and contracts | `sellingPlans`, `subscriptions` | `subscriptions/*` | yes | yes |
+| `read_content` | read | See pages, blogs, menus, content types and their entries | `pages`, `blogs`, `articles`, `menus`, `contentTypes`, `contentEntries` | `blogs/*`, `articles/*` |  |  |
+| `write_content` | write | Add, change and delete pages, blogs, menus and content entries | `pages`, `blogs`, `articles`, `menus`, `contentEntries` | `blogs/*`, `articles/*` |  |  |
+| `read_markets` | read | See markets, languages and currencies | `markets`, `localization` | — |  |  |
+| `read_shipping` | read | See shipping zones, rates and packages | `shipping` | `shipping/*` |  |  |
+| `read_translations` | read | See your store's translations | `translations` | — |  |  |
+| `write_translations` | write | Change your store's translations | `translations` | — |  |  |
 <!-- /generated:scopes -->
+
+### Fields
+
+What each resource's answers can hold (`reads`, see "Permissions: scopes and fields"). Every other
+field of it is `store` or `order` data; the never-readable ones reach no app.
+
+<!-- generated:fields -->
+| Resource | Scope it needs | Personal fields | Never readable |
+|---|---|---|---|
+| `orders` | read access to `orders` | `email`, `shippingAddress.*`, `lines.recipient.email`, `lines.recipient.name`, `lines.recipient.message`, `lines.recipient.sendAt`, `attribution.*`, `delivery.instructions`, `fulfillment.labelUrl`, `eInvoice.url`, `eInvoice.qr`, `note`, `staffNote`, `checkoutFields`, `receipt.*`, `statusUrl` | `tenant`, `tokenHash`, `discountsCounted`, `refunds.key`, `pendingRefunds.processing`, `pendingRefunds.retryUntil`, `pendingRefunds.retryBy`, `paymentReminded`, `attempt.*`, `bookingAt`, `bookingAttempt` |
+| `customers` | read access to `customers` | `email`, `firstName`, `lastName`, `phone`, `addresses.*`, `marketingConsent.*`, `smsConsent.*`, `note` | `tenant`, `events.*`, `wishlist.*` |
+| `drafts` | read access to `drafts` | `email`, `shippingAddress.*`, `note` | `tenant`, `invoiceTokenHash`, `createdBy` |
+| `discounts` | read access to `discounts` | `customerEmails` | `tenant`, `usedBy`, `createdBy` |
+| `giftCards` | read access to `giftCards` | `customerEmail`, `note`, `history.note` | `tenant`, `codeHash`, `createdBy` |
+| `segments` | read access to `customers` | — | `tenant`, `createdBy` |
+| `companies` | read access to `companies` | `contacts`, `mainContact`, `locations.shippingAddress.name`, `locations.shippingAddress.company`, `locations.shippingAddress.address1`, `locations.shippingAddress.address2`, `locations.shippingAddress.city`, `locations.shippingAddress.province`, `locations.shippingAddress.zip`, `locations.shippingAddress.country`, `locations.shippingAddress.phone`, `locations.billingAddress.name`, `locations.billingAddress.company`, `locations.billingAddress.address1`, `locations.billingAddress.address2`, `locations.billingAddress.city`, `locations.billingAddress.province`, `locations.billingAddress.zip`, `locations.billingAddress.country`, `locations.billingAddress.phone`, `note` | `tenant`, `createdBy` |
+| `products` | read access to `products` | — | `tenant`, `translations`, `search.*`, `createdBy` |
+| `inventory` | read access to `inventory` | — | — |
+| `collections` | read access to `collections` | — | `tenant`, `translations`, `createdBy` |
+| `locations` | read access to `locations` | — | `tenant`, `createdBy` |
+| `purchaseOrders` | read access to `purchaseOrders` | — | `tenant`, `createdBy` |
+| `transfers` | read access to `transfers` | — | `tenant`, `bookingAt`, `createdBy` |
+| `blogs` | read access to `blogs` | — | `tenant`, `translations`, `createdBy` |
+| `articles` | read access to `articles` | — | `tenant`, `translations`, `createdBy` |
+| `checkouts` | read access to `checkouts` | `email` | — |
+<!-- /generated:fields -->
 
 ### app.json reference
 
@@ -14622,7 +14694,7 @@ access) to approve it. Hook payloads need no scope.
 | `provides[].channels` | list of ("email" \| "sms" \| "whatsapp") (1–3 items) |  | Messages: the channels it sends on. |
 | `provides[].refunds` | "partial" \| "whole" \| "none" |  | Payments: `partial` (default), `whole` (only whole payments) or `none` (refunds happen in the gateway's portal). |
 | `provides[].checkoutOrigins` | list of string length ≤ 300 (1–10 items) |  | Payments: the https origins it sends shoppers to pay on, besides its own url's. |
-| `scopes` | list of ("read_products" \| "write_products" \| "read_inventory" \| "write_inventory" \| "read_orders" \| "write_orders" \| "write_cancellations" \| "write_refunds" \| "write_draft_orders" \| "write_order_payments" \| "read_fulfillments" \| "write_fulfillments" \| "write_payments" \| "read_checkouts" \| "read_customers" \| "write_customers" \| "read_companies" \| "write_companies" \| "read_discounts" \| "write_discounts" \| "read_gift_cards" \| "write_gift_cards" \| "read_subscriptions" \| "write_subscriptions" \| "read_content" \| "write_content" \| "read_markets" \| "read_shipping" \| "read_translations" \| "write_translations") (≤ 30 items) |  | Admin API scopes it needs (see Scopes). Hook payloads need no scope: they're governed by `fields`. |
+| `scopes` | list of ("read_products" \| "write_products" \| "read_inventory" \| "write_inventory" \| "read_orders" \| "write_orders" \| "write_cancellations" \| "write_refunds" \| "write_draft_orders" \| "write_order_payments" \| "read_fulfillments" \| "write_fulfillments" \| "write_payments" \| "read_checkouts" \| "read_customers" \| "write_customers" \| "read_companies" \| "write_companies" \| "read_discounts" \| "write_discounts" \| "read_gift_cards" \| "write_gift_cards" \| "read_subscriptions" \| "write_subscriptions" \| "read_content" \| "write_content" \| "read_markets" \| "read_shipping" \| "read_translations" \| "write_translations") (≤ 30 items) |  | The permissions it needs (see Scopes): one per kind of data, for reading it through the Admin API and for being sent its events. Within them, `reads` and each hook's `fields` say which fields. |
 | `optionalScopes` | list of ("read_products" \| "write_products" \| "read_inventory" \| "write_inventory" \| "read_orders" \| "write_orders" \| "write_cancellations" \| "write_refunds" \| "write_draft_orders" \| "write_order_payments" \| "read_fulfillments" \| "write_fulfillments" \| "write_payments" \| "read_checkouts" \| "read_customers" \| "write_customers" \| "read_companies" \| "write_companies" \| "read_discounts" \| "write_discounts" \| "read_gift_cards" \| "write_gift_cards" \| "read_subscriptions" \| "write_subscriptions" \| "read_content" \| "write_content" \| "read_markets" \| "read_shipping" \| "read_translations" \| "write_translations") (≤ 30 items) |  | Admin API scopes it works without: they start ticked at install, except those that move money (the owner ticks each one they want), and the merchant can switch them off or on later (a call needing one that's off answers `403 scope`; `app/updated` and an internal app's `ctx.scopes` list the scopes it holds). Never also in `scopes`, never a provider contract's. |
 | `webhooks` | list of objects (≤ 200) |  | The hooks it subscribes to. Every app lists all 8 lifecycle and privacy events as post webhooks. |
 | `webhooks[].topic` | string /^[a-z0-9-]+\/[a-z0-9-]+$/ length ≤ 80 | yes | A catalogue topic, such as `orders/paid`. |
@@ -14630,9 +14702,13 @@ access) to approve it. Hook payloads need no scope.
 | `webhooks[].path` | string /^\/(?:[A-Za-z0-9_~-][A-Za-z0-9._~-]*(?:\/[A-Za-z0-9_~-][A-Za-z0-9._~-]*)*)?$/ length ≤ 200 |  | Where under `url` Shintro posts it (required for external apps; ignored for internal ones). |
 | `webhooks[].critical` | boolean |  | Pre hooks: `false` makes the step go on without the app when it fails or is late. |
 | `webhooks[].fields` | list of objects (≤ 300) |  | The fields it needs, by path; Shintro sends only what the merchant approved. Lifecycle and privacy events take none. |
-| `webhooks[].fields[].path` | string /^[A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z][A-Za-z0-9]*)*$/ length ≤ 200 | yes | A field path from the hook's input, dotted (`cart.lines.price`). |
+| `webhooks[].fields[].path` | string /^(?:\*\|[A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z][A-Za-z0-9]*)*(?:\.\*)?)$/ length ≤ 200 | yes | A field path from the hook's input, dotted (`cart.lines.price`), or a part and everything under it (`cart.lines.*`, `*` for all): the app check writes out the fields it covers. |
 | `webhooks[].fields[].required` | boolean | yes | Refusing a required field aborts the install; optional ones can be unticked (and are then absent). |
 | `webhooks[].fields[].reason` | string length 1–500 (Write a t: key as t:<letters, digits, _ . ->) |  | Why the app needs it, shown on the consent screen. Required for personal fields. |
+| `reads` | list of objects (≤ 200) |  | The store data it reads through the Admin API (see Fields): every answer is projected to the approved ones. Each needs a scope that reads its resource. |
+| `reads[].path` | string /^[a-z][A-Za-z]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*(?:\.\*)?$/ length ≤ 200 | yes | `<resource>.*`, `<resource>.<part>.*` or `<resource>.<field>` (`orders.*`, `orders.shippingAddress.*`, `orders.email`), from the resource's field catalogue. |
+| `reads[].required` | boolean | yes | Refusing a required read aborts the install; optional ones can be unticked (those fields are then absent). |
+| `reads[].reason` | string length 1–500 (Write a t: key as t:<letters, digits, _ . ->) |  | Why the app needs it, shown on the consent screen. Required when it covers personal fields. |
 | `channel` | object |  | A sales channel app: its item under Sales channels in the sidebar, and a switch on each product (see Sales channel apps). |
 | `channel.name` | string length 1–40 (Write a t: key as t:<letters, digits, _ . ->) | yes | The channel's name in the sidebar and on products (Facebook & Instagram). |
 | `channel.screen` | string /^\/(?:[A-Za-z0-9_~-][A-Za-z0-9._~-]*(?:\/[A-Za-z0-9_~-][A-Za-z0-9._~-]*)*)?$/ length ≤ 200 | yes | The page its sidebar item opens: any path under the app. |
@@ -14680,7 +14756,7 @@ access) to approve it. Hook payloads need no scope.
 | `pixels[].events` | list of objects (1–9) | yes | The customer events it subscribes to. |
 | `pixels[].events[].event` | "page_viewed" \| "search_submitted" \| "product_viewed" \| "collection_viewed" \| "cart_viewed" \| "product_added_to_cart" \| "product_removed_from_cart" \| "checkout_started" \| "checkout_completed" | yes | A customer event (see Pixel events). |
 | `pixels[].events[].fields` | list of objects (≤ 100) |  | The event's fields it needs, as for webhooks. |
-| `pixels[].events[].fields[].path` | string /^[A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z][A-Za-z0-9]*)*$/ length ≤ 200 | yes | A field path from the event's payload. |
+| `pixels[].events[].fields[].path` | string /^(?:\*\|[A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z][A-Za-z0-9]*)*(?:\.\*)?)$/ length ≤ 200 | yes | A field path from the event's payload. |
 | `pixels[].events[].fields[].required` | boolean | yes | As for webhooks. |
 | `pixels[].events[].fields[].reason` | string length 1–500 (Write a t: key as t:<letters, digits, _ . ->) |  | As for webhooks: required for personal fields. |
 | `checkoutFields` | list of objects (≤ 10) |  | Fields Shintro draws in checkout (the app's code never runs there). |
@@ -14735,6 +14811,9 @@ The app's own rules. Blocks, embeds, snippets and locales also get the theme val
 | `app/manifest` | error | Fix app.json as docs/hooks/PLAN.md §5.3 describes. |
 | `app/internal-unknown` | error | Internal apps must be listed in the repo's apps/registry.ts; an external app's url is its https:// origin. |
 | `app/shintro-name` | error | Pick a handle and name of your own: "Shintro" is only in Shintro's own apps (app policy §1.7). |
+| `app/hook-scope` | error | Ask for the event's read scope (read_orders for order events …) in scopes or optionalScopes. |
+| `app/read-unknown` | error | Read only catalogued fields: resource.*, resource.part.* or resource.field (docs/apps/building-apps.md, "Fields"). |
+| `app/read-scope` | error | Add the scope that reads that resource (read_orders for orders …) to scopes or optionalScopes. |
 | `app/t-missing` | error | Add the key to the default language's locales/<lang>.json (the first in languages). |
 | `app/untranslated` | warning | Add the key to this language's locales/<lang>.json (the default language shows meanwhile). |
 | `app/topic` | error | Use a hook topic and phase from the catalogue (lib/hooks/catalogue.ts). |
