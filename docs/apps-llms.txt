@@ -694,7 +694,7 @@ privacy/store-erase | post | mandatory |  | queue |
 ## 15. app.json (generated; "?" = optional)
 
 <!-- generated:manifest -->
-- handle: string /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/ length 2–40. The app's id: unique across Shintro, never changes. Internal apps live in `apps/<handle>/`.
+- handle: string /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/ length 2–40. The app's id: unique across Shintro, never changes. Never another company's name or trademark, nor "shintro" ([app policy](app-policy.md) §1.2, §1.6, §1.7). Internal apps live in `apps/<handle>/`; one named after a service starts with `shintro-`.
 - name: string length 1–60 (Write a t: key as t:<letters, digits, _ . ->). The app's name (a `t:` key, or plain text).
 - version: string length ≤ 40 (a semver version such as 1.0.0). Semver. Every upload is a new version, higher than every version before.
 - developer: object. Who makes it.
@@ -715,6 +715,7 @@ privacy/store-erase | post | mandatory |  | queue |
 - provides?: list of "tax" | "payments" | "shipping" | "fulfilment" | "stock" | "e-invoicing" | "fraud" | "address" | "rates" | "messages" | "gift-cards" | "b2b-terms" | "search" | "translation" or objects (≤ 14). The provider contracts it implements: a module name, or an object with the module's options.
 - provides[].module: "tax" | "payments" | "shipping" | "fulfilment" | "stock" | "e-invoicing" | "fraud" | "address" | "rates" | "messages" | "gift-cards" | "b2b-terms" | "search" | "translation". The contract (see Provider contracts).
 - provides[].currencies?: list of currency (1–200 items). Payments: the currencies it takes (checkout offers it only for orders in them).
+- provides[].label?: string length 1–40. Payments: the name checkout shows on its card, the gateway's own ("Stripe"), when the app's name says more ("Stripe Payments by …", see the policy's own name rule). Default: the app's name.
 - provides[].methods?: list of ("visa" | "mastercard" | "amex" | "discover" | "diners" | "jcb" | "unionpay" | "maestro" | "apple-pay" | "google-pay" | "samsung-pay" | "paypal" | "venmo" | "klarna" | "afterpay" | "clearpay" | "tabby" | "tamara" | "ideal" | "bancontact" | "sofort" | "giropay" | "blik" | "przelewy24" | "twint" | "mobilepay" | "swish" | "vipps" | "interac" | "mada" | "stc-pay" | "knet" | "benefit-pay" | "meeza" | "fawry" | "easypaisa" | "sadapay" | "nayapay" | "upi" | "rupay" | "netbanking" | "paytm" | "alipay" | "wechat-pay") (1–20 items). Payments: the ways to pay its checkout card shows, as Shintro's icon keys (see Payment apps), in order.
 - provides[].channels?: list of ("email" | "sms" | "whatsapp") (1–3 items). Messages: the channels it sends on.
 - provides[].refunds?: "partial" | "whole" | "none". Payments: `partial` (default), `whole` (only whole payments) or `none` (refunds happen in the gateway's portal).
@@ -828,6 +829,7 @@ privacy/store-erase | post | mandatory |  | queue |
 | `app/json` | error | Fix the JSON syntax. |
 | `app/manifest` | error | Fix app.json as docs/hooks/PLAN.md §5.3 describes. |
 | `app/internal-unknown` | error | Internal apps must be listed in the repo's apps/registry.ts; an external app's url is its https:// origin. |
+| `app/shintro-name` | error | Pick a handle and name of your own: "Shintro" is only in Shintro's own apps (app policy §1.7). |
 | `app/t-missing` | error | Add the key to the default language's locales/<lang>.json (the first in languages). |
 | `app/untranslated` | warning | Add the key to this language's locales/<lang>.json (the default language shows meanwhile). |
 | `app/topic` | error | Use a hook topic and phase from the catalogue (lib/hooks/catalogue.ts). |

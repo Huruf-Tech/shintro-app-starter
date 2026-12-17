@@ -1252,8 +1252,8 @@ app.json links them: `"privacy": "https://shintro.com/legal/apps/<handle>/privac
 
 ```md
 ---
-title: Stripe Privacy Policy
-description: How the Stripe app for Shintro stores handles information.
+title: Stripe Payments by Shintro Privacy Policy
+description: How the Stripe Payments by Shintro app for Shintro stores handles information.
 updated: 2026-12-15
 ---
 The intro. {company}, {email} and {privacyEmail} become Shintro's details; {privacy} and {terms}
@@ -1282,6 +1282,10 @@ pre webhooks `payments/start`, `payments/confirm`, `payments/check` and `payment
 `payments/capture` + `payments/void`, and `payments/vault` + `payments/charge` + `payments/revoke`,
 each group whole when you support it). The merchant links you in Settings › Checkout (Payment apps); checkout lists
 you only for orders in one of your `currencies`.
+
+**Your card's name** (`"label": "Stripe"` in the same entry): what checkout calls you, the
+gateway's own name, when your app's name says more ("Stripe Payments by <developer>", which the
+policy asks of an app named after another company). Without it, checkout shows the app's name.
 
 **Your card's marks** (`"methods": ["visa", "mastercard", "apple-pay"]` in the same entry, in order):
 the ways to pay your checkout card shows, as Shintro's own icons (up to 4 shown, then "+N"). You pick
@@ -1716,9 +1720,9 @@ await ctx.db.collection("settings").updateOne({}, {
 }, { upsert: true });
 ```
 
-Copy it from `apps/whatsapp/src/settings.ts` and its settings screen (`src/screens.ts`), a Meta API
+Copy it from `apps/shintro-whatsapp/src/settings.ts` and its settings screen (`src/screens.ts`), a Meta API
 app with an access token, app secret and verify token. Payment apps get all of it from the payments
-kit: list the `fields` (`secret: true` for a sealed one) in `src/settings.ts`, as `apps/stripe` does.
+kit: list the `fields` (`secret: true` for a sealed one) in `src/settings.ts`, as `apps/shintro-stripe` does.
 
 ### Long work (internal apps)
 
@@ -1740,7 +1744,7 @@ so their work only ever answers something (a hook, an endpoint, a screen). Desig
 ### The app layout
 
 Every internal app has the same layout, with the same file for the same concern, so a new app starts
-as a copy of one like it (a payment app from `apps/stripe`, a carrier from `apps/tcs`) and changes
+as a copy of one like it (a payment app from `apps/shintro-stripe`, a carrier from `apps/shintro-tcs`) and changes
 only `src/client.ts`, `src/settings.ts`, `src/hooks.ts` and `package/`. An app leaves out the files
 it doesn't need, never renames them.
 
@@ -14562,7 +14566,7 @@ access) to approve it. Hook payloads need no scope.
 <!-- generated:manifest -->
 | Key | Type | Required | What it is |
 |---|---|---|---|
-| `handle` | string /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/ length 2–40 | yes | The app's id: unique across Shintro, never changes. Internal apps live in `apps/<handle>/`. |
+| `handle` | string /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/ length 2–40 | yes | The app's id: unique across Shintro, never changes. Never another company's name or trademark, nor "shintro" ([app policy](app-policy.md) §1.2, §1.6, §1.7). Internal apps live in `apps/<handle>/`; one named after a service starts with `shintro-`. |
 | `name` | string length 1–60 (Write a t: key as t:<letters, digits, _ . ->) | yes | The app's name (a `t:` key, or plain text). |
 | `version` | string length ≤ 40 (a semver version such as 1.0.0) | yes | Semver. Every upload is a new version, higher than every version before. |
 | `developer` | object | yes | Who makes it. |
@@ -14583,6 +14587,7 @@ access) to approve it. Hook payloads need no scope.
 | `provides` | list of "tax" \| "payments" \| "shipping" \| "fulfilment" \| "stock" \| "e-invoicing" \| "fraud" \| "address" \| "rates" \| "messages" \| "gift-cards" \| "b2b-terms" \| "search" \| "translation" or objects (≤ 14) |  | The provider contracts it implements: a module name, or an object with the module's options. |
 | `provides[].module` | "tax" \| "payments" \| "shipping" \| "fulfilment" \| "stock" \| "e-invoicing" \| "fraud" \| "address" \| "rates" \| "messages" \| "gift-cards" \| "b2b-terms" \| "search" \| "translation" | yes | The contract (see Provider contracts). |
 | `provides[].currencies` | list of currency (1–200 items) |  | Payments: the currencies it takes (checkout offers it only for orders in them). |
+| `provides[].label` | string length 1–40 |  | Payments: the name checkout shows on its card, the gateway's own ("Stripe"), when the app's name says more ("Stripe Payments by …", see the policy's own name rule). Default: the app's name. |
 | `provides[].methods` | list of ("visa" \| "mastercard" \| "amex" \| "discover" \| "diners" \| "jcb" \| "unionpay" \| "maestro" \| "apple-pay" \| "google-pay" \| "samsung-pay" \| "paypal" \| "venmo" \| "klarna" \| "afterpay" \| "clearpay" \| "tabby" \| "tamara" \| "ideal" \| "bancontact" \| "sofort" \| "giropay" \| "blik" \| "przelewy24" \| "twint" \| "mobilepay" \| "swish" \| "vipps" \| "interac" \| "mada" \| "stc-pay" \| "knet" \| "benefit-pay" \| "meeza" \| "fawry" \| "easypaisa" \| "sadapay" \| "nayapay" \| "upi" \| "rupay" \| "netbanking" \| "paytm" \| "alipay" \| "wechat-pay") (1–20 items) |  | Payments: the ways to pay its checkout card shows, as Shintro's icon keys (see Payment apps), in order. |
 | `provides[].channels` | list of ("email" \| "sms" \| "whatsapp") (1–3 items) |  | Messages: the channels it sends on. |
 | `provides[].refunds` | "partial" \| "whole" \| "none" |  | Payments: `partial` (default), `whole` (only whole payments) or `none` (refunds happen in the gateway's portal). |
@@ -14699,6 +14704,7 @@ The app's own rules. Blocks, embeds, snippets and locales also get the theme val
 | `app/json` | error | Fix the JSON syntax. |
 | `app/manifest` | error | Fix app.json as docs/hooks/PLAN.md §5.3 describes. |
 | `app/internal-unknown` | error | Internal apps must be listed in the repo's apps/registry.ts; an external app's url is its https:// origin. |
+| `app/shintro-name` | error | Pick a handle and name of your own: "Shintro" is only in Shintro's own apps (app policy §1.7). |
 | `app/t-missing` | error | Add the key to the default language's locales/<lang>.json (the first in languages). |
 | `app/untranslated` | warning | Add the key to this language's locales/<lang>.json (the default language shows meanwhile). |
 | `app/topic` | error | Use a hook topic and phase from the catalogue (lib/hooks/catalogue.ts). |

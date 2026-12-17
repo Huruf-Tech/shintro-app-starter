@@ -22,12 +22,29 @@ In force since 2026-12-16. The decisions behind each rule are in §13.
    suggests that company made or endorses it. "Chat for <Service>" or "<Service> Chat by <developer>"
    describes what it works with; using the company's logo as the app's icon needs that company's
    written permission. Never Shintro's name or logo as if the app were Shintro's, unless it is.
+   The same goes for its handle (the app's id): another company's name or trademark is never the
+   handle, nor how it starts, unless the developer is that company.
 3. **One app, one purpose.** It doesn't hide features unrelated to its listing, and doesn't duplicate
    another app of the same developer to take more listing space.
 4. **No lookalikes.** No imitation of Shintro's dashboard, checkout or payment buttons to make
    merchants or shoppers believe something is Shintro's when it isn't.
 5. **No placeholders.** The listing and `app.json` carry the developer's real name, website and support
    email; never `dev@example.com`, a tunnel address or a test URL.
+6. **No conflict with a company, proven.** At review, the developer of an external app shows that its
+   name and handle don't conflict with an existing company's name or trademark. An app that names a
+   company (as a service it works with) shows that it's that company, has its written permission,
+   or only describes what it works with under §1.2. Without that proof the app is rejected.
+7. **Shintro's name is Shintro's.** An external app that has "Shintro" in its name or handle, or
+   presents itself as an official Shintro app (in its listing, logo, screens or messages), is
+   rejected.
+8. **Complete and working.** What's submitted is finished: no beta, demo or "coming soon" features,
+   no broken flows or errors during review, and it works right after install, without the merchant
+   having to contact the developer to turn it on.
+9. **A clean listing.** Screenshots show the app's real screens. No keyword stuffing, no other
+   companies' names to borrow their search traffic, no unprovable superlatives ("#1", "best"), and no
+   prices, contact details or links inside images.
+10. **Reviews earned honestly.** No paying, discounting or otherwise rewarding merchants for reviews,
+    no asking only happy merchants for one, and no reviews from the developer's own people.
 
 ## 2. Asks only for what it needs
 
@@ -42,6 +59,10 @@ In force since 2026-12-16. The decisions behind each rule are in §13.
 4. **Asking for more is an update.** New scopes, hooks or personal fields wait for the merchant's
    Update. An app never works around an approval it doesn't have (another app's token, scraping the
    dashboard, a shared account).
+
+5. **No separate sign-up.** The app works with the merchant's Shintro sign-in. A separate account
+   is only for connecting another service the merchant uses; if the app makes an account on its own
+   service, the merchant can delete it, and uninstalling offers to.
 
 ## 3. Security
 
@@ -87,6 +108,13 @@ In force since 2026-12-16. The decisions behind each rule are in §13.
     encryption and signing use separate keys (derived from one secret, for example with HKDF).
 13. **What a key made goes with it.** Subscriptions, webhooks and settings created with a key belong to
     that key: they're matched by it and removed when it's revoked.
+14. **Card data stays with the gateway.** No app sees, stores or logs card numbers or security codes.
+    Cards are entered only on the payment provider's own page or fields, which meet PCI DSS, and a
+    payment app works only with providers licensed to take payments where they're used.
+15. **Protected data, and breaches told.** Store data travels only over HTTPS and is encrypted where
+    the app keeps it; on the developer's side only the people who need it can reach it. The developer
+    has a plan for incidents and tells Shintro (support@shintro.com) within 72 hours of learning that
+    store data was exposed, with what happened and what they did.
 
 ## 4. Data and privacy
 
@@ -110,6 +138,12 @@ In force since 2026-12-16. The decisions behind each rule are in §13.
    own apps have theirs on shintro.com.
 6. **Logs hold no personal data or secrets.** Errors and activity logs name records by id, never by a
    customer's email, phone, address or a key.
+
+7. **Third-party code declared.** The listing and privacy policy name every service and SDK the app
+   sends store data to; none receives anything the policy doesn't mention.
+8. **AI used openly.** Content an app generates with AI is labelled as such where the merchant sees
+   it, goes live only after the merchant reviews it, and store data is never used to train models
+   without the merchant's consent (§4.1).
 
 ## 5. Shoppers' consent
 
@@ -158,6 +192,10 @@ In force since 2026-12-16. The decisions behind each rule are in §13.
    `csp.script` that the merchant saw on install.
 3. **Fast and accessible.** Storefront code loads after the page, doesn't block it, and works with a
    keyboard and a screen reader.
+4. **What others post is moderated.** An app that lets shoppers or anyone else post content (reviews,
+   questions, testimonials, chat, uploads) shows nothing until the merchant can review it or it passed
+   the app's filters, lets the merchant hide and delete any of it, and lets shoppers report what they
+   find abusive. Content an app generates with AI is filtered against the same rules (§10.11).
 
 ## 7. Money and value
 
@@ -177,6 +215,12 @@ In force since 2026-12-16. The decisions behind each rule are in §13.
 5. **Real orders, real money.** A payment app never answers a real (not test) order as paid through
    a gateway's sandbox or test keys: it declines to start and says so. It answers paid only for the
    amount and currency asked, and a discount applied at the gateway counts as paying less.
+6. **Easy to leave.** Cancelling a paid app or uninstalling it is never hidden, slowed down or made
+   to depend on contacting support, and uninstalling leaves nothing of the app behind (§4.4).
+7. **Every charge in the listing.** All fees, usage charges and their caps are in the listing and in
+   `pricing`; nothing is charged that isn't there.
+8. **No leading away from Shintro.** No pushing merchants or shoppers to pay, buy or sell outside
+   Shintro to avoid its checkout or fees.
 
 ## 8. Reliability and fair use
 
@@ -193,6 +237,10 @@ In force since 2026-12-16. The decisions behind each rule are in §13.
    mode) never reaches the merchant's live automations, messages or connected services as real.
 6. **Bounded fan-out.** An app that sends one event to many places (many subscriptions, many lists)
    keeps within its time limits: it sends in batches and retries the rest (§3.11), never drops it.
+7. **Supported.** The developer answers merchants through the listing's support contact within two
+   business days, and gives Shintro an emergency contact for outages and security issues.
+8. **Maintained.** An app kept up with Shintro's changes stays listed; one left broken or unanswered
+   after Shintro's notice is hidden, and removed if it stays that way (§11.3).
 
 ## 9. Shintro's own apps (internal apps)
 
@@ -214,6 +262,10 @@ above, and:
    screen kit so they look like the dashboard.
 6. **Reviewed before they're added.** An app from outside Shintro's codebase (a developer's own
    repository) is audited against this policy, and ported to these rules, before it becomes internal.
+7. **Never a company's official name or handle.** An internal app that works with another company's
+   service has a name that says it's Shintro's ("<Service> Payments by Shintro") and a handle that
+   starts with `shintro-`, never the company's own name. The company's official name and handle stay
+   free for the company to publish its own app.
 
 ## 10. Prohibited
 
@@ -230,7 +282,17 @@ An app must never:
 6. help a store break Shintro's Acceptable Use Policy or the law (illegal goods, fraud, deceptive
    pricing, discrimination);
 7. mislead merchants or shoppers about prices, charges, data or who made the app;
-8. degrade Shintro, other apps or stores (excessive calls, scraping, attacks).
+8. degrade Shintro, other apps or stores (excessive calls, scraping, attacks);
+9. advertise unrelated apps or services in its screens, or flood merchants with notifications and
+   emails they didn't ask for;
+10. use fonts, images, code or content it has no licence for, or infringe anyone's rights;
+11. create, show, store or send abusive content: hate or harassment against people for who they are,
+    threats or incitement to violence, terrorism or violent extremism, graphic violence or cruelty,
+    sexual content involving minors (reported to the authorities), sexual content shared without
+    consent, content that encourages self-harm, or scams, phishing and misinformation that can cause
+    real harm;
+12. bully, threaten or shame shoppers or merchants (debt collection included), or target children
+    with marketing or collect their data.
 
 ## 11. Review and enforcement
 
@@ -267,5 +329,9 @@ the current version.
 | 2026-12-16 | Internal apps are stateless (no volumes, files, local database or environment variables) | §9.1 |
 | 2026-12-16 | Apps from developers' repositories are audited against this policy before they become internal apps | §9.6 |
 | 2026-12-16 | Existing customers confirm marketing through Shintro's own email, asked by the app; money endpoints take an `Idempotency-Key`; optional permissions that move money start unticked at install | §5.2, §3.10, §2 |
+| 2026-12-17 | No abusive content (hate, harassment, threats, extremism, graphic violence, sexual content involving minors or shared without consent, self-harm, harmful scams and misinformation); content others post is moderated and reportable; no bullying, and no marketing to children | §6.4, §10.11, §10.12 |
+| 2026-12-17 | What other app stores reject for: complete and working, a clean listing, honest reviews, no separate sign-up, card data only with the gateway (PCI DSS), protected data and breaches told within 72 hours, third-party code declared, AI used openly, easy to leave, every charge listed, no leading away from Shintro, supported and maintained, no ads or notification spam, licensed content | §1.8 to §1.10, §2.5, §3.14, §3.15, §4.7, §4.8, §7.6 to §7.8, §8.7, §8.8, §10.9, §10.10 |
+| 2026-12-17 | Internal apps never take a company's official name or handle (handles start with `shintro-`); external apps prove their name and handle don't conflict with a company; an external app with Shintro's name, or posing as Shintro's own, is rejected | §1.2, §1.6, §1.7, §9.7 |
+| 2026-12-17 | Shintro's own apps named after another company follow the name rule too ("<Service> Payments by Shintro"); a payment app's `label` keeps the gateway's own name at checkout; apps ask only for the shopper details they send | §1.2, §2 |
 | 2026-12-17 | From auditing Shintro's own apps: real orders never paid with sandbox or test keys; paid only for the amount asked (a gateway discount is paying less) | §7.5 |
 | 2026-12-16 | Lessons from reviewing two developers' apps: sensitive settings only for the owner and Full access (the ID token's new `full` claim); the store's address only from Shintro; idempotent money actions; handled only after success; no secrets in URLs, one key per job; registrations belong to their key; exact host lists; complete erasure; no subscribers from the connected service or other tools; double opt-in on sign-up forms; SMS only with SMS consent; storefront code declares its consent; marketing events only with marketing consent; tests stay tests; bounded fan-out; no placeholders | §1.5, §3.4, §3.8 to §3.13, §4.4, §5.2 to §5.6, §8.5, §8.6 |

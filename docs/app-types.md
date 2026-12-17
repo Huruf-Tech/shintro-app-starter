@@ -62,7 +62,7 @@ Fields are dotted paths into the hook's input (`cart.lines.total`; arrays add no
 - **On failure:** Shintro's own tax setup takes over.
 - **Example:** `server/hooks/tax.ts`.
 
-#### Payment gateway (`provides: [{ module: "payments", currencies: [...], refunds?, methods?, checkoutOrigins? }]`, several per store)
+#### Payment gateway (`provides: [{ module: "payments", currencies: [...], refunds?, label?, methods?, checkoutOrigins? }]`, several per store)
 - **Scope:** `write_payments`.
 - **Hooks:**
   - always all of `payments/start`, `confirm`, `check`, `refund`;
