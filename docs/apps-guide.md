@@ -1340,7 +1340,9 @@ ask Shintro to add it.
    asked with `payments/check` before the next try, so a renewal is never charged twice).
    Cancelling calls `payments/revoke`.
 7. **Test mode:** a test install's sessions have `test: true`, and their orders are marked test (no
-   gift cards, no e-invoice). Never charge real money for a test session.
+   gift cards, no e-invoice). Never charge real money for a test session, and never answer a real
+   session as paid through your gateway's sandbox or test keys: decline its start (`fail`, saying
+   why). A discount applied at the gateway is paying less than asked: not `paid`.
 8. **Money moved in your portal.** When the merchant refunds or captures in your provider's own
    portal, keep the Shintro order in step: a refund is `POST /orders/:id/refunds` with `method:
    "manual"` (`write_refunds`: recorded, nothing moves again), and a capture of an order still

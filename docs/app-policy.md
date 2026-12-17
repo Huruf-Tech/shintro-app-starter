@@ -174,6 +174,9 @@ In force since 2026-12-16. The decisions behind each rule are in §13.
    around them.
 4. **Payments through a payment app's contract.** Taking a payment is a payment app's job, through its
    contract and Shintro's checkout. Other apps never take a shopper's payment.
+5. **Real orders, real money.** A payment app never answers a real (not test) order as paid through
+   a gateway's sandbox or test keys: it declines to start and says so. It answers paid only for the
+   amount and currency asked, and a discount applied at the gateway counts as paying less.
 
 ## 8. Reliability and fair use
 
@@ -264,4 +267,5 @@ the current version.
 | 2026-12-16 | Internal apps are stateless (no volumes, files, local database or environment variables) | §9.1 |
 | 2026-12-16 | Apps from developers' repositories are audited against this policy before they become internal apps | §9.6 |
 | 2026-12-16 | Existing customers confirm marketing through Shintro's own email, asked by the app; money endpoints take an `Idempotency-Key`; optional permissions that move money start unticked at install | §5.2, §3.10, §2 |
+| 2026-12-17 | From auditing Shintro's own apps: real orders never paid with sandbox or test keys; paid only for the amount asked (a gateway discount is paying less) | §7.5 |
 | 2026-12-16 | Lessons from reviewing two developers' apps: sensitive settings only for the owner and Full access (the ID token's new `full` claim); the store's address only from Shintro; idempotent money actions; handled only after success; no secrets in URLs, one key per job; registrations belong to their key; exact host lists; complete erasure; no subscribers from the connected service or other tools; double opt-in on sign-up forms; SMS only with SMS consent; storefront code declares its consent; marketing events only with marketing consent; tests stay tests; bounded fan-out; no placeholders | §1.5, §3.4, §3.8 to §3.13, §4.4, §5.2 to §5.6, §8.5, §8.6 |
