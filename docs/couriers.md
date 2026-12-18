@@ -32,6 +32,15 @@ The starter does all three: `server/hooks/shipping.ts` handles them, and the Set
   - Book once per `idempotencyKey`, and use your courier's sandbox when `test` is true.
   - `shipment.codAmount` is the cash to collect on delivery, and `shipment.service` is your rate's id.
   - `shipment.options` are the shopper's choices from your options frame (below).
+- **`shipping/cod-paid`** (optional group of its own, slow limits) is asked when the merchant marks
+  your undelivered cash-on-delivery order paid (money taken outside Shintro), so the shopper isn't
+  asked to pay twice.
+  - Have your courier stop collecting the cash (or confirm there's no shipment yet), then answer
+    `{ status: "updated" }`.
+  - `{ status: "failed", message }`, or no valid answer, refuses Mark as paid: the merchant sees "You
+    can no longer accept the payment for this order from outside!".
+  - `shipment` is there once the order was fulfilled with you. Key `cod-paid:<order id>`.
+  - You aren't asked when you mark it paid yourself (`POST /orders/:id/pay`).
 
 ### Options under your rate (a time slot, a pickup point)
 
