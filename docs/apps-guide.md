@@ -670,7 +670,7 @@ write: you get a 400 with its message (or a 502 or 503 when it failed).
 
 | Route | Needs | Does |
 |---|---|---|
-| `GET /shop` | any install | the store's name, currency, languages, its public `domain` and `url` (its live primary domain, else its Shintro address), and `domains`: every address it answers on (its Shintro one first, then its verified custom domains), for your framed pages' `frame-ancestors` |
+| `GET /shop` | any install | the store's name, currency, languages, `timezone` (IANA, `Europe/London`: the store's day for reports; `UTC` until the merchant sets one), its public `domain` and `url` (its live primary domain, else its Shintro address), and `domains`: every address it answers on (its Shintro one first, then its verified custom domains), for your framed pages' `frame-ancestors` |
 | `GET /markets` | `read_markets` | the store's markets, each with `addresses`: per language, the `prefix` its pages take (`""`, `/ar`, `/en-ae`) and its home `url` |
 | `GET /:resource`, `GET /:resource/:id` | read of it | `products`, `collections`, `inventory`, `locations` (`read_inventory`: their names for inventory's location ids), `purchaseOrders` (`read_inventory`: `number`, `status`, `supplier { _id, name, email }`, `locationId`, `lines` with `sku`, `quantity` and `cost`, `received` by variant id, `expectedAt`, `receivedAt`), `transfers` (`read_inventory`), `orders` (with `salesChannel`: `online-store`, `buy-button`, `headless` or `draft`; `locationId` when it's about one location; `risk` when a fraud and risk app rated it; B2B `company`, `paymentTerms` and `dueAt`, with `filters[company.id]` and `filters[dueAt][$lt]` for overdue ones), `drafts` (`read_orders`; `totals { currency, lines, subtotal, discountTotal, shippingTotal, taxTotal, taxIncluded, total }` as of its last save, as its hooks have them; a completed draft's order keeps its tags), `customers`, `companies`, `discounts`, `giftCards`, `blogs` and `articles` (`read_content`; `filters[blogId]`); `filters[number]=1043` (orders, drafts `D1001`, purchase orders, transfers) and `search=` on orders and drafts find one by its number; `GET /products?channel=app:<your handle>` lists only the products on your sales channel (§7); products carry their page's `url`, and `?market=<handle>` (on lists and one product) keeps those the market sells, with that market's `url` and each variant's `marketPrice` `{ price, compareAtPrice }` in its currency (`market.currency`) |
 | `POST /products`, `PATCH /products/:id` | `write_products` | create and change products (the dashboard's rules and hooks) |
@@ -1548,6 +1548,15 @@ the visitor id and attribution need analytics or marketing. Never show a banner 
   `Shintro.consent.onChange((choice) => …)` (returns a function that stops listening);
   `Shintro.consent.open()` opens the choices. When a choice is withdrawn, stop what it allowed (an ad
   network's own consent call, such as `fbq('consent', 'revoke')`).
+- **The visitor id** in any storefront script: `Shintro.visitor.id`, the same id as pixels'
+  `context.visitorId` and orders' `attribution.visitorId` (so your server's purchase joins the visit);
+  `null` until the shopper allows analytics or marketing.
+- **The event bus:** customer events are also `window` events, `shintro:event` with `detail: { name,
+  data }`, so a consent embed's script hears them too (`product_clicked`, `customer_signed_up`,
+  `customer_logged_in` …). `collection_viewed` and `search_submitted` carry the page's `products`
+  (id, handle, first variant id and SKU, price, `position`); a click on one sends `product_clicked`
+  with it and its `list`. The account events come from the first store page after the sign-in (none
+  run on account pages), with the customer's id: personal, so ask for it with a reason.
 - **Load outside scripts only through a consent embed:** an embed with `"consent": "marketing"` whose
   `script.js` loads the ad network's script (Meta's `fbevents.js` or TikTok's pixel, beside your
   sandboxed pixel and your server's events), or `"functional"` for a chat or help widget or a
@@ -14787,8 +14796,8 @@ field of it is `store` or `order` data; the never-readable ones reach no app.
 | `pixels` | list of objects (≤ 5) |  | Sandboxed customer-event code (`pixels/<name>.js`) and the event fields each needs. |
 | `pixels[].name` | string /^[a-z0-9]+(?:-[a-z0-9]+)*$/ length ≤ 64 | yes | The file's name, without `.js`. |
 | `pixels[].consent` | "analytics" \| "marketing" |  | `analytics` or `marketing`: the consent it needs (absent: either). |
-| `pixels[].events` | list of objects (1–9) | yes | The customer events it subscribes to. |
-| `pixels[].events[].event` | "page_viewed" \| "search_submitted" \| "product_viewed" \| "collection_viewed" \| "cart_viewed" \| "product_added_to_cart" \| "product_removed_from_cart" \| "checkout_started" \| "checkout_completed" | yes | A customer event (see Pixel events). |
+| `pixels[].events` | list of objects (1–12) | yes | The customer events it subscribes to. |
+| `pixels[].events[].event` | "page_viewed" \| "search_submitted" \| "product_viewed" \| "collection_viewed" \| "product_clicked" \| "cart_viewed" \| "product_added_to_cart" \| "product_removed_from_cart" \| "checkout_started" \| "customer_signed_up" \| "customer_logged_in" \| "checkout_completed" | yes | A customer event (see Pixel events). |
 | `pixels[].events[].fields` | list of objects (≤ 100) |  | The event's fields it needs, as for webhooks. |
 | `pixels[].events[].fields[].path` | string /^(?:\*\|[A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z][A-Za-z0-9]*)*(?:\.\*)?)$/ length ≤ 200 | yes | A field path from the event's payload. |
 | `pixels[].events[].fields[].required` | boolean | yes | As for webhooks. |
@@ -14909,6 +14918,15 @@ has `context`.
 | `context.utm` (optional) | { [string length ≤ 20]: string length ≤ 200 } | order |
 | `context.cookies` (optional) | { [string length ≤ 64]: string length ≤ 500 } | personal |
 | `search.query` | string length ≤ 500 | order |
+| `products` (optional) | list (≤ 250 items) |  |
+| `products.id` | id | store |
+| `products.title` | string length ≤ 255 | store |
+| `products.handle` | string length ≤ 100 | store |
+| `products.variantId` (optional) | string length ≤ 64 | store |
+| `products.sku` (optional) | string length ≤ 100 | store |
+| `products.price` | money | store |
+| `products.currency` | currency | store |
+| `products.position` | integer 1–10,000 | store |
 
 #### `product_viewed`
 
@@ -14953,6 +14971,42 @@ has `context`.
 | `collection.id` | id | store |
 | `collection.title` | string length ≤ 255 | store |
 | `collection.handle` | string length ≤ 100 | store |
+| `products` (optional) | list (≤ 250 items) |  |
+| `products.id` | id | store |
+| `products.title` | string length ≤ 255 | store |
+| `products.handle` | string length ≤ 100 | store |
+| `products.variantId` (optional) | string length ≤ 64 | store |
+| `products.sku` (optional) | string length ≤ 100 | store |
+| `products.price` | money | store |
+| `products.currency` | currency | store |
+| `products.position` | integer 1–10,000 | store |
+
+#### `product_clicked`
+
+| Field | Type | Data |
+|---|---|---|
+| `id` | string length ≤ 64 | store |
+| `context.url` | string length ≤ 2,000 | order |
+| `context.title` | string length ≤ 300 | order |
+| `context.referrer` (optional) | string length ≤ 2,000 | order |
+| `context.language` | string length ≤ 20 | store |
+| `context.currency` | currency | store |
+| `context.market` (optional) | string length ≤ 40 | store |
+| `context.visitorId` (optional) | string length ≤ 64 | personal |
+| `context.clickIds` (optional) | { [string length ≤ 20]: string length ≤ 500 } | personal |
+| `context.utm` (optional) | { [string length ≤ 20]: string length ≤ 200 } | order |
+| `context.cookies` (optional) | { [string length ≤ 64]: string length ≤ 500 } | personal |
+| `product.id` | id | store |
+| `product.title` | string length ≤ 255 | store |
+| `product.handle` | string length ≤ 100 | store |
+| `product.variantId` (optional) | string length ≤ 64 | store |
+| `product.sku` (optional) | string length ≤ 100 | store |
+| `product.price` | money | store |
+| `product.currency` | currency | store |
+| `product.position` | integer 1–10,000 | store |
+| `list.kind` | "collection" \| "search" | store |
+| `list.id` (optional) | id | store |
+| `list.title` (optional) | string length ≤ 255 | store |
 
 #### `cart_viewed`
 
@@ -15051,6 +15105,40 @@ has `context`.
 | `checkout.lines.currency` | currency | order |
 | `checkout.subtotal` | money | order |
 | `checkout.currency` | currency | order |
+
+#### `customer_signed_up`
+
+| Field | Type | Data |
+|---|---|---|
+| `id` | string length ≤ 64 | store |
+| `context.url` | string length ≤ 2,000 | order |
+| `context.title` | string length ≤ 300 | order |
+| `context.referrer` (optional) | string length ≤ 2,000 | order |
+| `context.language` | string length ≤ 20 | store |
+| `context.currency` | currency | store |
+| `context.market` (optional) | string length ≤ 40 | store |
+| `context.visitorId` (optional) | string length ≤ 64 | personal |
+| `context.clickIds` (optional) | { [string length ≤ 20]: string length ≤ 500 } | personal |
+| `context.utm` (optional) | { [string length ≤ 20]: string length ≤ 200 } | order |
+| `context.cookies` (optional) | { [string length ≤ 64]: string length ≤ 500 } | personal |
+| `customer.id` | id | personal |
+
+#### `customer_logged_in`
+
+| Field | Type | Data |
+|---|---|---|
+| `id` | string length ≤ 64 | store |
+| `context.url` | string length ≤ 2,000 | order |
+| `context.title` | string length ≤ 300 | order |
+| `context.referrer` (optional) | string length ≤ 2,000 | order |
+| `context.language` | string length ≤ 20 | store |
+| `context.currency` | currency | store |
+| `context.market` (optional) | string length ≤ 40 | store |
+| `context.visitorId` (optional) | string length ≤ 64 | personal |
+| `context.clickIds` (optional) | { [string length ≤ 20]: string length ≤ 500 } | personal |
+| `context.utm` (optional) | { [string length ≤ 20]: string length ≤ 200 } | order |
+| `context.cookies` (optional) | { [string length ≤ 64]: string length ≤ 500 } | personal |
+| `customer.id` | id | personal |
 
 #### `checkout_completed`
 

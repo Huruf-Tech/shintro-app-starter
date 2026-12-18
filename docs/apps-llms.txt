@@ -191,7 +191,7 @@ readable: Shintro's internals, other apps' data (metafields, checkout-field answ
 entries) and customers' timelines; `orders.statusUrl` is personal. Hook `fields` take the same
 wildcards (`order.lines.*`, `*`).
 
-Routes: `GET /shop`; `GET /markets` (read_markets); `GET /:resource`, `GET /:resource/:id` for
+Routes: `GET /shop` (name, currency, languages, `timezone` IANA, domains); `GET /markets` (read_markets); `GET /:resource`, `GET /:resource/:id` for
 `products`, `collections`, `inventory`, `locations`, `purchaseOrders` (with `supplier { _id, name,
 email }`, lines' `sku`/`quantity`/`cost`, `received`, `receivedAt`), `transfers` (read_inventory), `orders`
 (`salesChannel`, `locationId`, `risk`, B2B `company`/`paymentTerms`/`dueAt`; `filters[company.id]`,
@@ -253,6 +253,10 @@ Lines, ≤ 5 MB, ≤ 5 000 lines), `GET /bulk/:id` (status, line errors, a 15-mi
   `save-failed { id, message }` (cards: answer `save` within 10 s), `reload` (cards and dialogs).
 - Consent (Settings › Customer privacy; never show a banner of your own): `Shintro.consent.get()` →
   `{ analytics, marketing, given }`, `Shintro.consent.onChange(cb)` (returns stop), `Shintro.consent.open()`.
+  `Shintro.visitor.id`: orders' `attribution.visitorId`, null without analytics/marketing consent.
+  Customer events are also window `shintro:event` ({ name, data }): `collection_viewed`/`search_submitted`
+  carry `products` (id, handle, variantId, sku, price, position); `product_clicked` { product, list };
+  `customer_signed_up`/`customer_logged_in` { customer: { id } } (personal; first store page after sign-in).
   `embeds.storefront[].consent: "analytics" | "marketing"` loads that embed's script.js only once allowed
   (the way to load an ad network's own script; list its origin in `csp.script`, review-checked).
   `pixels[].consent` names the kind a pixel needs (absent: either). Every pixel event has `id` (the same
@@ -828,8 +832,8 @@ What each resource's answers can hold (`reads`); every other field is store or o
 - pixels?: list of objects (≤ 5). Sandboxed customer-event code (`pixels/<name>.js`) and the event fields each needs.
 - pixels[].name: string /^[a-z0-9]+(?:-[a-z0-9]+)*$/ length ≤ 64. The file's name, without `.js`.
 - pixels[].consent?: "analytics" | "marketing". `analytics` or `marketing`: the consent it needs (absent: either).
-- pixels[].events: list of objects (1–9). The customer events it subscribes to.
-- pixels[].events[].event: "page_viewed" | "search_submitted" | "product_viewed" | "collection_viewed" | "cart_viewed" | "product_added_to_cart" | "product_removed_from_cart" | "checkout_started" | "checkout_completed". A customer event (see Pixel events).
+- pixels[].events: list of objects (1–12). The customer events it subscribes to.
+- pixels[].events[].event: "page_viewed" | "search_submitted" | "product_viewed" | "collection_viewed" | "product_clicked" | "cart_viewed" | "product_added_to_cart" | "product_removed_from_cart" | "checkout_started" | "customer_signed_up" | "customer_logged_in" | "checkout_completed". A customer event (see Pixel events).
 - pixels[].events[].fields?: list of objects (≤ 100). The event's fields it needs, as for webhooks.
 - pixels[].events[].fields[].path: string /^(?:\*|[A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z][A-Za-z0-9]*)*(?:\.\*)?)$/ length ≤ 200. A field path from the event's payload.
 - pixels[].events[].fields[].required: boolean. As for webhooks.
@@ -938,6 +942,15 @@ What each resource's answers can hold (`reads`); every other field is store or o
 - context.utm?: { [string length ≤ 20]: string length ≤ 200 } [order]
 - context.cookies?: { [string length ≤ 64]: string length ≤ 500 } [personal]
 - search.query: string length ≤ 500 [order]
+- products?: list (≤ 250 items)
+- products.id: id [store]
+- products.title: string length ≤ 255 [store]
+- products.handle: string length ≤ 100 [store]
+- products.variantId?: string length ≤ 64 [store]
+- products.sku?: string length ≤ 100 [store]
+- products.price: money [store]
+- products.currency: currency [store]
+- products.position: integer 1–10,000 [store]
 
 ### product_viewed
 - id: string length ≤ 64 [store]
@@ -976,6 +989,39 @@ What each resource's answers can hold (`reads`); every other field is store or o
 - collection.id: id [store]
 - collection.title: string length ≤ 255 [store]
 - collection.handle: string length ≤ 100 [store]
+- products?: list (≤ 250 items)
+- products.id: id [store]
+- products.title: string length ≤ 255 [store]
+- products.handle: string length ≤ 100 [store]
+- products.variantId?: string length ≤ 64 [store]
+- products.sku?: string length ≤ 100 [store]
+- products.price: money [store]
+- products.currency: currency [store]
+- products.position: integer 1–10,000 [store]
+
+### product_clicked
+- id: string length ≤ 64 [store]
+- context.url: string length ≤ 2,000 [order]
+- context.title: string length ≤ 300 [order]
+- context.referrer?: string length ≤ 2,000 [order]
+- context.language: string length ≤ 20 [store]
+- context.currency: currency [store]
+- context.market?: string length ≤ 40 [store]
+- context.visitorId?: string length ≤ 64 [personal]
+- context.clickIds?: { [string length ≤ 20]: string length ≤ 500 } [personal]
+- context.utm?: { [string length ≤ 20]: string length ≤ 200 } [order]
+- context.cookies?: { [string length ≤ 64]: string length ≤ 500 } [personal]
+- product.id: id [store]
+- product.title: string length ≤ 255 [store]
+- product.handle: string length ≤ 100 [store]
+- product.variantId?: string length ≤ 64 [store]
+- product.sku?: string length ≤ 100 [store]
+- product.price: money [store]
+- product.currency: currency [store]
+- product.position: integer 1–10,000 [store]
+- list.kind: "collection" | "search" [store]
+- list.id?: id [store]
+- list.title?: string length ≤ 255 [store]
 
 ### cart_viewed
 - id: string length ≤ 64 [store]
@@ -1062,6 +1108,34 @@ What each resource's answers can hold (`reads`); every other field is store or o
 - checkout.lines.currency: currency [order]
 - checkout.subtotal: money [order]
 - checkout.currency: currency [order]
+
+### customer_signed_up
+- id: string length ≤ 64 [store]
+- context.url: string length ≤ 2,000 [order]
+- context.title: string length ≤ 300 [order]
+- context.referrer?: string length ≤ 2,000 [order]
+- context.language: string length ≤ 20 [store]
+- context.currency: currency [store]
+- context.market?: string length ≤ 40 [store]
+- context.visitorId?: string length ≤ 64 [personal]
+- context.clickIds?: { [string length ≤ 20]: string length ≤ 500 } [personal]
+- context.utm?: { [string length ≤ 20]: string length ≤ 200 } [order]
+- context.cookies?: { [string length ≤ 64]: string length ≤ 500 } [personal]
+- customer.id: id [personal]
+
+### customer_logged_in
+- id: string length ≤ 64 [store]
+- context.url: string length ≤ 2,000 [order]
+- context.title: string length ≤ 300 [order]
+- context.referrer?: string length ≤ 2,000 [order]
+- context.language: string length ≤ 20 [store]
+- context.currency: currency [store]
+- context.market?: string length ≤ 40 [store]
+- context.visitorId?: string length ≤ 64 [personal]
+- context.clickIds?: { [string length ≤ 20]: string length ≤ 500 } [personal]
+- context.utm?: { [string length ≤ 20]: string length ≤ 200 } [order]
+- context.cookies?: { [string length ≤ 64]: string length ≤ 500 } [personal]
+- customer.id: id [personal]
 
 ### checkout_completed
 - id: string length ≤ 64 [store]
