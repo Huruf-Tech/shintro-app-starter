@@ -544,6 +544,7 @@ export type THookTypes = {
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
+          codAmount?: number;
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
@@ -731,6 +732,7 @@ export type THookTypes = {
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
+          codAmount?: number;
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
@@ -1989,6 +1991,7 @@ export type THookTypes = {
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
+          codAmount?: number;
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
@@ -2210,6 +2213,7 @@ export type THookTypes = {
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
+          codAmount?: number;
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
@@ -2359,6 +2363,7 @@ export type THookTypes = {
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
+          codAmount?: number;
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
@@ -2478,6 +2483,7 @@ export type THookTypes = {
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
+          codAmount?: number;
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
@@ -2603,6 +2609,7 @@ export type THookTypes = {
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
+          codAmount?: number;
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
@@ -2728,6 +2735,7 @@ export type THookTypes = {
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
+          codAmount?: number;
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
@@ -2864,6 +2872,7 @@ export type THookTypes = {
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
+          codAmount?: number;
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
@@ -3080,6 +3089,7 @@ export type THookTypes = {
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
+          codAmount?: number;
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
@@ -3393,6 +3403,7 @@ export type THookTypes = {
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
+          codAmount?: number;
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
@@ -3514,6 +3525,7 @@ export type THookTypes = {
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
+          codAmount?: number;
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
@@ -3626,6 +3638,7 @@ export type THookTypes = {
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
+          codAmount?: number;
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
@@ -3738,6 +3751,7 @@ export type THookTypes = {
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
+          codAmount?: number;
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
@@ -3868,6 +3882,7 @@ export type THookTypes = {
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
+          codAmount?: number;
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
@@ -3980,6 +3995,7 @@ export type THookTypes = {
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
+          codAmount?: number;
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
@@ -4092,6 +4108,7 @@ export type THookTypes = {
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
+          codAmount?: number;
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
@@ -4204,6 +4221,7 @@ export type THookTypes = {
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
+          codAmount?: number;
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
@@ -4434,6 +4452,7 @@ export type THookTypes = {
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
+          codAmount?: number;
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
@@ -4555,6 +4574,7 @@ export type THookTypes = {
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
+          codAmount?: number;
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
@@ -4705,6 +4725,7 @@ export type THookTypes = {
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
+          codAmount?: number;
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
@@ -5367,6 +5388,7 @@ export type THookTypes = {
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
+          codAmount?: number;
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
@@ -5495,6 +5517,7 @@ export type THookTypes = {
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
+          codAmount?: number;
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
@@ -5617,6 +5640,7 @@ export type THookTypes = {
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
+          codAmount?: number;
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
@@ -5740,6 +5764,7 @@ export type THookTypes = {
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
+          codAmount?: number;
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
@@ -5875,6 +5900,7 @@ export type THookTypes = {
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
+          codAmount?: number;
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;
@@ -6105,6 +6131,7 @@ export type THookTypes = {
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
+          codAmount?: number;
           shippingMethod: string;
           carrier?: string;
           shippingOptions?: Record<string, string>;

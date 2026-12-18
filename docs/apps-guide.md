@@ -1441,6 +1441,12 @@ can be linked at once.
   When you know when the parcel will arrive, add `"estimate": { "from": "YYYY-MM-DD", "to": "YYYY-MM-DD" }`:
   it replaces the order's delivery estimate (`order.deliveryEstimate`, `source: "courier"`), shown on the
   order's status page and in the shipping email.
+- **The cash to collect** is `shipment.codAmount` in `shipping/book`, and `order.codAmount` in the
+  order events (`orders/created`, `orders/edited`, `orders/payment-changed` …): the total less gift
+  cards and store credit, present only while the order is cash on delivery and unpaid (absent:
+  collect nothing). Ask for it as a field and never work it out from the total. A courier that books
+  on `orders/created` updates (or cancels and rebooks) its shipment when `order.codAmount` changes on
+  a later event.
 - **Book once per key:** `shipping/book` carries an `idempotencyKey` (`book:<order id>:<n>`). A
   booking Shintro didn't get the answer to (a timeout, or a crash before it was saved) is asked
   again with the same key when the merchant tries again: answer with the shipment you already booked
@@ -5342,8 +5348,9 @@ The fraud and risk app rates an order as it's placed; staff see its recommendati
     "financialStatus": "pending",
     "fulfillmentStatus": "unfulfilled",
     "paymentMethod": "cod",
+    "codAmount": 1382000,
     "shippingMethod": "TCS Overnight",
-    "carrier": "app:tcs",
+    "carrier": "app:shintro-tcs",
     "shippingOptions": {
       "slot": "evening"
     },
@@ -5504,8 +5511,9 @@ A checkout was completed and its order placed.
     "financialStatus": "pending",
     "fulfillmentStatus": "unfulfilled",
     "paymentMethod": "cod",
+    "codAmount": 1382000,
     "shippingMethod": "TCS Overnight",
-    "carrier": "app:tcs",
+    "carrier": "app:shintro-tcs",
     "shippingOptions": {
       "slot": "evening"
     },
@@ -6678,8 +6686,9 @@ A payment succeeded.
     "financialStatus": "paid",
     "fulfillmentStatus": "unfulfilled",
     "paymentMethod": "app:stripe",
+    "codAmount": 1382000,
     "shippingMethod": "TCS Overnight",
-    "carrier": "app:tcs",
+    "carrier": "app:shintro-tcs",
     "shippingOptions": {
       "slot": "evening"
     },
@@ -6836,8 +6845,9 @@ A payment failed or expired.
     "financialStatus": "pending",
     "fulfillmentStatus": "unfulfilled",
     "paymentMethod": "app:stripe",
+    "codAmount": 1382000,
     "shippingMethod": "TCS Overnight",
-    "carrier": "app:tcs",
+    "carrier": "app:shintro-tcs",
     "shippingOptions": {
       "slot": "evening"
     },
@@ -6994,8 +7004,9 @@ Money went back to a payment at the gateway.
     "financialStatus": "partially_refunded",
     "fulfillmentStatus": "unfulfilled",
     "paymentMethod": "app:stripe",
+    "codAmount": 1382000,
     "shippingMethod": "TCS Overnight",
-    "carrier": "app:tcs",
+    "carrier": "app:shintro-tcs",
     "shippingOptions": {
       "slot": "evening"
     },
@@ -7152,8 +7163,9 @@ An order was placed (checkout, a draft, or an app).
     "financialStatus": "pending",
     "fulfillmentStatus": "unfulfilled",
     "paymentMethod": "cod",
+    "codAmount": 1382000,
     "shippingMethod": "TCS Overnight",
-    "carrier": "app:tcs",
+    "carrier": "app:shintro-tcs",
     "shippingOptions": {
       "slot": "evening"
     },
@@ -7300,8 +7312,9 @@ The fraud and risk app rated an order high risk when it was placed (its `risk`):
     "financialStatus": "paid",
     "fulfillmentStatus": "unfulfilled",
     "paymentMethod": "app:stripe",
+    "codAmount": 1382000,
     "shippingMethod": "TCS Overnight",
-    "carrier": "app:tcs",
+    "carrier": "app:shintro-tcs",
     "shippingOptions": {
       "slot": "evening"
     },
@@ -7453,8 +7466,9 @@ An order became paid.
     "financialStatus": "paid",
     "fulfillmentStatus": "unfulfilled",
     "paymentMethod": "app:stripe",
+    "codAmount": 1382000,
     "shippingMethod": "TCS Overnight",
-    "carrier": "app:tcs",
+    "carrier": "app:shintro-tcs",
     "shippingOptions": {
       "slot": "evening"
     },
@@ -7601,8 +7615,9 @@ An unpaid order's way to pay changed: the customer chose another (an app, cash o
     "financialStatus": "pending",
     "fulfillmentStatus": "unfulfilled",
     "paymentMethod": "cod",
+    "codAmount": 1382000,
     "shippingMethod": "TCS Overnight",
-    "carrier": "app:tcs",
+    "carrier": "app:shintro-tcs",
     "shippingOptions": {
       "slot": "evening"
     },
@@ -7761,8 +7776,9 @@ Before an order is cancelled: allow or block.
     "financialStatus": "pending",
     "fulfillmentStatus": "unfulfilled",
     "paymentMethod": "cod",
+    "codAmount": 1382000,
     "shippingMethod": "TCS Overnight",
-    "carrier": "app:tcs",
+    "carrier": "app:shintro-tcs",
     "shippingOptions": {
       "slot": "evening"
     },
@@ -7920,8 +7936,9 @@ An order was cancelled.
     "financialStatus": "voided",
     "fulfillmentStatus": "unfulfilled",
     "paymentMethod": "cod",
+    "codAmount": 1382000,
     "shippingMethod": "TCS Overnight",
-    "carrier": "app:tcs",
+    "carrier": "app:shintro-tcs",
     "shippingOptions": {
       "slot": "evening"
     },
@@ -8087,8 +8104,9 @@ Before an order's lines change (added, removed, quantities): allow or block.
     "financialStatus": "pending",
     "fulfillmentStatus": "unfulfilled",
     "paymentMethod": "cod",
+    "codAmount": 1382000,
     "shippingMethod": "TCS Overnight",
-    "carrier": "app:tcs",
+    "carrier": "app:shintro-tcs",
     "shippingOptions": {
       "slot": "evening"
     },
@@ -8259,8 +8277,9 @@ An order's lines changed.
     "financialStatus": "pending",
     "fulfillmentStatus": "unfulfilled",
     "paymentMethod": "cod",
+    "codAmount": 1382000,
     "shippingMethod": "TCS Overnight",
-    "carrier": "app:tcs",
+    "carrier": "app:shintro-tcs",
     "shippingOptions": {
       "slot": "evening"
     },
@@ -8422,8 +8441,9 @@ The location's fulfilment app (3PL) is asked to fulfil lines of an order.
     "financialStatus": "pending",
     "fulfillmentStatus": "unfulfilled",
     "paymentMethod": "cod",
+    "codAmount": 1382000,
     "shippingMethod": "TCS Overnight",
-    "carrier": "app:tcs",
+    "carrier": "app:shintro-tcs",
     "shippingOptions": {
       "slot": "evening"
     },
@@ -8611,8 +8631,9 @@ Ask the fulfilment app to stop a fulfilment it accepted.
     "financialStatus": "pending",
     "fulfillmentStatus": "unfulfilled",
     "paymentMethod": "cod",
+    "codAmount": 1382000,
     "shippingMethod": "TCS Overnight",
-    "carrier": "app:tcs",
+    "carrier": "app:shintro-tcs",
     "shippingOptions": {
       "slot": "evening"
     },
@@ -8793,8 +8814,9 @@ The shipment's carrier books it and returns its tracking number and label.
     "financialStatus": "pending",
     "fulfillmentStatus": "unfulfilled",
     "paymentMethod": "cod",
+    "codAmount": 1382000,
     "shippingMethod": "TCS Overnight",
-    "carrier": "app:tcs",
+    "carrier": "app:shintro-tcs",
     "shippingOptions": {
       "slot": "evening"
     },
@@ -9010,8 +9032,9 @@ The courier app that booked an order's shipment is asked to cancel it: the merch
     "financialStatus": "pending",
     "fulfillmentStatus": "unfulfilled",
     "paymentMethod": "cod",
+    "codAmount": 1382000,
     "shippingMethod": "TCS Overnight",
-    "carrier": "app:tcs",
+    "carrier": "app:shintro-tcs",
     "shippingOptions": {
       "slot": "evening"
     },
@@ -9463,8 +9486,9 @@ Lines of an order were fulfilled.
     "financialStatus": "pending",
     "fulfillmentStatus": "fulfilled",
     "paymentMethod": "cod",
+    "codAmount": 1382000,
     "shippingMethod": "TCS Overnight",
-    "carrier": "app:tcs",
+    "carrier": "app:shintro-tcs",
     "shippingOptions": {
       "slot": "evening"
     },
@@ -9631,8 +9655,9 @@ A fulfilment's tracking changed.
     "financialStatus": "pending",
     "fulfillmentStatus": "fulfilled",
     "paymentMethod": "cod",
+    "codAmount": 1382000,
     "shippingMethod": "TCS Overnight",
-    "carrier": "app:tcs",
+    "carrier": "app:shintro-tcs",
     "shippingOptions": {
       "slot": "evening"
     },
@@ -9799,8 +9824,9 @@ A fulfilment was delivered.
     "financialStatus": "pending",
     "fulfillmentStatus": "fulfilled",
     "paymentMethod": "cod",
+    "codAmount": 1382000,
     "shippingMethod": "TCS Overnight",
-    "carrier": "app:tcs",
+    "carrier": "app:shintro-tcs",
     "shippingOptions": {
       "slot": "evening"
     },
@@ -9979,8 +10005,9 @@ Before a customer's return request is accepted: allow or block.
     "financialStatus": "paid",
     "fulfillmentStatus": "unfulfilled",
     "paymentMethod": "app:stripe",
+    "codAmount": 1382000,
     "shippingMethod": "TCS Overnight",
-    "carrier": "app:tcs",
+    "carrier": "app:shintro-tcs",
     "shippingOptions": {
       "slot": "evening"
     },
@@ -10146,8 +10173,9 @@ A customer asked to return lines of an order.
     "financialStatus": "paid",
     "fulfillmentStatus": "unfulfilled",
     "paymentMethod": "app:stripe",
+    "codAmount": 1382000,
     "shippingMethod": "TCS Overnight",
-    "carrier": "app:tcs",
+    "carrier": "app:shintro-tcs",
     "shippingOptions": {
       "slot": "evening"
     },
@@ -10311,8 +10339,9 @@ Before a refund is recorded: allow or block.
     "financialStatus": "paid",
     "fulfillmentStatus": "unfulfilled",
     "paymentMethod": "app:stripe",
+    "codAmount": 1382000,
     "shippingMethod": "TCS Overnight",
-    "carrier": "app:tcs",
+    "carrier": "app:shintro-tcs",
     "shippingOptions": {
       "slot": "evening"
     },
@@ -10480,8 +10509,9 @@ A refund was recorded on an order.
     "financialStatus": "partially_refunded",
     "fulfillmentStatus": "unfulfilled",
     "paymentMethod": "app:stripe",
+    "codAmount": 1382000,
     "shippingMethod": "TCS Overnight",
-    "carrier": "app:tcs",
+    "carrier": "app:shintro-tcs",
     "shippingOptions": {
       "slot": "evening"
     },
@@ -10911,8 +10941,9 @@ A draft order's invoice was paid: sent once the order's payment succeeds (a card
     "financialStatus": "paid",
     "fulfillmentStatus": "unfulfilled",
     "paymentMethod": "app:stripe",
+    "codAmount": 1382000,
     "shippingMethod": "TCS Overnight",
-    "carrier": "app:tcs",
+    "carrier": "app:shintro-tcs",
     "shippingOptions": {
       "slot": "evening"
     },
@@ -12394,8 +12425,9 @@ A gift card paid part or all of an order.
     "financialStatus": "paid",
     "fulfillmentStatus": "unfulfilled",
     "paymentMethod": "app:stripe",
+    "codAmount": 1382000,
     "shippingMethod": "TCS Overnight",
-    "carrier": "app:tcs",
+    "carrier": "app:shintro-tcs",
     "shippingOptions": {
       "slot": "evening"
     },
@@ -13641,8 +13673,9 @@ The market's e-invoicing app issues the order's legal invoice (retried through t
     "financialStatus": "paid",
     "fulfillmentStatus": "unfulfilled",
     "paymentMethod": "app:stripe",
+    "codAmount": 1382000,
     "shippingMethod": "TCS Overnight",
-    "carrier": "app:tcs",
+    "carrier": "app:shintro-tcs",
     "shippingOptions": {
       "slot": "evening"
     },
@@ -14146,6 +14179,7 @@ Records many hooks share. A field inside one is asked for by its full path (`ord
 | `financialStatus` | "pending" \| "paid" \| "refunded" \| "partially_refunded" \| "voided" | order |
 | `fulfillmentStatus` | "unfulfilled" \| "fulfilled" | order |
 | `paymentMethod` | string length ≤ 60 | order |
+| `codAmount` (optional) | money | order |
 | `shippingMethod` | string length ≤ 100 | order |
 | `carrier` (optional) | string length ≤ 60 | order |
 | `shippingOptions` (optional) | { [string length ≤ 40]: string length ≤ 200 } | order |
