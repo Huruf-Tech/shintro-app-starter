@@ -41,6 +41,22 @@ The starter does all three: `server/hooks/shipping.ts` handles them, and the Set
     can no longer accept the payment for this order from outside!".
   - `shipment` is there once the order was fulfilled with you. Key `cod-paid:<order id>`.
   - You aren't asked when you mark it paid yourself (`POST /orders/:id/pay`).
+- **`shipping/cancel`** (optional group of its own, slow limits) is Change courier: the merchant ships
+  your fulfilled, undelivered order with someone else. Key `cancel:<order id>:<tracking>`.
+  - `{ status: "cancelled" }`: the order opens to be fulfilled again.
+  - `{ status: "requested", message? }`: your courier decides later (it has the parcel). The order
+    stays locked with you until you send a delivery update `cancelled` (it opens again), `returned` or
+    `delivered`. Change courier asks you again meanwhile.
+  - `{ status: "failed", message }`, or no valid answer: nothing is cancelled; the merchant sees your
+    message and may cancel with the courier themselves and confirm.
+- **`shipping/release`** (optional group of its own, slow limits) is for a courier that makes its
+  shipment when the order is placed. Before the order ships another way (another courier app, a
+  tracking number the merchant typed, another app fulfilling it), you're asked to drop it.
+  - Cancel your shipment, then answer `{ status: "released" }` (also when you had none, or when the
+    typed `shipment.trackingNumber` is your own: keep that one).
+  - `{ status: "failed", message }`, or no valid answer: the merchant sees your message and may
+    confirm they cancelled it with the courier. Key `release:<order id>:<n>`.
+  - You aren't asked when you fulfil it yourself.
 
 ### Options under your rate (a time slot, a pickup point)
 
@@ -141,7 +157,9 @@ None of the transfer hooks carry personal data: both ends are the store's own lo
 - **Who:** only for tracking numbers your app booked on that store. For orders that's an order whose
   carrier you are, and it needs the `write_fulfillments` scope. For transfers it's one you booked
   (no extra scope).
-- **`status`:** `in_transit`, `out_for_delivery`, `delivered`, `failed` or `returned`.
+- **`status`:** `in_transit`, `out_for_delivery`, `delivered`, `failed`, `returned`, `on_hold` (no
+  email) or `cancelled` (your courier cancelled it: the order opens to be fulfilled again, no email).
+- **A tracking number the order no longer has** (after Change courier or `cancelled`): refused with 404.
 - **`id`:** your courier's event id. A repeat changes nothing (`{ "applied": false }`).
 - **`at`:** when it happened. An older event joins the history but never moves the status back.
 - **What it does:**

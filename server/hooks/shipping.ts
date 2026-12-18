@@ -125,7 +125,14 @@ export function reportDelivery(
   tracking: string,
   event: {
     id: string;
-    status: "in_transit" | "out_for_delivery" | "delivered" | "failed" | "returned";
+    status:
+      | "in_transit"
+      | "out_for_delivery"
+      | "delivered"
+      | "failed"
+      | "returned"
+      | "on_hold"
+      | "cancelled";
     at?: Date;
     message?: string;
     location?: string;

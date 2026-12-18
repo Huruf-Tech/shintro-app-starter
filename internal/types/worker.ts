@@ -3322,11 +3322,11 @@ export type THookTypes = {
           app: string;
           trackingNumber: string;
           carrier: string;
-          status: "booked" | "in_transit" | "out_for_delivery" | "delivered" | "failed" | "returned" | "cancelled";
+          status: "booked" | "in_transit" | "out_for_delivery" | "delivered" | "failed" | "returned" | "on_hold" | "cancelled";
         };
         event: {
           id: string;
-          status: "in_transit" | "out_for_delivery" | "delivered" | "failed" | "returned";
+          status: "in_transit" | "out_for_delivery" | "delivered" | "failed" | "returned" | "on_hold" | "cancelled";
           at: string;
           message?: string;
           location?: string;
@@ -6217,6 +6217,9 @@ export type THookTypes = {
       output: {
         status: "cancelled";
       } | {
+        status: "requested";
+        message?: string;
+      } | {
         status: "failed";
         message: string;
       };
@@ -6561,6 +6564,131 @@ export type THookTypes = {
             maxDays: number;
           };
         }>;
+      };
+    };
+  };
+  "shipping/release": {
+    pre: {
+      input: {
+        order: {
+          id: string;
+          number: number;
+          currency: string;
+          market?: string;
+          language?: string;
+          lines: Array<{
+            index: number;
+            productId?: string;
+            variantId: string;
+            title: string;
+            variantTitle?: string;
+            sku?: string;
+            quantity: number;
+            price: number;
+            total: number;
+            requiresShipping: boolean;
+            giftCard: boolean;
+            tracked: boolean;
+          }>;
+          subtotal: number;
+          shippingTotal: number;
+          discountTotal: number;
+          taxTotal: number;
+          taxIncluded: boolean;
+          dutyTotal: number;
+          total: number;
+          refundedTotal: number;
+          financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
+          fulfillmentStatus: "unfulfilled" | "fulfilled";
+          paymentMethod: string;
+          codAmount?: number;
+          shippingMethod: string;
+          carrier?: string;
+          shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
+          delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
+          tags: string[];
+          discountCodes: string[];
+          email: string;
+          customer?: {
+            id: string;
+            email: string;
+            firstName?: string;
+            lastName?: string;
+            phone?: string;
+            tags: string[];
+            ordersCount: number;
+            acceptsMarketing: boolean;
+            taxExempt: boolean;
+          };
+          shippingAddress?: {
+            name: string;
+            company?: string;
+            address1: string;
+            address2?: string;
+            city: string;
+            province?: string;
+            zip?: string;
+            country: string;
+            phone?: string;
+          };
+          note?: string;
+          checkoutFields?: Record<string, string>;
+          consent?: {
+            analytics: boolean;
+            marketing: boolean;
+          };
+          attribution?: {
+            visitorId?: string;
+            landing?: string;
+            referrer?: string;
+            clickIds?: Record<string, string>;
+            utm?: Record<string, string>;
+            cookies?: Record<string, Record<string, string>>;
+          };
+          cancelledAt?: string;
+          cancelReason?: string;
+          createdAt: string;
+          updatedAt: string;
+        };
+        shipment: {
+          trackingNumber?: string;
+          carrier?: string;
+        };
+        test: boolean;
+        idempotencyKey: string;
+      };
+      output: {
+        status: "released";
+      } | {
+        status: "failed";
+        message: string;
       };
     };
   };

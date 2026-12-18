@@ -47,6 +47,8 @@ export const settingsScreen = () =>
         delivered: "Delivered",
         failed: "Delivery failed",
         returned: "Returned",
+        on_hold: "On hold",
+        cancelled: "Cancelled by the courier",
         courierMessage: "Message (optional)",
         send: "Send update",
         sent: "Update sent",
@@ -90,6 +92,8 @@ export const settingsScreen = () =>
         delivered: "تم التوصيل",
         failed: "تعذّر التوصيل",
         returned: "مُرتجع",
+        on_hold: "معلّقة",
+        cancelled: "ألغتها شركة الشحن",
         courierMessage: "رسالة (اختياري)",
         send: "إرسال التحديث",
         sent: "تم إرسال التحديث",
@@ -158,6 +162,8 @@ export const settingsScreen = () =>
             <option value="delivered" data-t="delivered"></option>
             <option value="failed" data-t="failed"></option>
             <option value="returned" data-t="returned"></option>
+            <option value="on_hold" data-t="on_hold"></option>
+            <option value="cancelled" data-t="cancelled"></option>
           </select>
         </div>
       </div>

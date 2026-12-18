@@ -228,7 +228,9 @@ note?, expiresAt?, send? }` (write_gift_cards: the code comes back once; 100 a d
 `PUT /checkout { on, config? }` (own: which `embeds.checkout` targets are on, public config);
 `POST /shipments/:trackingNumber/events { id, status, at, message?, location? }` (a carrier app's
 delivery update for a shipment it shipped: an order it booked or fulfilled through the API, with
-write_fulfillments, or a transfer it booked; `status` in_transit|out_for_delivery|delivered|failed|returned; a repeated `id`
+write_fulfillments, or a transfer it booked; `status` in_transit|out_for_delivery|delivered|failed|returned|on_hold|cancelled
+(on_hold: no email; cancelled: the order opens to be fulfilled again, no email; a tracking number the
+order no longer has → 404); a repeated `id`
 changes nothing, an older `at` never moves the status back);
 `GET /billing` (the approved price, period, usage), `POST /billing/usage { amount, description, key }`
 (own: usage in the store's billing currency's minor units, once per key, capped);
@@ -385,8 +387,14 @@ checkoutOrigins?: [...] }]`, scope `write_payments`, pre webhooks `payments/star
   fulfilling, slow limits) → `{ trackingNumber, trackingUrl?, labelUrl?, carrier }`. A failure's reason
   shows under the app in the merchant's settings ("Failing"). The merchant may book with any carrier
   (Fulfil's Ship with); only the checkout's courier gets `service` and `options`. Optional
-  `[shipping/cancel]` (Change courier, key `cancel:<order id>:<tracking>`) → `cancelled` or `failed {
-  message }`; without it the merchant cancels with the courier and confirms.
+  `[shipping/cancel]` (Change courier, key `cancel:<order id>:<tracking>`) → `cancelled`, `requested {
+  message? }` (the courier decides later: the order stays locked with you until you report the
+  shipment cancelled, returned or delivered) or `failed { message }`; without it, on failure or no
+  valid answer, nothing is cancelled: the merchant cancels with the courier and confirms.
+  Optional `[shipping/release]`: the order (your checkout rate) ships another way before you fulfilled
+  it → cancel the shipment you made, answer `released` (also with none, or when the typed
+  `shipment.trackingNumber` is yours); `failed { message }` or no valid answer → the merchant confirms
+  by hand (an app fulfilling it gets 409). Key `release:<order id>:<n>`.
   Optional `[shipping/cod-paid]`: the merchant marks your undelivered cash-on-delivery order paid →
   stop your courier collecting, answer `updated`; `failed { message }` or no valid answer refuses Mark
   as paid ("You can no longer accept the payment for this order from outside!"). Key
@@ -498,7 +506,7 @@ Generated from the code (payload version `2026-11`). Settings marked "env" are P
 | `HOOK_RETRY_SCHEDULE` | 1, 2, 5, 10, 30, 60, 120 minutes | env (1 to 20 values of 1 to 1 440) |
 | A post hook's try | 5,000 ms | fixed |
 | Failed tries an hour before the merchant is emailed | 20 | fixed |
-| Hooks with the slow limits | `payments/start`, `payments/confirm`, `payments/check`, `payments/capture`, `payments/void`, `payments/refund`, `payments/vault`, `payments/charge`, `payments/revoke`, `shipping/book`, `shipping/cancel`, `shipping/cod-paid`, `shipping/book-transfer`, `shipping/cancel-transfer`, `fulfillments/request`, `fulfillments/cancel`, `e-invoices/issue` | fixed |
+| Hooks with the slow limits | `payments/start`, `payments/confirm`, `payments/check`, `payments/capture`, `payments/void`, `payments/refund`, `payments/vault`, `payments/charge`, `payments/revoke`, `shipping/book`, `shipping/cancel`, `shipping/cod-paid`, `shipping/release`, `shipping/book-transfer`, `shipping/cancel-transfer`, `fulfillments/request`, `fulfillments/cancel`, `e-invoices/issue` | fixed |
 | Admin API: timestamp window | 300 s either way | fixed |
 | Admin API: calls per app and store | 240 a minute | fixed |
 | Admin API: request body | 1 MB (bulk imports 5 MB, 5,000 lines) | fixed |
@@ -604,6 +612,7 @@ orders/edited | post | broadcast |  | queue |
 fulfillments/request | pre | provider (fulfilment) | one-app | slow | 
 fulfillments/cancel | pre | provider (fulfilment) | one-app | slow | 
 shipping/book | pre | provider (shipping) | one-app | slow | 
+shipping/release | pre | provider (shipping) | one-app | slow | 
 shipping/cod-paid | pre | provider (shipping) | one-app | slow | 
 shipping/cancel | pre | provider (shipping) | one-app | slow | 
 shipping/quote-transfer | pre | provider (shipping) | one-app | default | 
@@ -673,7 +682,7 @@ privacy/store-erase | post | mandatory |  | queue |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `tax` | market | no | `tax/calculate` | — | — | — | — | Shintro's tax setup | Shintro's built-in takes over | tax |
 | `payments` | store | yes | `payments/start`, `payments/confirm`, `payments/check`, `payments/refund` | [`payments/capture`, `payments/void`], [`payments/vault`, `payments/charge`, `payments/revoke`] | `write_payments` | `currencies` | `refunds`, `checkoutOrigins` | Cash on delivery and bank transfer | the step is refused | payments |
-| `shipping` | store | yes | `shipping/rates` | [`shipping/book`], [`shipping/cancel`], [`shipping/cod-paid`], [`shipping/book-transfer`, `shipping/cancel-transfer`], [`shipping/quote-transfer`] | — | — | — | Manual rates, tracking typed in | Shintro's built-in takes over | shipping |
+| `shipping` | store | yes | `shipping/rates` | [`shipping/book`], [`shipping/cancel`], [`shipping/cod-paid`], [`shipping/release`], [`shipping/book-transfer`, `shipping/cancel-transfer`], [`shipping/quote-transfer`] | — | — | — | Manual rates, tracking typed in | Shintro's built-in takes over | shipping |
 | `fulfilment` | location | no | `fulfillments/request`, `fulfillments/cancel` | — | `write_fulfillments` | — | — | The merchant fulfils | Shintro's built-in takes over | fulfilment |
 | `stock` | location | no | `inventory/levels` | — | — | — | — | Shintro's stock | Shintro's built-in takes over | inventory |
 | `e-invoicing` | market | no | `e-invoices/issue` | — | — | — | — | none | the queue retries it | invoicing |
@@ -1887,9 +1896,9 @@ Input (`data`):
 - booking.app: string length ≤ 40 [store]
 - booking.trackingNumber: string length ≤ 100 [store]
 - booking.carrier: string length ≤ 100 [store]
-- booking.status: "booked" | "in_transit" | "out_for_delivery" | "delivered" | "failed" | "returned" | "cancelled" [store]
+- booking.status: "booked" | "in_transit" | "out_for_delivery" | "delivered" | "failed" | "returned" | "on_hold" | "cancelled" [store]
 - event.id: string length ≤ 100 [store]
-- event.status: "in_transit" | "out_for_delivery" | "delivered" | "failed" | "returned" [store]
+- event.status: "in_transit" | "out_for_delivery" | "delivered" | "failed" | "returned" | "on_hold" | "cancelled" [store]
 - event.at: date-time [store]
 - event.message?: string length ≤ 500 [store]
 - event.location?: string length ≤ 200 [store]
@@ -2962,6 +2971,27 @@ Answer: {
 Sample input: {"order":{"id":"674a1f2e9b1c4d0012a3d001","number":1042,"currency":"PKR","market":"pk","language":"en","lines":[{"index":0,"productId":"674a1f2e9b1c4d0012a3b001","variantId":"674a1f2e9b1c4d0012a3c001","title":"Lawn kurta","variantTitle":"M / Sand","sku":"LK-M-SND","quantity":2,"price":450000,"total":900000,"requiresShipping":true,"giftCard":false,"tracked":true},{"index":1,"productId":"674a1f2e9b1c4d0012a3b002","variantId":"674a1f2e9b1c4d0012a3c002","title":"Leather wallet","variantTitle":"Brown","sku":"LW-BRN","quantity":1,"price":250000,"total":250000,"requiresShipping":true,"giftCard":false,"tracked":true}],"subtotal":1150000,"shippingTotal":25000,"discountTotal":0,"taxTotal":207000,"taxIncluded":false,"dutyTotal":0,"total":1382000,"refundedTotal":0,"financialStatus":"pending","fulfillmentStatus":"unfulfilled","paymentMethod":"cod","codAmount":1382000,"shippingMethod":"TCS Overnight","carrier":"app:shintro-tcs","shippingOptions":{"slot":"evening"},"parcel":{"weight":1200,"length":30,"width":20,"height":10},"delivery":"shipping","salesChannel":"online-store","locationId":"674a1f2e9b1c4d0012a3a202","deliveryEstimate":{"from":"2026-11-18","to":"2026-11-20","source":"courier"},"tags":[],"discountCodes":[],"email":"ayesha@example.com","customer":{"id":"674a1f2e9b1c4d0012a3e001","email":"ayesha@example.com","firstName":"Ayesha","lastName":"Khan","phone":"+923001234567","tags":["vip"],"ordersCount":3,"acceptsMarketing":true,"taxExempt":false},"shippingAddress":{"name":"Ayesha Khan","address1":"House 14, Street 7, Block 5","address2":"Clifton","city":"Karachi","province":"Sindh","zip":"75600","country":"PK","phone":"+923001234567"},"note":"Please call before delivery.","checkoutFields":{"gift-wrap.message":"Happy birthday, Sara!"},"consent":{"analytics":true,"marketing":true},"attribution":{"visitorId":"v_6f2c1a9b4d","landing":"https://shop.example.com/products/linen-shirt","referrer":"https://www.facebook.com/","clickIds":{"fbclid":"IwAR2xQ7"},"utm":{"utm_source":"facebook","utm_campaign":"spring"},"cookies":{"meta-ads":{"_fbp":"fb.1.1767225600000.123456789"}}},"createdAt":"2026-11-21T09:30:00Z","updatedAt":"2026-11-21T09:30:00Z"},"shipment":{"lines":[{"index":0,"quantity":2},{"index":1,"quantity":1}],"weight":1200,"length":30,"width":20,"height":10,"codAmount":1382000,"service":"overnight"},"from":{"id":"674a1f2e9b1c4d0012a3a202","name":"Korangi warehouse","address":{"address1":"Plot 22, Korangi Industrial Area","city":"Karachi","province":"Sindh","zip":"74900","country":"PK"}},"to":{"name":"Ayesha Khan","address1":"House 14, Street 7, Block 5","address2":"Clifton","city":"Karachi","province":"Sindh","zip":"75600","country":"PK","phone":"+923001234567"},"test":true,"idempotencyKey":"book:674a1f2e9b1c4d0012a3d001:0"}
 Sample answer: {"trackingNumber":"TCS123456789","trackingUrl":"https://track.courier.example/TCS123456789","labelUrl":"https://track.courier.example/labels/TCS123456789.pdf","carrier":"TCS","estimate":{"from":"2026-11-18","to":"2026-11-19"}}
 
+### shipping/release (pre)
+The order's checkout courier app, before the order ships another way (another courier app, a tracking number the merchant typed, or another app fulfilling it): cancel what you prepared for it (a shipment made when it was placed). `failed` stops it until the merchant confirms they cancelled it with the courier.
+Kind: provider: the `shipping` contract (several apps at once).
+Merge: `one-app`.
+Critical: yes: a failure, a late answer or an invalid one means Shintro's built-in takes over.
+Time: slow: 15,000 ms per call (`HOOK_SLOW_CALL_TIMEOUT_MS`), 20,000 ms for the step (`HOOK_BUDGET_SLOW_MS`).
+Batched: no.
+Input (`data`):
+- order: Order
+- shipment.trackingNumber?: string length ≤ 100 [order]
+- shipment.carrier?: string length ≤ 100 [order]
+- test: boolean [order]
+- idempotencyKey: string length 16–100 [order]
+Answer: | { status: "released" }
+| {
+  status: "failed";
+  message: string length 1–300 (plain text: no markup or control characters);
+}
+Sample input: {"order":{"id":"674a1f2e9b1c4d0012a3d001","number":1042,"currency":"PKR","market":"pk","language":"en","lines":[{"index":0,"productId":"674a1f2e9b1c4d0012a3b001","variantId":"674a1f2e9b1c4d0012a3c001","title":"Lawn kurta","variantTitle":"M / Sand","sku":"LK-M-SND","quantity":2,"price":450000,"total":900000,"requiresShipping":true,"giftCard":false,"tracked":true},{"index":1,"productId":"674a1f2e9b1c4d0012a3b002","variantId":"674a1f2e9b1c4d0012a3c002","title":"Leather wallet","variantTitle":"Brown","sku":"LW-BRN","quantity":1,"price":250000,"total":250000,"requiresShipping":true,"giftCard":false,"tracked":true}],"subtotal":1150000,"shippingTotal":25000,"discountTotal":0,"taxTotal":207000,"taxIncluded":false,"dutyTotal":0,"total":1382000,"refundedTotal":0,"financialStatus":"pending","fulfillmentStatus":"unfulfilled","paymentMethod":"cod","codAmount":1382000,"shippingMethod":"TCS Overnight","carrier":"app:shintro-tcs","shippingOptions":{"slot":"evening"},"parcel":{"weight":1200,"length":30,"width":20,"height":10},"delivery":"shipping","salesChannel":"online-store","locationId":"674a1f2e9b1c4d0012a3a202","deliveryEstimate":{"from":"2026-11-18","to":"2026-11-20","source":"courier"},"tags":[],"discountCodes":[],"email":"ayesha@example.com","customer":{"id":"674a1f2e9b1c4d0012a3e001","email":"ayesha@example.com","firstName":"Ayesha","lastName":"Khan","phone":"+923001234567","tags":["vip"],"ordersCount":3,"acceptsMarketing":true,"taxExempt":false},"shippingAddress":{"name":"Ayesha Khan","address1":"House 14, Street 7, Block 5","address2":"Clifton","city":"Karachi","province":"Sindh","zip":"75600","country":"PK","phone":"+923001234567"},"note":"Please call before delivery.","checkoutFields":{"gift-wrap.message":"Happy birthday, Sara!"},"consent":{"analytics":true,"marketing":true},"attribution":{"visitorId":"v_6f2c1a9b4d","landing":"https://shop.example.com/products/linen-shirt","referrer":"https://www.facebook.com/","clickIds":{"fbclid":"IwAR2xQ7"},"utm":{"utm_source":"facebook","utm_campaign":"spring"},"cookies":{"meta-ads":{"_fbp":"fb.1.1767225600000.123456789"}}},"createdAt":"2026-11-21T09:30:00Z","updatedAt":"2026-11-21T09:30:00Z"},"shipment":{"trackingNumber":"DHL5550001","carrier":"DHL"},"test":true,"idempotencyKey":"release:674a1f2e9b1c4d0012a3d001:0"}
+Sample answer: {"status":"released"}
+
 ### shipping/cod-paid (pre)
 The courier app that has a cash-on-delivery order is asked to stop collecting its cash: the merchant is marking it paid (money taken outside Shintro). Mark as paid waits for its answer and is refused unless it's `updated`.
 Kind: provider: the `shipping` contract (several apps at once).
@@ -2985,7 +3015,7 @@ Sample input: {"order":{"id":"674a1f2e9b1c4d0012a3d001","number":1042,"currency"
 Sample answer: {"status":"updated"}
 
 ### shipping/cancel (pre)
-The courier app that booked an order's shipment is asked to cancel it: the merchant is shipping it with another courier (Change courier).
+The courier app that booked an order's shipment is asked to cancel it: the merchant is shipping it with another courier (Change courier). Without a valid answer in time nothing is cancelled: the merchant cancels with the courier and confirms (Shintro never opens the order by itself).
 Kind: provider: the `shipping` contract (several apps at once).
 Merge: `one-app`.
 Critical: yes: a failure, a late answer or an invalid one means Shintro's built-in takes over.
@@ -2998,6 +3028,10 @@ Input (`data`):
 - test: boolean [order]
 - idempotencyKey: string length 16–100 [order]
 Answer: | { status: "cancelled" }
+| {
+  status: "requested";
+  message?: string length 1–300 (plain text: no markup or control characters);
+}
 | {
   status: "failed";
   message: string length 1–300 (plain text: no markup or control characters);

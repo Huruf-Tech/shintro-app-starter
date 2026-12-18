@@ -60,7 +60,7 @@ export async function screenApi(req: Request, path: string): Promise<Response> {
     // courier's webhook or a tracking poll, not from a screen).
     if (path === "/api/deliveries" && req.method === "POST") {
       const input = await body();
-      const statuses = ["in_transit", "out_for_delivery", "delivered", "failed", "returned"];
+      const statuses = ["in_transit", "out_for_delivery", "delivered", "failed", "returned", "on_hold", "cancelled"];
       const tracking = typeof input?.trackingNumber === "string" ? input.trackingNumber.trim() : "";
       if (!tracking || tracking.length > 100 || !statuses.includes(input?.status)) {
         return json({ error: "Give a tracking number and a status." }, 400);
