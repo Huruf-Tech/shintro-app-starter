@@ -7286,7 +7286,7 @@ An order was placed (checkout, a draft, or an app).
 
 #### `orders/risk-flagged` (post)
 
-The fraud and risk app rated an order high risk when it was placed (its `risk`): hold it, or tell staff, before it ships.
+An order was rated high risk when it was placed, by the store's fraud and risk app (its `risk`) or by Shintro's own fraud analysis (Settings › Fraud and risk; its score isn't sent): hold it, or tell staff, before it ships.
 
 | | |
 |---|---|
