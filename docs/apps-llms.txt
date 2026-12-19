@@ -402,7 +402,11 @@ checkoutOrigins?: [...] }]`, scope `write_payments`, pre webhooks `payments/star
   Cash to collect: `shipment.codAmount` (shipping/book) and `order.codAmount` (order events): total
   less gift cards and store credit, only while cash on delivery and unpaid (absent: collect nothing).
   Ask for it as a field; never compute it from the total. Booking on orders/created: update or rebook
-  when a later event's `order.codAmount` differs.
+  when a later event's `order.codAmount` differs. The shopper pays exactly `codAmount` at the door
+  (policy §7.9): it includes the store's shipping charge, so with a courier fee the receiver pays, the
+  goods amount is `codAmount` less your courier's actual fee (never less `shippingTotal`); when
+  `codAmount` is less than the fee, or absent, the store pays the fee and the courier collects
+  `codAmount`, or nothing.
   Transfers between the store's locations (optional groups `[shipping/book-transfer,
   shipping/cancel-transfer]` and `[shipping/quote-transfer]`): the merchant picks the app on the
   transfer (or their default); `quote-transfer` → `{ cost, currency, expiresAt, quote? }`;

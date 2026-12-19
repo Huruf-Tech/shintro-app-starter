@@ -31,6 +31,11 @@ The starter does all three: `server/hooks/shipping.ts` handles them, and the Set
   - Answer `{ trackingNumber, carrier, trackingUrl?, labelUrl? }`, with https links.
   - Book once per `idempotencyKey`, and use your courier's sandbox when `test` is true.
   - `shipment.codAmount` is the cash to collect on delivery, and `shipment.service` is your rate's id.
+  - The shopper pays exactly `codAmount` at the door (policy §7.9). It already includes the store's
+    shipping charge, which can differ from your courier's fee. If your courier adds its fee for the
+    receiver to pay, send `codAmount` less your courier's actual fee as the goods amount (never less
+    the store's `shippingTotal`). When `codAmount` is less than the fee, or absent, the store pays the
+    fee and the courier collects `codAmount`, or nothing.
   - `shipment.options` are the shopper's choices from your options frame (below).
 - **`shipping/cod-paid`** (optional group of its own, slow limits) is asked when the merchant marks
   your undelivered cash-on-delivery order paid (money taken outside Shintro), so the shopper isn't

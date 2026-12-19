@@ -1447,6 +1447,13 @@ can be linked at once.
   collect nothing). Ask for it as a field and never work it out from the total. A courier that books
   on `orders/created` updates (or cancels and rebooks) its shipment when `order.codAmount` changes on
   a later event.
+- **The shopper pays exactly `codAmount` at the door** (policy §7.9). It already includes the store's
+  shipping charge, which can differ from your courier's fee (free shipping, a flat or manual rate, a
+  converted price). If your courier adds its own fee for the receiver to pay, send `codAmount` less
+  your courier's actual fee for that shipment as the goods amount, never less the store's
+  `shippingTotal`. When `codAmount` is less than that fee, or absent, the store pays the fee ("sender
+  pays") and the courier collects `codAmount`, or nothing. Example: `codAmount` 5,000 with free
+  shipping and a courier fee of 1,000: goods 4,000, the courier adds 1,000, the shopper pays 5,000.
 - **Book once per key:** `shipping/book` carries an `idempotencyKey` (`book:<order id>:<n>`). A
   booking Shintro didn't get the answer to (a timeout, or a crash before it was saved) is asked
   again with the same key when the merchant tries again: answer with the shipment you already booked

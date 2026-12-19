@@ -224,6 +224,14 @@ In force since 2026-12-16. The decisions behind each rule are in §13.
    `pricing`; nothing is charged that isn't there.
 8. **No leading away from Shintro.** No pushing merchants or shoppers to pay, buy or sell outside
    Shintro to avoid its checkout or fees.
+9. **Cash on delivery: exactly what Shintro says.** A courier app has the shopper pay at the door
+   exactly the order's `codAmount` (`shipment.codAmount` at booking), never more, and never worked out
+   from the total. It already includes the store's shipping charge, so when the courier adds its own
+   fee for the receiver to pay, the goods amount is `codAmount` less the courier's actual fee for that
+   shipment (not the store's shipping charge). When `codAmount` is less than that fee, or absent (paid,
+   or not cash on delivery), the store pays the courier's fee and the shopper pays only `codAmount`, or
+   nothing. When it changes (an edit, a payment, Mark as paid), the courier's amount follows it, or
+   the app refuses the change.
 
 ## 8. Reliability and fair use
 
@@ -337,5 +345,6 @@ the current version.
 | 2026-12-17 | Fine-grained permissions for every app: a scope covers reading its data and being sent its events; `reads` lists the Admin API fields an app sees (wildcards allowed), every answer is projected to them; other apps' data and Shintro's internals reach no app; existing installs migrated to what they had | §2.1 |
 | 2026-12-17 | Internal apps never take a company's official name or handle (handles start with `shintro-`); external apps prove their name and handle don't conflict with a company; an external app with Shintro's name, or posing as Shintro's own, is rejected | §1.2, §1.6, §1.7, §9.7 |
 | 2026-12-17 | Shintro's own apps named after another company follow the name rule too ("<Service> Payments by Shintro"); a payment app's `label` keeps the gateway's own name at checkout; apps ask only for the shopper details they send | §1.2, §2 |
+| 2026-12-19 | Cash on delivery: the shopper pays at the door exactly `codAmount`, the courier's own fee included (taken off the goods amount, else the store pays it) | §7.9 |
 | 2026-12-17 | From auditing Shintro's own apps: real orders never paid with sandbox or test keys; paid only for the amount asked (a gateway discount is paying less) | §7.5 |
 | 2026-12-16 | Lessons from reviewing two developers' apps: sensitive settings only for the owner and Full access (the ID token's new `full` claim); the store's address only from Shintro; idempotent money actions; handled only after success; no secrets in URLs, one key per job; registrations belong to their key; exact host lists; complete erasure; no subscribers from the connected service or other tools; double opt-in on sign-up forms; SMS only with SMS consent; storefront code declares its consent; marketing events only with marketing consent; tests stay tests; bounded fan-out; no placeholders | §1.5, §3.4, §3.8 to §3.13, §4.4, §5.2 to §5.6, §8.5, §8.6 |
