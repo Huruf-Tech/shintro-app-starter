@@ -541,6 +541,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -746,6 +747,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -2022,6 +2024,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -2261,6 +2264,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -2428,6 +2432,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -2565,6 +2570,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -2708,6 +2714,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -2851,6 +2858,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -3005,6 +3013,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -3239,6 +3248,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -3590,6 +3600,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -3729,6 +3740,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -3859,6 +3871,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -3997,6 +4010,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -4133,6 +4147,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -4263,6 +4278,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -4393,6 +4409,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -4533,6 +4550,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -4663,6 +4681,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -4811,6 +4830,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -4941,6 +4961,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -5071,6 +5092,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -5201,6 +5223,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -5338,6 +5361,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -5469,6 +5493,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -5611,6 +5636,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -5859,6 +5885,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -5998,6 +6025,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -6166,6 +6194,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -6846,6 +6875,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -6992,6 +7022,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -7132,6 +7163,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -7280,6 +7312,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -7421,6 +7454,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -7574,6 +7608,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -7822,6 +7857,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -7987,6 +8023,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;
@@ -8326,6 +8363,7 @@ export type THookTypes = {
           dutyTotal: number;
           total: number;
           refundedTotal: number;
+          paidAmount?: number;
           financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
           fulfillmentStatus: "unfulfilled" | "fulfilled";
           paymentMethod: string;

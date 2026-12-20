@@ -678,7 +678,7 @@ write: you get a 400 with its message (or a 502 or 503 when it failed).
 | `POST /inventory/adjust` `{ locationId?, changes[≤100] }` | `write_inventory` | adjust stock by difference, at `locationId` or else the store's default location (the total and that location's level move together); a change for a variant that doesn't exist is a `404` naming it, and then nothing in the call is changed |
 | `PATCH /orders/:id` `{ shippingAddress?, email? }` | `write_orders` | edit an open, unfulfilled order: its address (same country only) or email; `409` otherwise |
 | `POST /orders/:id/items` `{ add?, quantities?, remove?, discount?, notify? }` | `write_orders` | edit an unpaid cash on delivery order's items (not shipping or booked yet): `add` products `{ productId, variantId, quantity }` (at their price now in the order's market) or custom items `{ title, price, quantity }`, `quantities` `[{ index, quantity }]` (0 removes), `remove` `[index]`; `discount` `keep` (default) or `reapply` (the order's codes on the new items); `notify` emails the customer (default). Stock, tax and the total follow; shipping stays. `orders/edit` (pre) can block it, `orders/edited` (post) follows. Answers `{ subtotal, taxTotal, total }`; `409` when the order can't be edited |
-| `POST /orders/:id/pay` | `write_order_payments` | mark an unpaid order paid (money taken outside Shintro: cash on delivery collected, a bank transfer arrived), as staff do; `400` when it's paid, cancelled or waiting for its payment app |
+| `POST /orders/:id/pay` `{ collected?, rest? }` | `write_order_payments` | mark an unpaid order paid (money taken outside Shintro: cash on delivery collected, a bank transfer arrived), as staff do; `400` when it's paid, cancelled or waiting for its payment app. Cash on delivery: `collected` is the cash your courier actually took (minor units of the order's currency, 0 up to the balance due; more is `400`). All of it: paid. Less: the rest is still owed (the order stays `pending` with `paidAmount`, Partially paid; later calls add up) unless `rest: "not_collected"`, which marks it paid and writes the rest off (a `not_collected` refund: no money moves, no email). Send an `Idempotency-Key` so a retry isn't counted twice. Courier apps always send `collected` (§12) |
 | `POST /orders/:id/cancel` `{ reason?, restock?, notify?, key }` | `write_cancellations` | cancel (stock back and the customer emailed by default); a paid order gets a refund request, not its money back |
 | `POST /orders/:id/refunds` `{ amount, reason?, method?, restock?, key }` | `write_refunds` | refund `amount` (minor units of the order's currency; a whole refund is `total − refundedTotal − refundPending`) back the way `method` says: `"original"` (default: back through the payment app), `"gift_card"`, `"store_credit"`, or `"manual"` (refunded outside Shintro, such as in a payment provider's portal: recorded on the order, no money moves); `restock` true or `[{ line, quantity }]`; `{ status: "done" \| "pending" }`; within the merchant's refunds-a-day limit |
 | `POST /drafts`, `PATCH /drafts/:id` | `write_draft_orders` | draft orders, as the dashboard's form sends them (`POST` answers `{ _id, number }`); `company: { id, locationId }` makes it a company's: completing it unpaid places the order on the location's payment terms (or the b2b-terms app's, after its credit check), with `company`, `paymentTerms` and `dueAt` on the order; a tax-exempt location pays no tax |
@@ -1513,6 +1513,25 @@ can be linked at once.
   staff receive what came back as a return (restocked, or recorded as a loss). A courier that can't
   deliver part of an order never sends `kept`: everything is delivered. Staff can also mark any order
   delivered by hand, yours included.
+- **Cash on delivery: tell Shintro how much your courier collected.** Shintro never marks a cash on
+  delivery order paid by itself when it's delivered: you report the cash your courier's system says was
+  collected. Add the scope `write_order_payments` and either send it with the delivery, `delivered` with
+  `collected` (the answer has `paid`: true once it's paid in full), or, when your courier reports the cash
+  later, `POST /orders/:id/pay { collected, rest? }` with an `Idempotency-Key`. `collected` is in minor
+  units of the order's currency: the cash actually taken, never the amount expected, and `0` when the
+  shopper paid nothing (they kept the parcel and promised to pay later). On a partial delivery (`kept`)
+  it's what the shopper paid for what they kept.
+  - All of the balance due: the order is paid.
+  - Less: the rest is **still owed** by default. The order stays `pending` with `paidAmount` (Partially
+    paid), its `codAmount` becomes the balance, and later collections add up until it's paid.
+  - `rest: "not_collected"`: the rest is written off instead (refused items, or a debt that won't be
+    paid). It's paid, and the rest recorded as not collected (no money moves, the shopper isn't emailed).
+  - More than the balance is refused (`400`). A delivered event's `collected` counts once: a repeat of
+    the same event isn't counted again.
+  - If your courier's system doesn't report collections, send nothing: the order stays unpaid and staff
+    record the cash (they're asked the amount and the rest too).
+  - `collected` on any status other than `delivered`, or `rest` without `collected`, is `400`; without
+    the scope it's `403` (nothing is recorded).
 - **Transfers** (stock moved between the store's locations): add the optional groups
   `[shipping/book-transfer, shipping/cancel-transfer]` (and `[shipping/quote-transfer]` for cost
   estimates) and the merchant can pick you on a transfer, or as their default. `quote-transfer`
@@ -16261,6 +16280,7 @@ Records many hooks share. A field inside one is asked for by its full path (`ord
 | `dutyTotal` | money | order |
 | `total` | money | order |
 | `refundedTotal` | money | order |
+| `paidAmount` (optional) | money | order |
 | `financialStatus` | "pending" \| "paid" \| "refunded" \| "partially_refunded" \| "voided" | order |
 | `fulfillmentStatus` | "unfulfilled" \| "fulfilled" | order |
 | `paymentMethod` | string length ≤ 60 | order |

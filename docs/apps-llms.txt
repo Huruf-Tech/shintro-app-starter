@@ -1228,6 +1228,7 @@ What each resource's answers can hold (`reads`); every other field is store or o
 - dutyTotal: money [order]
 - total: money [order]
 - refundedTotal: money [order]
+- paidAmount?: money [order]
 - financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided" [order]
 - fulfillmentStatus: "unfulfilled" | "fulfilled" [order]
 - paymentMethod: string length ≤ 60 [order]
