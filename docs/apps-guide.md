@@ -31,7 +31,7 @@ when an update asks for more; when this guide and the policy disagree, the polic
 - [9. Endpoints](#9-endpoints)
 - [10. Lifecycle and privacy events](#10-lifecycle-and-privacy-events)
 - [11. Payment apps](#11-payment-apps)
-- [12. Carriers](#12-carriers)
+- [12. Carriers, the order lifecycle and confirmation apps](#12-carriers-the-order-lifecycle-and-confirmation-apps)
 - [13. Checkout fields](#13-checkout-fields)
 - [14. Blocks, embeds and pixels](#14-blocks-embeds-and-pixels)
 - [15. App data](#15-app-data)
@@ -691,6 +691,9 @@ write: you get a 400 with its message (or a 502 or 503 when it failed).
 | `POST /orders/:id/note` `{ staffNote }` | `write_orders` | the staff note |
 | `POST /orders/:id/tags` `{ add }` or `{ remove }` | `write_orders` | tags (≤ 10 a call) |
 | `POST /orders/:id/fulfill` `{ trackingNumber?, carrier?, trackingUrl? }` | `write_fulfillments` | fulfil (the customer is emailed) |
+| `POST /orders/:id/prepare` `{ undo? }` | `write_orders` | mark an open, unfulfilled order as being prepared (a warehouse picking it); `undo: true` moves it back to new. Answers `{ ok, stage }` (§12, The order lifecycle) |
+| `POST /orders/:id/returns` `{ lines: [{ index, quantity, restock, location?, reason?, note? }], key }` | `write_orders` | receive items back on a fulfilled or delivered order: each line restocked (at `location`, else where it came from) or not, with a `reason` (`damaged`, `lost`, `kept`, `discarded`, `refused`, `other`) that goes into the store's loss ledger. Answers `{ ok, stage, partial }`; once per `key` |
+| `POST /orders/:id/confirmation` `{ confirmed }` | `write_orders` | a confirmation app's answer: the shopper confirmed (`true`), or it's set back to unconfirmed. A shopper who says no: cancel the order (`POST /orders/:id/cancel`). Answers `{ ok, confirmation, emailed }` (§12, Order confirmation apps) |
 | `POST /customers` `{ email, firstName?, lastName?, phone?, addresses?, acceptsMarketing?, note?, tags? }` | `write_customers` | add a customer (`201 { _id }`; `400` when the email is taken: find them with `filters[email]`); `addresses` (≤ 10, the first is the default: `name`, `address1`, `city`, `country` and optional `company`, `address2`, `province`, `zip`, `phone`); `acceptsMarketing: true` only when they signed up for emails in your form and confirmed it (double opt-in), never for contacts imported or added in another service or for an action another tool runs ([app policy](app-policy.md) §5.2); the record keeps where that came from (`marketingConsent: { source: "app:<handle>", at, subscribed }`) |
 | `PATCH /customers/:id` | `write_customers` | change a customer (only the fields sent); `acceptsMarketing: false` when they unsubscribe in your tool. Never `true` (`403 consent`): an app can't subscribe an existing customer; they subscribe on the store, or confirm Shintro's email (next row) |
 | `POST /customers/:id/marketing-confirmation` `{ language? }` | `write_customers` | double opt-in for an existing customer: Shintro emails them "Confirm your subscription" (the store's look and sender), and they're subscribed only when they confirm on Shintro's page, recorded with your app as the source (`marketingConsent: { source: "confirmation:<handle>", at, subscribed: true }`) and on their timeline. Answers `{ status: "sent" }`, or `"subscribed"` when they are already. One email per customer a day (`429`), 500 a day per app and store. You never set the consent yourself |
@@ -1412,7 +1415,7 @@ ask Shintro to add it.
    awaiting payment is `POST /orders/:id/pay` (`write_order_payments`). Ask for those scopes in
    `optionalScopes` if the app works without them. The order's `transactions` then match the portal.
 
-## 12. Carriers
+## 12. Carriers, the order lifecycle and confirmation apps
 
 `"provides": ["shipping"]` with `shipping/rates` (and optionally `shipping/book`). Several carriers
 can be linked at once.
@@ -1505,6 +1508,11 @@ can be linked at once.
   `fulfillments/tracking-updated` (and `fulfillments/delivered`), and the customer's Out for
   delivery, Delivered or Delivery failed email (with your `message`). Feed it from your courier's
   webhooks, or poll its tracking for open shipments.
+- **Partial delivery:** a `delivered` event may say what the shopper kept, `kept: [{ index, quantity
+  }]` (by line index; lines left out were kept whole). The order is delivered and flagged `partial`, and
+  staff receive what came back as a return (restocked, or recorded as a loss). A courier that can't
+  deliver part of an order never sends `kept`: everything is delivered. Staff can also mark any order
+  delivered by hand, yours included.
 - **Transfers** (stock moved between the store's locations): add the optional groups
   `[shipping/book-transfer, shipping/cancel-transfer]` (and `[shipping/quote-transfer]` for cost
   estimates) and the merchant can pick you on a transfer, or as their default. `quote-transfer`
@@ -1517,6 +1525,50 @@ can be linked at once.
   can't be cancelled. `cancel-transfer` answers `cancelled`, or `failed { message }`, which blocks
   the cancel. Delivery updates work the same way, and a delivered transfer is received in full
   (`inventory/transfer-updated`). Transfer hooks carry no personal data.
+
+### The order lifecycle
+
+An order moves **new → preparing → fulfilled → delivered → returned**, or is **cancelled**. Preparing is
+optional, and a delivered order can still be returned. The stage is worked out from the order (never
+stored), and hooks carry it as `order.stage`, with `order.partial` (part was refused or came back) and
+`order.returns`. Confirmation and payment are separate from the stage (below, and §11).
+
+Every move runs a pre hook that can stop it (answer `{ "action": "block", "message" }`: staff see your
+message), then a post event:
+
+| Move | Made by | Pre (can block) | Post |
+| --- | --- | --- | --- |
+| Preparing, or back to new (`undo`) | staff; apps (`POST /orders/:id/prepare`) | `orders/prepare` | `orders/preparing` |
+| Delivered | your delivery updates; staff | `orders/deliver` (`kept` on a partial delivery) | `orders/delivered` and `fulfillments/delivered` |
+| Return received | staff; apps (`POST /orders/:id/returns`) | `returns/receive` | `orders/returned`, and `inventory/loss-recorded` for items not restocked |
+| Confirmed, or set back | staff; confirmation apps (`POST /orders/:id/confirmation`) | `orders/confirm` | `orders/confirmation-changed` |
+
+Items not restocked go into the store's **loss ledger** (Products › Losses: quantity, reason and cost),
+which merchants use to count what returns cost them. The customer gets a "Preparing your order" and a
+"Return received" email (each can be turned off). Older apps keep working: `fulfillments/delivered`,
+`returns/requested` and `refunds/created` are unchanged.
+
+### Order confirmation apps
+
+Merchants who confirm orders before shipping them (common with cash on delivery) can switch on Settings ›
+Order confirmation. A confirmation app asks the shopper (by WhatsApp, SMS, a call, email…) and tells
+Shintro the answer.
+
+- **Register as a provider:** `"provides": [{ "module": "confirmation", "via": ["whatsapp"] }]` (`via`:
+  `email`, `sms`, `whatsapp`, `call`, `other`), with the pre webhook `orders/confirm-request` and the
+  scope `write_orders` (add `write_cancellations` to cancel on a "no"). Merchants link it in Settings ›
+  Apps & providers; the first in their order is the **default**, which Shintro asks for every new order.
+  Staff can also ask through any linked confirmation app by hand, or confirm it themselves.
+- **When Shintro asks:** only once the order is safe (never while the fraud check holds it; Mark as safe
+  asks then), and only for orders that need it: orders paid online and draft orders are confirmed at
+  once. With the setting off, nothing is asked.
+- **`orders/confirm-request`** gives you the order. Send your message, then answer `{ "status":
+  "requested" }`, or `{ "status": "unavailable", "message" }` when you can't reach the shopper (no
+  phone, not on WhatsApp): staff see your message and confirm another way. Never message a shopper about
+  confirming an order before Shintro asks ([app policy](app-policy.md) §5.7).
+- **The answer:** when the shopper confirms, `POST /orders/:id/confirmation { "confirmed": true }`. When
+  they say no, cancel it: `POST /orders/:id/cancel { "reason", "key" }`. There is no "declined" state.
+- The order confirmation email waits until the order is confirmed: your answer is what sends it.
 
 ## 13. Checkout fields
 
@@ -2040,6 +2092,7 @@ data class), its answer, its business limits and a sample. Index:
 | [`purchase-orders/created`](#purchase-orderscreated-post) | post | broadcast |  | queue |  |
 | [`purchase-orders/received`](#purchase-ordersreceived-post) | post | broadcast |  | queue |  |
 | [`inventory/changed`](#inventorychanged-post) | post | broadcast |  | queue | 100 |
+| [`inventory/loss-recorded`](#inventoryloss-recorded-post) | post | broadcast |  | queue |  |
 | [`inventory/low`](#inventorylow-post) | post | broadcast |  | queue |  |
 | [`inventory/levels`](#inventorylevels-pre) | pre | provider (stock) | one-app | default |  |
 | [`carts/add-line`](#cartsadd-line-pre) | pre | broadcast | any-blocks | default |  |
@@ -2081,6 +2134,15 @@ data class), its answer, its business limits and a sample. Index:
 | [`orders/payment-changed`](#orderspayment-changed-post) | post | broadcast |  | queue |  |
 | [`orders/cancel`](#orderscancel-pre) | pre | broadcast | any-blocks | default |  |
 | [`orders/cancelled`](#orderscancelled-post) | post | broadcast |  | queue |  |
+| [`orders/prepare`](#ordersprepare-pre) | pre | broadcast | any-blocks | default |  |
+| [`orders/preparing`](#orderspreparing-post) | post | broadcast |  | queue |  |
+| [`orders/deliver`](#ordersdeliver-pre) | pre | broadcast | any-blocks | default |  |
+| [`orders/delivered`](#ordersdelivered-post) | post | broadcast |  | queue |  |
+| [`returns/receive`](#returnsreceive-pre) | pre | broadcast | any-blocks | default |  |
+| [`orders/returned`](#ordersreturned-post) | post | broadcast |  | queue |  |
+| [`orders/confirm-request`](#ordersconfirm-request-pre) | pre | provider (confirmation) | one-app | default |  |
+| [`orders/confirm`](#ordersconfirm-pre) | pre | broadcast | any-blocks | default |  |
+| [`orders/confirmation-changed`](#ordersconfirmation-changed-post) | post | broadcast |  | queue |  |
 | [`orders/edit`](#ordersedit-pre) | pre | broadcast | any-blocks | default |  |
 | [`orders/edited`](#ordersedited-post) | post | broadcast |  | queue |  |
 | [`fulfillments/request`](#fulfillmentsrequest-pre) | pre | provider (fulfilment) | one-app | slow |  |
@@ -3498,6 +3560,62 @@ Stock changed (sold, adjusted, transferred, received).
       },
       "available": 10,
       "delta": -2
+    }
+  ]
+}
+```
+
+</details>
+
+#### `inventory/loss-recorded` (post)
+
+Stock was lost (docs/orders/LIFECYCLE-PLAN.md §4): returned items not restocked (damaged, lost in transit, kept by the customer, thrown away, refused at the door, other), each with its cost when sold.
+
+| | |
+|---|---|
+| Kind | broadcast: every subscribed app is told |
+| Critical | no: it's sent after the change commits |
+| Time | queued in the change's transaction, sent after it commits: 5,000 ms per try, retried after 1, 2, 5, 10, 30, 60, 120 minutes (`HOOK_RETRY_SCHEDULE`) |
+| Batched | no |
+
+**Input** (the envelope's `data`):
+
+| Field | Type | Data |
+|---|---|---|
+| `losses` | list (1–250 items) |  |
+| `losses.productId` (optional) | id | store |
+| `losses.variantId` | string length ≤ 64 | store |
+| `losses.title` | string length ≤ 300 | store |
+| `losses.sku` (optional) | string length ≤ 100 | store |
+| `losses.quantity` | integer ≥ 1 | store |
+| `losses.reason` | "damaged" \| "lost" \| "kept" \| "discarded" \| "refused" \| "other" | store |
+| `losses.note` (optional) | string length ≤ 300 | store |
+| `losses.unitCost` (optional) | money | store |
+| `losses.currency` | string length = 3 | store |
+| `losses.orderId` (optional) | id | store |
+| `losses.orderNumber` (optional) | integer ≥ 1 | store |
+| `losses.at` | date-time | store |
+
+**Answer:** none. Any 2xx acknowledges it.
+
+<details><summary>Sample</summary>
+
+```json
+{
+  "losses": [
+    {
+      "productId": "674a1f2e9b1c4d0012a3b001",
+      "variantId": "674a1f2e9b1c4d0012a3c001",
+      "title": "Lawn kurta, M / Sand",
+      "sku": "LK-M-SND",
+      "quantity": 1,
+      "reason": "damaged",
+      "note": "Torn strap.",
+      "unitCost": 180000,
+      "currency": "PKR",
+      "orderId": "674a1f2e9b1c4d0012a3d001",
+      "orderNumber": 1042,
+      "at": "2026-11-21T09:30:00Z"
     }
   ]
 }
@@ -5461,6 +5579,7 @@ The fraud and risk app rates an order as it's placed; staff see its recommendati
         }
       }
     },
+    "stage": "new",
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   },
@@ -5624,6 +5743,7 @@ A checkout was completed and its order placed.
         }
       }
     },
+    "stage": "new",
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   }
@@ -6799,6 +6919,7 @@ A payment succeeded.
         }
       }
     },
+    "stage": "new",
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   },
@@ -6958,6 +7079,7 @@ A payment failed or expired.
         }
       }
     },
+    "stage": "new",
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   },
@@ -7117,6 +7239,7 @@ Money went back to a payment at the gateway.
         }
       }
     },
+    "stage": "new",
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   },
@@ -7276,6 +7399,7 @@ An order was placed (checkout, a draft, or an app).
         }
       }
     },
+    "stage": "new",
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   }
@@ -7425,6 +7549,7 @@ An order was rated high risk when it was placed, by the store's fraud and risk a
         }
       }
     },
+    "stage": "new",
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z",
     "risk": {
@@ -7579,6 +7704,7 @@ An order became paid.
         }
       }
     },
+    "stage": "new",
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   }
@@ -7728,6 +7854,7 @@ An unpaid order's way to pay changed: the customer chose another (an app, cash o
         }
       }
     },
+    "stage": "new",
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   }
@@ -7889,6 +8016,7 @@ Before an order is cancelled: allow or block.
         }
       }
     },
+    "stage": "new",
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   },
@@ -8049,10 +8177,1550 @@ An order was cancelled.
         }
       }
     },
+    "stage": "new",
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z",
     "cancelledAt": "2026-11-21T09:30:00Z",
     "cancelReason": "The customer changed their mind."
+  }
+}
+```
+
+</details>
+
+#### `orders/prepare` (pre)
+
+Before an order is marked preparing (or back to new, `undo`): allow or block.
+
+| | |
+|---|---|
+| Kind | broadcast: every subscribed app answers (at most `HOOK_MAX_APPS_PER_HOOK`, 10) |
+| Merge | `any-blocks` |
+| Critical | yes by default: a failure, a late answer or an invalid one rejects the step. The webhook's `critical: false` makes the step go on without the app instead |
+| Time | 2,000 ms per call (`HOOK_CALL_TIMEOUT_MS`), 2,000 ms for the step (`HOOK_BUDGET_DEFAULT_MS`) |
+| Batched | no |
+
+**Input** (the envelope's `data`):
+
+| Field | Type | Data |
+|---|---|---|
+| `order` | [Order](#order) |  |
+| `undo` | boolean | order |
+
+**Answer** (strict: unknown keys are refused):
+
+```ts
+| { action: "allow" }
+| {
+  action: "block";
+  message: string length 1–300 (plain text: no markup or control characters);
+}
+```
+
+<details><summary>Sample</summary>
+
+```json
+{
+  "order": {
+    "id": "674a1f2e9b1c4d0012a3d001",
+    "number": 1042,
+    "currency": "PKR",
+    "market": "pk",
+    "language": "en",
+    "lines": [
+      {
+        "index": 0,
+        "productId": "674a1f2e9b1c4d0012a3b001",
+        "variantId": "674a1f2e9b1c4d0012a3c001",
+        "title": "Lawn kurta",
+        "variantTitle": "M / Sand",
+        "sku": "LK-M-SND",
+        "quantity": 2,
+        "price": 450000,
+        "total": 900000,
+        "requiresShipping": true,
+        "giftCard": false,
+        "tracked": true
+      },
+      {
+        "index": 1,
+        "productId": "674a1f2e9b1c4d0012a3b002",
+        "variantId": "674a1f2e9b1c4d0012a3c002",
+        "title": "Leather wallet",
+        "variantTitle": "Brown",
+        "sku": "LW-BRN",
+        "quantity": 1,
+        "price": 250000,
+        "total": 250000,
+        "requiresShipping": true,
+        "giftCard": false,
+        "tracked": true
+      }
+    ],
+    "subtotal": 1150000,
+    "shippingTotal": 25000,
+    "discountTotal": 0,
+    "taxTotal": 207000,
+    "taxIncluded": false,
+    "dutyTotal": 0,
+    "total": 1382000,
+    "refundedTotal": 0,
+    "financialStatus": "pending",
+    "fulfillmentStatus": "unfulfilled",
+    "paymentMethod": "cod",
+    "codAmount": 1382000,
+    "shippingMethod": "TCS Overnight",
+    "carrier": "app:shintro-tcs",
+    "shippingOptions": {
+      "slot": "evening"
+    },
+    "parcel": {
+      "weight": 1200,
+      "length": 30,
+      "width": 20,
+      "height": 10
+    },
+    "delivery": "shipping",
+    "salesChannel": "online-store",
+    "locationId": "674a1f2e9b1c4d0012a3a202",
+    "deliveryEstimate": {
+      "from": "2026-11-18",
+      "to": "2026-11-20",
+      "source": "courier"
+    },
+    "tags": [],
+    "discountCodes": [],
+    "email": "ayesha@example.com",
+    "customer": {
+      "id": "674a1f2e9b1c4d0012a3e001",
+      "email": "ayesha@example.com",
+      "firstName": "Ayesha",
+      "lastName": "Khan",
+      "phone": "+923001234567",
+      "tags": [
+        "vip"
+      ],
+      "ordersCount": 3,
+      "acceptsMarketing": true,
+      "taxExempt": false
+    },
+    "shippingAddress": {
+      "name": "Ayesha Khan",
+      "address1": "House 14, Street 7, Block 5",
+      "address2": "Clifton",
+      "city": "Karachi",
+      "province": "Sindh",
+      "zip": "75600",
+      "country": "PK",
+      "phone": "+923001234567"
+    },
+    "note": "Please call before delivery.",
+    "checkoutFields": {
+      "gift-wrap.message": "Happy birthday, Sara!"
+    },
+    "consent": {
+      "analytics": true,
+      "marketing": true
+    },
+    "attribution": {
+      "visitorId": "v_6f2c1a9b4d",
+      "landing": "https://shop.example.com/products/linen-shirt",
+      "referrer": "https://www.facebook.com/",
+      "clickIds": {
+        "fbclid": "IwAR2xQ7"
+      },
+      "utm": {
+        "utm_source": "facebook",
+        "utm_campaign": "spring"
+      },
+      "cookies": {
+        "meta-ads": {
+          "_fbp": "fb.1.1767225600000.123456789"
+        }
+      }
+    },
+    "stage": "new",
+    "createdAt": "2026-11-21T09:30:00Z",
+    "updatedAt": "2026-11-21T09:30:00Z"
+  },
+  "undo": false
+}
+```
+
+A sample answer:
+
+```json
+{
+  "action": "allow"
+}
+```
+
+</details>
+
+#### `orders/preparing` (post)
+
+An order was marked preparing (or back to new, `undo`).
+
+| | |
+|---|---|
+| Kind | broadcast: every subscribed app is told |
+| Critical | no: it's sent after the change commits |
+| Time | queued in the change's transaction, sent after it commits: 5,000 ms per try, retried after 1, 2, 5, 10, 30, 60, 120 minutes (`HOOK_RETRY_SCHEDULE`) |
+| Batched | no |
+
+**Input** (the envelope's `data`):
+
+| Field | Type | Data |
+|---|---|---|
+| `order` | [Order](#order) |  |
+| `undo` | boolean | order |
+
+**Answer:** none. Any 2xx acknowledges it.
+
+<details><summary>Sample</summary>
+
+```json
+{
+  "order": {
+    "id": "674a1f2e9b1c4d0012a3d001",
+    "number": 1042,
+    "currency": "PKR",
+    "market": "pk",
+    "language": "en",
+    "lines": [
+      {
+        "index": 0,
+        "productId": "674a1f2e9b1c4d0012a3b001",
+        "variantId": "674a1f2e9b1c4d0012a3c001",
+        "title": "Lawn kurta",
+        "variantTitle": "M / Sand",
+        "sku": "LK-M-SND",
+        "quantity": 2,
+        "price": 450000,
+        "total": 900000,
+        "requiresShipping": true,
+        "giftCard": false,
+        "tracked": true
+      },
+      {
+        "index": 1,
+        "productId": "674a1f2e9b1c4d0012a3b002",
+        "variantId": "674a1f2e9b1c4d0012a3c002",
+        "title": "Leather wallet",
+        "variantTitle": "Brown",
+        "sku": "LW-BRN",
+        "quantity": 1,
+        "price": 250000,
+        "total": 250000,
+        "requiresShipping": true,
+        "giftCard": false,
+        "tracked": true
+      }
+    ],
+    "subtotal": 1150000,
+    "shippingTotal": 25000,
+    "discountTotal": 0,
+    "taxTotal": 207000,
+    "taxIncluded": false,
+    "dutyTotal": 0,
+    "total": 1382000,
+    "refundedTotal": 0,
+    "financialStatus": "pending",
+    "fulfillmentStatus": "unfulfilled",
+    "paymentMethod": "cod",
+    "codAmount": 1382000,
+    "shippingMethod": "TCS Overnight",
+    "carrier": "app:shintro-tcs",
+    "shippingOptions": {
+      "slot": "evening"
+    },
+    "parcel": {
+      "weight": 1200,
+      "length": 30,
+      "width": 20,
+      "height": 10
+    },
+    "delivery": "shipping",
+    "salesChannel": "online-store",
+    "locationId": "674a1f2e9b1c4d0012a3a202",
+    "deliveryEstimate": {
+      "from": "2026-11-18",
+      "to": "2026-11-20",
+      "source": "courier"
+    },
+    "tags": [],
+    "discountCodes": [],
+    "email": "ayesha@example.com",
+    "customer": {
+      "id": "674a1f2e9b1c4d0012a3e001",
+      "email": "ayesha@example.com",
+      "firstName": "Ayesha",
+      "lastName": "Khan",
+      "phone": "+923001234567",
+      "tags": [
+        "vip"
+      ],
+      "ordersCount": 3,
+      "acceptsMarketing": true,
+      "taxExempt": false
+    },
+    "shippingAddress": {
+      "name": "Ayesha Khan",
+      "address1": "House 14, Street 7, Block 5",
+      "address2": "Clifton",
+      "city": "Karachi",
+      "province": "Sindh",
+      "zip": "75600",
+      "country": "PK",
+      "phone": "+923001234567"
+    },
+    "note": "Please call before delivery.",
+    "checkoutFields": {
+      "gift-wrap.message": "Happy birthday, Sara!"
+    },
+    "consent": {
+      "analytics": true,
+      "marketing": true
+    },
+    "attribution": {
+      "visitorId": "v_6f2c1a9b4d",
+      "landing": "https://shop.example.com/products/linen-shirt",
+      "referrer": "https://www.facebook.com/",
+      "clickIds": {
+        "fbclid": "IwAR2xQ7"
+      },
+      "utm": {
+        "utm_source": "facebook",
+        "utm_campaign": "spring"
+      },
+      "cookies": {
+        "meta-ads": {
+          "_fbp": "fb.1.1767225600000.123456789"
+        }
+      }
+    },
+    "stage": "preparing",
+    "createdAt": "2026-11-21T09:30:00Z",
+    "updatedAt": "2026-11-21T09:30:00Z"
+  },
+  "undo": false
+}
+```
+
+</details>
+
+#### `orders/deliver` (pre)
+
+Before staff mark a fulfilled order delivered (all of it, or only the `kept` lines): allow or block.
+
+| | |
+|---|---|
+| Kind | broadcast: every subscribed app answers (at most `HOOK_MAX_APPS_PER_HOOK`, 10) |
+| Merge | `any-blocks` |
+| Critical | yes by default: a failure, a late answer or an invalid one rejects the step. The webhook's `critical: false` makes the step go on without the app instead |
+| Time | 2,000 ms per call (`HOOK_CALL_TIMEOUT_MS`), 2,000 ms for the step (`HOOK_BUDGET_DEFAULT_MS`) |
+| Batched | no |
+
+**Input** (the envelope's `data`):
+
+| Field | Type | Data |
+|---|---|---|
+| `order` | [Order](#order) |  |
+| `kept` (optional) | list (≤ 250 items) |  |
+| `kept.index` | integer ≥ 0 | order |
+| `kept.quantity` | integer ≥ 1 | order |
+
+**Answer** (strict: unknown keys are refused):
+
+```ts
+| { action: "allow" }
+| {
+  action: "block";
+  message: string length 1–300 (plain text: no markup or control characters);
+}
+```
+
+<details><summary>Sample</summary>
+
+```json
+{
+  "order": {
+    "id": "674a1f2e9b1c4d0012a3d001",
+    "number": 1042,
+    "currency": "PKR",
+    "market": "pk",
+    "language": "en",
+    "lines": [
+      {
+        "index": 0,
+        "productId": "674a1f2e9b1c4d0012a3b001",
+        "variantId": "674a1f2e9b1c4d0012a3c001",
+        "title": "Lawn kurta",
+        "variantTitle": "M / Sand",
+        "sku": "LK-M-SND",
+        "quantity": 2,
+        "price": 450000,
+        "total": 900000,
+        "requiresShipping": true,
+        "giftCard": false,
+        "tracked": true
+      },
+      {
+        "index": 1,
+        "productId": "674a1f2e9b1c4d0012a3b002",
+        "variantId": "674a1f2e9b1c4d0012a3c002",
+        "title": "Leather wallet",
+        "variantTitle": "Brown",
+        "sku": "LW-BRN",
+        "quantity": 1,
+        "price": 250000,
+        "total": 250000,
+        "requiresShipping": true,
+        "giftCard": false,
+        "tracked": true
+      }
+    ],
+    "subtotal": 1150000,
+    "shippingTotal": 25000,
+    "discountTotal": 0,
+    "taxTotal": 207000,
+    "taxIncluded": false,
+    "dutyTotal": 0,
+    "total": 1382000,
+    "refundedTotal": 0,
+    "financialStatus": "pending",
+    "fulfillmentStatus": "fulfilled",
+    "paymentMethod": "cod",
+    "codAmount": 1382000,
+    "shippingMethod": "TCS Overnight",
+    "carrier": "app:shintro-tcs",
+    "shippingOptions": {
+      "slot": "evening"
+    },
+    "parcel": {
+      "weight": 1200,
+      "length": 30,
+      "width": 20,
+      "height": 10
+    },
+    "delivery": "shipping",
+    "salesChannel": "online-store",
+    "locationId": "674a1f2e9b1c4d0012a3a202",
+    "deliveryEstimate": {
+      "from": "2026-11-18",
+      "to": "2026-11-20",
+      "source": "courier"
+    },
+    "tags": [],
+    "discountCodes": [],
+    "email": "ayesha@example.com",
+    "customer": {
+      "id": "674a1f2e9b1c4d0012a3e001",
+      "email": "ayesha@example.com",
+      "firstName": "Ayesha",
+      "lastName": "Khan",
+      "phone": "+923001234567",
+      "tags": [
+        "vip"
+      ],
+      "ordersCount": 3,
+      "acceptsMarketing": true,
+      "taxExempt": false
+    },
+    "shippingAddress": {
+      "name": "Ayesha Khan",
+      "address1": "House 14, Street 7, Block 5",
+      "address2": "Clifton",
+      "city": "Karachi",
+      "province": "Sindh",
+      "zip": "75600",
+      "country": "PK",
+      "phone": "+923001234567"
+    },
+    "note": "Please call before delivery.",
+    "checkoutFields": {
+      "gift-wrap.message": "Happy birthday, Sara!"
+    },
+    "consent": {
+      "analytics": true,
+      "marketing": true
+    },
+    "attribution": {
+      "visitorId": "v_6f2c1a9b4d",
+      "landing": "https://shop.example.com/products/linen-shirt",
+      "referrer": "https://www.facebook.com/",
+      "clickIds": {
+        "fbclid": "IwAR2xQ7"
+      },
+      "utm": {
+        "utm_source": "facebook",
+        "utm_campaign": "spring"
+      },
+      "cookies": {
+        "meta-ads": {
+          "_fbp": "fb.1.1767225600000.123456789"
+        }
+      }
+    },
+    "stage": "fulfilled",
+    "createdAt": "2026-11-21T09:30:00Z",
+    "updatedAt": "2026-11-21T09:30:00Z"
+  },
+  "kept": [
+    {
+      "index": 0,
+      "quantity": 2
+    }
+  ]
+}
+```
+
+A sample answer:
+
+```json
+{
+  "action": "allow"
+}
+```
+
+</details>
+
+#### `orders/delivered` (post)
+
+An order was delivered: by its courier app, staff, at pickup, or at once (nothing to ship).
+
+| | |
+|---|---|
+| Kind | broadcast: every subscribed app is told |
+| Critical | no: it's sent after the change commits |
+| Time | queued in the change's transaction, sent after it commits: 5,000 ms per try, retried after 1, 2, 5, 10, 30, 60, 120 minutes (`HOOK_RETRY_SCHEDULE`) |
+| Batched | no |
+
+**Input** (the envelope's `data`):
+
+| Field | Type | Data |
+|---|---|---|
+| `order` | [Order](#order) |  |
+
+**Answer:** none. Any 2xx acknowledges it.
+
+<details><summary>Sample</summary>
+
+```json
+{
+  "order": {
+    "id": "674a1f2e9b1c4d0012a3d001",
+    "number": 1042,
+    "currency": "PKR",
+    "market": "pk",
+    "language": "en",
+    "lines": [
+      {
+        "index": 0,
+        "productId": "674a1f2e9b1c4d0012a3b001",
+        "variantId": "674a1f2e9b1c4d0012a3c001",
+        "title": "Lawn kurta",
+        "variantTitle": "M / Sand",
+        "sku": "LK-M-SND",
+        "quantity": 2,
+        "price": 450000,
+        "total": 900000,
+        "requiresShipping": true,
+        "giftCard": false,
+        "tracked": true
+      },
+      {
+        "index": 1,
+        "productId": "674a1f2e9b1c4d0012a3b002",
+        "variantId": "674a1f2e9b1c4d0012a3c002",
+        "title": "Leather wallet",
+        "variantTitle": "Brown",
+        "sku": "LW-BRN",
+        "quantity": 1,
+        "price": 250000,
+        "total": 250000,
+        "requiresShipping": true,
+        "giftCard": false,
+        "tracked": true
+      }
+    ],
+    "subtotal": 1150000,
+    "shippingTotal": 25000,
+    "discountTotal": 0,
+    "taxTotal": 207000,
+    "taxIncluded": false,
+    "dutyTotal": 0,
+    "total": 1382000,
+    "refundedTotal": 0,
+    "financialStatus": "pending",
+    "fulfillmentStatus": "fulfilled",
+    "paymentMethod": "cod",
+    "codAmount": 1382000,
+    "shippingMethod": "TCS Overnight",
+    "carrier": "app:shintro-tcs",
+    "shippingOptions": {
+      "slot": "evening"
+    },
+    "parcel": {
+      "weight": 1200,
+      "length": 30,
+      "width": 20,
+      "height": 10
+    },
+    "delivery": "shipping",
+    "salesChannel": "online-store",
+    "locationId": "674a1f2e9b1c4d0012a3a202",
+    "deliveryEstimate": {
+      "from": "2026-11-18",
+      "to": "2026-11-20",
+      "source": "courier"
+    },
+    "tags": [],
+    "discountCodes": [],
+    "email": "ayesha@example.com",
+    "customer": {
+      "id": "674a1f2e9b1c4d0012a3e001",
+      "email": "ayesha@example.com",
+      "firstName": "Ayesha",
+      "lastName": "Khan",
+      "phone": "+923001234567",
+      "tags": [
+        "vip"
+      ],
+      "ordersCount": 3,
+      "acceptsMarketing": true,
+      "taxExempt": false
+    },
+    "shippingAddress": {
+      "name": "Ayesha Khan",
+      "address1": "House 14, Street 7, Block 5",
+      "address2": "Clifton",
+      "city": "Karachi",
+      "province": "Sindh",
+      "zip": "75600",
+      "country": "PK",
+      "phone": "+923001234567"
+    },
+    "note": "Please call before delivery.",
+    "checkoutFields": {
+      "gift-wrap.message": "Happy birthday, Sara!"
+    },
+    "consent": {
+      "analytics": true,
+      "marketing": true
+    },
+    "attribution": {
+      "visitorId": "v_6f2c1a9b4d",
+      "landing": "https://shop.example.com/products/linen-shirt",
+      "referrer": "https://www.facebook.com/",
+      "clickIds": {
+        "fbclid": "IwAR2xQ7"
+      },
+      "utm": {
+        "utm_source": "facebook",
+        "utm_campaign": "spring"
+      },
+      "cookies": {
+        "meta-ads": {
+          "_fbp": "fb.1.1767225600000.123456789"
+        }
+      }
+    },
+    "stage": "delivered",
+    "createdAt": "2026-11-21T09:30:00Z",
+    "updatedAt": "2026-11-21T09:30:00Z"
+  }
+}
+```
+
+</details>
+
+#### `returns/receive` (pre)
+
+Before a return is received: which lines came back, and for each whether it's restocked or why not. Allow or block.
+
+| | |
+|---|---|
+| Kind | broadcast: every subscribed app answers (at most `HOOK_MAX_APPS_PER_HOOK`, 10) |
+| Merge | `any-blocks` |
+| Critical | yes by default: a failure, a late answer or an invalid one rejects the step. The webhook's `critical: false` makes the step go on without the app instead |
+| Time | 2,000 ms per call (`HOOK_CALL_TIMEOUT_MS`), 2,000 ms for the step (`HOOK_BUDGET_DEFAULT_MS`) |
+| Batched | no |
+
+**Input** (the envelope's `data`):
+
+| Field | Type | Data |
+|---|---|---|
+| `order` | [Order](#order) |  |
+| `return.id` | id | order |
+| `return.lines` | list (≤ 250 items) |  |
+| `return.lines.index` | integer ≥ 0 | order |
+| `return.lines.quantity` | integer ≥ 1 | order |
+| `return.lines.restocked` | boolean | order |
+| `return.lines.location` (optional) | id | order |
+| `return.lines.reason` (optional) | "damaged" \| "lost" \| "kept" \| "discarded" \| "refused" \| "other" | order |
+| `return.lines.note` (optional) | string length ≤ 300 | order |
+| `return.at` | date-time | order |
+
+**Answer** (strict: unknown keys are refused):
+
+```ts
+| { action: "allow" }
+| {
+  action: "block";
+  message: string length 1–300 (plain text: no markup or control characters);
+}
+```
+
+<details><summary>Sample</summary>
+
+```json
+{
+  "order": {
+    "id": "674a1f2e9b1c4d0012a3d001",
+    "number": 1042,
+    "currency": "PKR",
+    "market": "pk",
+    "language": "en",
+    "lines": [
+      {
+        "index": 0,
+        "productId": "674a1f2e9b1c4d0012a3b001",
+        "variantId": "674a1f2e9b1c4d0012a3c001",
+        "title": "Lawn kurta",
+        "variantTitle": "M / Sand",
+        "sku": "LK-M-SND",
+        "quantity": 2,
+        "price": 450000,
+        "total": 900000,
+        "requiresShipping": true,
+        "giftCard": false,
+        "tracked": true
+      },
+      {
+        "index": 1,
+        "productId": "674a1f2e9b1c4d0012a3b002",
+        "variantId": "674a1f2e9b1c4d0012a3c002",
+        "title": "Leather wallet",
+        "variantTitle": "Brown",
+        "sku": "LW-BRN",
+        "quantity": 1,
+        "price": 250000,
+        "total": 250000,
+        "requiresShipping": true,
+        "giftCard": false,
+        "tracked": true
+      }
+    ],
+    "subtotal": 1150000,
+    "shippingTotal": 25000,
+    "discountTotal": 0,
+    "taxTotal": 207000,
+    "taxIncluded": false,
+    "dutyTotal": 0,
+    "total": 1382000,
+    "refundedTotal": 0,
+    "financialStatus": "pending",
+    "fulfillmentStatus": "fulfilled",
+    "paymentMethod": "cod",
+    "codAmount": 1382000,
+    "shippingMethod": "TCS Overnight",
+    "carrier": "app:shintro-tcs",
+    "shippingOptions": {
+      "slot": "evening"
+    },
+    "parcel": {
+      "weight": 1200,
+      "length": 30,
+      "width": 20,
+      "height": 10
+    },
+    "delivery": "shipping",
+    "salesChannel": "online-store",
+    "locationId": "674a1f2e9b1c4d0012a3a202",
+    "deliveryEstimate": {
+      "from": "2026-11-18",
+      "to": "2026-11-20",
+      "source": "courier"
+    },
+    "tags": [],
+    "discountCodes": [],
+    "email": "ayesha@example.com",
+    "customer": {
+      "id": "674a1f2e9b1c4d0012a3e001",
+      "email": "ayesha@example.com",
+      "firstName": "Ayesha",
+      "lastName": "Khan",
+      "phone": "+923001234567",
+      "tags": [
+        "vip"
+      ],
+      "ordersCount": 3,
+      "acceptsMarketing": true,
+      "taxExempt": false
+    },
+    "shippingAddress": {
+      "name": "Ayesha Khan",
+      "address1": "House 14, Street 7, Block 5",
+      "address2": "Clifton",
+      "city": "Karachi",
+      "province": "Sindh",
+      "zip": "75600",
+      "country": "PK",
+      "phone": "+923001234567"
+    },
+    "note": "Please call before delivery.",
+    "checkoutFields": {
+      "gift-wrap.message": "Happy birthday, Sara!"
+    },
+    "consent": {
+      "analytics": true,
+      "marketing": true
+    },
+    "attribution": {
+      "visitorId": "v_6f2c1a9b4d",
+      "landing": "https://shop.example.com/products/linen-shirt",
+      "referrer": "https://www.facebook.com/",
+      "clickIds": {
+        "fbclid": "IwAR2xQ7"
+      },
+      "utm": {
+        "utm_source": "facebook",
+        "utm_campaign": "spring"
+      },
+      "cookies": {
+        "meta-ads": {
+          "_fbp": "fb.1.1767225600000.123456789"
+        }
+      }
+    },
+    "stage": "delivered",
+    "createdAt": "2026-11-21T09:30:00Z",
+    "updatedAt": "2026-11-21T09:30:00Z"
+  },
+  "return": {
+    "id": "6b2700000000000000000001",
+    "lines": [
+      {
+        "index": 1,
+        "quantity": 1,
+        "restocked": false,
+        "reason": "damaged",
+        "note": "Torn strap."
+      },
+      {
+        "index": 0,
+        "quantity": 1,
+        "restocked": true,
+        "location": "674a1f2e9b1c4d0012a3a202"
+      }
+    ],
+    "at": "2026-11-21T09:30:00Z"
+  }
+}
+```
+
+A sample answer:
+
+```json
+{
+  "action": "allow"
+}
+```
+
+</details>
+
+#### `orders/returned` (post)
+
+A return was received (all of the order, or part: `order.partial`).
+
+| | |
+|---|---|
+| Kind | broadcast: every subscribed app is told |
+| Critical | no: it's sent after the change commits |
+| Time | queued in the change's transaction, sent after it commits: 5,000 ms per try, retried after 1, 2, 5, 10, 30, 60, 120 minutes (`HOOK_RETRY_SCHEDULE`) |
+| Batched | no |
+
+**Input** (the envelope's `data`):
+
+| Field | Type | Data |
+|---|---|---|
+| `order` | [Order](#order) |  |
+| `return.id` | id | order |
+| `return.lines` | list (≤ 250 items) |  |
+| `return.lines.index` | integer ≥ 0 | order |
+| `return.lines.quantity` | integer ≥ 1 | order |
+| `return.lines.restocked` | boolean | order |
+| `return.lines.location` (optional) | id | order |
+| `return.lines.reason` (optional) | "damaged" \| "lost" \| "kept" \| "discarded" \| "refused" \| "other" | order |
+| `return.lines.note` (optional) | string length ≤ 300 | order |
+| `return.at` | date-time | order |
+
+**Answer:** none. Any 2xx acknowledges it.
+
+<details><summary>Sample</summary>
+
+```json
+{
+  "order": {
+    "id": "674a1f2e9b1c4d0012a3d001",
+    "number": 1042,
+    "currency": "PKR",
+    "market": "pk",
+    "language": "en",
+    "lines": [
+      {
+        "index": 0,
+        "productId": "674a1f2e9b1c4d0012a3b001",
+        "variantId": "674a1f2e9b1c4d0012a3c001",
+        "title": "Lawn kurta",
+        "variantTitle": "M / Sand",
+        "sku": "LK-M-SND",
+        "quantity": 2,
+        "price": 450000,
+        "total": 900000,
+        "requiresShipping": true,
+        "giftCard": false,
+        "tracked": true
+      },
+      {
+        "index": 1,
+        "productId": "674a1f2e9b1c4d0012a3b002",
+        "variantId": "674a1f2e9b1c4d0012a3c002",
+        "title": "Leather wallet",
+        "variantTitle": "Brown",
+        "sku": "LW-BRN",
+        "quantity": 1,
+        "price": 250000,
+        "total": 250000,
+        "requiresShipping": true,
+        "giftCard": false,
+        "tracked": true
+      }
+    ],
+    "subtotal": 1150000,
+    "shippingTotal": 25000,
+    "discountTotal": 0,
+    "taxTotal": 207000,
+    "taxIncluded": false,
+    "dutyTotal": 0,
+    "total": 1382000,
+    "refundedTotal": 0,
+    "financialStatus": "pending",
+    "fulfillmentStatus": "fulfilled",
+    "paymentMethod": "cod",
+    "codAmount": 1382000,
+    "shippingMethod": "TCS Overnight",
+    "carrier": "app:shintro-tcs",
+    "shippingOptions": {
+      "slot": "evening"
+    },
+    "parcel": {
+      "weight": 1200,
+      "length": 30,
+      "width": 20,
+      "height": 10
+    },
+    "delivery": "shipping",
+    "salesChannel": "online-store",
+    "locationId": "674a1f2e9b1c4d0012a3a202",
+    "deliveryEstimate": {
+      "from": "2026-11-18",
+      "to": "2026-11-20",
+      "source": "courier"
+    },
+    "tags": [],
+    "discountCodes": [],
+    "email": "ayesha@example.com",
+    "customer": {
+      "id": "674a1f2e9b1c4d0012a3e001",
+      "email": "ayesha@example.com",
+      "firstName": "Ayesha",
+      "lastName": "Khan",
+      "phone": "+923001234567",
+      "tags": [
+        "vip"
+      ],
+      "ordersCount": 3,
+      "acceptsMarketing": true,
+      "taxExempt": false
+    },
+    "shippingAddress": {
+      "name": "Ayesha Khan",
+      "address1": "House 14, Street 7, Block 5",
+      "address2": "Clifton",
+      "city": "Karachi",
+      "province": "Sindh",
+      "zip": "75600",
+      "country": "PK",
+      "phone": "+923001234567"
+    },
+    "note": "Please call before delivery.",
+    "checkoutFields": {
+      "gift-wrap.message": "Happy birthday, Sara!"
+    },
+    "consent": {
+      "analytics": true,
+      "marketing": true
+    },
+    "attribution": {
+      "visitorId": "v_6f2c1a9b4d",
+      "landing": "https://shop.example.com/products/linen-shirt",
+      "referrer": "https://www.facebook.com/",
+      "clickIds": {
+        "fbclid": "IwAR2xQ7"
+      },
+      "utm": {
+        "utm_source": "facebook",
+        "utm_campaign": "spring"
+      },
+      "cookies": {
+        "meta-ads": {
+          "_fbp": "fb.1.1767225600000.123456789"
+        }
+      }
+    },
+    "stage": "delivered",
+    "createdAt": "2026-11-21T09:30:00Z",
+    "updatedAt": "2026-11-21T09:30:00Z",
+    "partial": true,
+    "returns": [
+      {
+        "id": "6b2700000000000000000001",
+        "lines": [
+          {
+            "index": 1,
+            "quantity": 1,
+            "restocked": false,
+            "reason": "damaged"
+          },
+          {
+            "index": 0,
+            "quantity": 1,
+            "restocked": true
+          }
+        ],
+        "at": "2026-11-21T09:30:00Z"
+      }
+    ]
+  },
+  "return": {
+    "id": "6b2700000000000000000001",
+    "lines": [
+      {
+        "index": 1,
+        "quantity": 1,
+        "restocked": false,
+        "reason": "damaged",
+        "note": "Torn strap."
+      },
+      {
+        "index": 0,
+        "quantity": 1,
+        "restocked": true,
+        "location": "674a1f2e9b1c4d0012a3a202"
+      }
+    ],
+    "at": "2026-11-21T09:30:00Z"
+  }
+}
+```
+
+</details>
+
+#### `orders/confirm-request` (pre)
+
+The store's confirmation app is asked to have the shopper confirm the order (WhatsApp, SMS, a call, email…). It answers `requested` (it will confirm or cancel the order through the Admin API) or `unavailable` (it can't reach this shopper).
+
+| | |
+|---|---|
+| Kind | provider: the `confirmation` contract (several apps at once) |
+| Merge | `one-app` |
+| Critical | yes: a failure, a late answer or an invalid one means Shintro's built-in takes over |
+| Time | 2,000 ms per call (`HOOK_CALL_TIMEOUT_MS`), 2,000 ms for the step (`HOOK_BUDGET_DEFAULT_MS`) |
+| Batched | no |
+
+**Input** (the envelope's `data`):
+
+| Field | Type | Data |
+|---|---|---|
+| `order` | [Order](#order) |  |
+
+**Answer** (strict: unknown keys are refused):
+
+```ts
+| { status: "requested" }
+| {
+  status: "unavailable";
+  message: string length 1–300 (plain text: no markup or control characters);
+}
+```
+
+<details><summary>Sample</summary>
+
+```json
+{
+  "order": {
+    "id": "674a1f2e9b1c4d0012a3d001",
+    "number": 1042,
+    "currency": "PKR",
+    "market": "pk",
+    "language": "en",
+    "lines": [
+      {
+        "index": 0,
+        "productId": "674a1f2e9b1c4d0012a3b001",
+        "variantId": "674a1f2e9b1c4d0012a3c001",
+        "title": "Lawn kurta",
+        "variantTitle": "M / Sand",
+        "sku": "LK-M-SND",
+        "quantity": 2,
+        "price": 450000,
+        "total": 900000,
+        "requiresShipping": true,
+        "giftCard": false,
+        "tracked": true
+      },
+      {
+        "index": 1,
+        "productId": "674a1f2e9b1c4d0012a3b002",
+        "variantId": "674a1f2e9b1c4d0012a3c002",
+        "title": "Leather wallet",
+        "variantTitle": "Brown",
+        "sku": "LW-BRN",
+        "quantity": 1,
+        "price": 250000,
+        "total": 250000,
+        "requiresShipping": true,
+        "giftCard": false,
+        "tracked": true
+      }
+    ],
+    "subtotal": 1150000,
+    "shippingTotal": 25000,
+    "discountTotal": 0,
+    "taxTotal": 207000,
+    "taxIncluded": false,
+    "dutyTotal": 0,
+    "total": 1382000,
+    "refundedTotal": 0,
+    "financialStatus": "pending",
+    "fulfillmentStatus": "unfulfilled",
+    "paymentMethod": "cod",
+    "codAmount": 1382000,
+    "shippingMethod": "TCS Overnight",
+    "carrier": "app:shintro-tcs",
+    "shippingOptions": {
+      "slot": "evening"
+    },
+    "parcel": {
+      "weight": 1200,
+      "length": 30,
+      "width": 20,
+      "height": 10
+    },
+    "delivery": "shipping",
+    "salesChannel": "online-store",
+    "locationId": "674a1f2e9b1c4d0012a3a202",
+    "deliveryEstimate": {
+      "from": "2026-11-18",
+      "to": "2026-11-20",
+      "source": "courier"
+    },
+    "tags": [],
+    "discountCodes": [],
+    "email": "ayesha@example.com",
+    "customer": {
+      "id": "674a1f2e9b1c4d0012a3e001",
+      "email": "ayesha@example.com",
+      "firstName": "Ayesha",
+      "lastName": "Khan",
+      "phone": "+923001234567",
+      "tags": [
+        "vip"
+      ],
+      "ordersCount": 3,
+      "acceptsMarketing": true,
+      "taxExempt": false
+    },
+    "shippingAddress": {
+      "name": "Ayesha Khan",
+      "address1": "House 14, Street 7, Block 5",
+      "address2": "Clifton",
+      "city": "Karachi",
+      "province": "Sindh",
+      "zip": "75600",
+      "country": "PK",
+      "phone": "+923001234567"
+    },
+    "note": "Please call before delivery.",
+    "checkoutFields": {
+      "gift-wrap.message": "Happy birthday, Sara!"
+    },
+    "consent": {
+      "analytics": true,
+      "marketing": true
+    },
+    "attribution": {
+      "visitorId": "v_6f2c1a9b4d",
+      "landing": "https://shop.example.com/products/linen-shirt",
+      "referrer": "https://www.facebook.com/",
+      "clickIds": {
+        "fbclid": "IwAR2xQ7"
+      },
+      "utm": {
+        "utm_source": "facebook",
+        "utm_campaign": "spring"
+      },
+      "cookies": {
+        "meta-ads": {
+          "_fbp": "fb.1.1767225600000.123456789"
+        }
+      }
+    },
+    "stage": "new",
+    "createdAt": "2026-11-21T09:30:00Z",
+    "updatedAt": "2026-11-21T09:30:00Z",
+    "confirmation": {
+      "state": "unconfirmed"
+    }
+  }
+}
+```
+
+A sample answer:
+
+```json
+{
+  "status": "requested"
+}
+```
+
+</details>
+
+#### `orders/confirm` (pre)
+
+Before an order's confirmation changes (confirmed, or back to unconfirmed): allow or block.
+
+| | |
+|---|---|
+| Kind | broadcast: every subscribed app answers (at most `HOOK_MAX_APPS_PER_HOOK`, 10) |
+| Merge | `any-blocks` |
+| Critical | yes by default: a failure, a late answer or an invalid one rejects the step. The webhook's `critical: false` makes the step go on without the app instead |
+| Time | 2,000 ms per call (`HOOK_CALL_TIMEOUT_MS`), 2,000 ms for the step (`HOOK_BUDGET_DEFAULT_MS`) |
+| Batched | no |
+
+**Input** (the envelope's `data`):
+
+| Field | Type | Data |
+|---|---|---|
+| `order` | [Order](#order) |  |
+| `confirmed` | boolean | order |
+| `method` | string length ≤ 64 | order |
+
+**Answer** (strict: unknown keys are refused):
+
+```ts
+| { action: "allow" }
+| {
+  action: "block";
+  message: string length 1–300 (plain text: no markup or control characters);
+}
+```
+
+<details><summary>Sample</summary>
+
+```json
+{
+  "order": {
+    "id": "674a1f2e9b1c4d0012a3d001",
+    "number": 1042,
+    "currency": "PKR",
+    "market": "pk",
+    "language": "en",
+    "lines": [
+      {
+        "index": 0,
+        "productId": "674a1f2e9b1c4d0012a3b001",
+        "variantId": "674a1f2e9b1c4d0012a3c001",
+        "title": "Lawn kurta",
+        "variantTitle": "M / Sand",
+        "sku": "LK-M-SND",
+        "quantity": 2,
+        "price": 450000,
+        "total": 900000,
+        "requiresShipping": true,
+        "giftCard": false,
+        "tracked": true
+      },
+      {
+        "index": 1,
+        "productId": "674a1f2e9b1c4d0012a3b002",
+        "variantId": "674a1f2e9b1c4d0012a3c002",
+        "title": "Leather wallet",
+        "variantTitle": "Brown",
+        "sku": "LW-BRN",
+        "quantity": 1,
+        "price": 250000,
+        "total": 250000,
+        "requiresShipping": true,
+        "giftCard": false,
+        "tracked": true
+      }
+    ],
+    "subtotal": 1150000,
+    "shippingTotal": 25000,
+    "discountTotal": 0,
+    "taxTotal": 207000,
+    "taxIncluded": false,
+    "dutyTotal": 0,
+    "total": 1382000,
+    "refundedTotal": 0,
+    "financialStatus": "pending",
+    "fulfillmentStatus": "unfulfilled",
+    "paymentMethod": "cod",
+    "codAmount": 1382000,
+    "shippingMethod": "TCS Overnight",
+    "carrier": "app:shintro-tcs",
+    "shippingOptions": {
+      "slot": "evening"
+    },
+    "parcel": {
+      "weight": 1200,
+      "length": 30,
+      "width": 20,
+      "height": 10
+    },
+    "delivery": "shipping",
+    "salesChannel": "online-store",
+    "locationId": "674a1f2e9b1c4d0012a3a202",
+    "deliveryEstimate": {
+      "from": "2026-11-18",
+      "to": "2026-11-20",
+      "source": "courier"
+    },
+    "tags": [],
+    "discountCodes": [],
+    "email": "ayesha@example.com",
+    "customer": {
+      "id": "674a1f2e9b1c4d0012a3e001",
+      "email": "ayesha@example.com",
+      "firstName": "Ayesha",
+      "lastName": "Khan",
+      "phone": "+923001234567",
+      "tags": [
+        "vip"
+      ],
+      "ordersCount": 3,
+      "acceptsMarketing": true,
+      "taxExempt": false
+    },
+    "shippingAddress": {
+      "name": "Ayesha Khan",
+      "address1": "House 14, Street 7, Block 5",
+      "address2": "Clifton",
+      "city": "Karachi",
+      "province": "Sindh",
+      "zip": "75600",
+      "country": "PK",
+      "phone": "+923001234567"
+    },
+    "note": "Please call before delivery.",
+    "checkoutFields": {
+      "gift-wrap.message": "Happy birthday, Sara!"
+    },
+    "consent": {
+      "analytics": true,
+      "marketing": true
+    },
+    "attribution": {
+      "visitorId": "v_6f2c1a9b4d",
+      "landing": "https://shop.example.com/products/linen-shirt",
+      "referrer": "https://www.facebook.com/",
+      "clickIds": {
+        "fbclid": "IwAR2xQ7"
+      },
+      "utm": {
+        "utm_source": "facebook",
+        "utm_campaign": "spring"
+      },
+      "cookies": {
+        "meta-ads": {
+          "_fbp": "fb.1.1767225600000.123456789"
+        }
+      }
+    },
+    "stage": "new",
+    "createdAt": "2026-11-21T09:30:00Z",
+    "updatedAt": "2026-11-21T09:30:00Z",
+    "confirmation": {
+      "state": "unconfirmed"
+    }
+  },
+  "confirmed": true,
+  "method": "app:whatsapp"
+}
+```
+
+A sample answer:
+
+```json
+{
+  "action": "allow"
+}
+```
+
+</details>
+
+#### `orders/confirmation-changed` (post)
+
+An order's confirmation changed: confirmed (by staff, an app, or its payment), or back to unconfirmed.
+
+| | |
+|---|---|
+| Kind | broadcast: every subscribed app is told |
+| Critical | no: it's sent after the change commits |
+| Time | queued in the change's transaction, sent after it commits: 5,000 ms per try, retried after 1, 2, 5, 10, 30, 60, 120 minutes (`HOOK_RETRY_SCHEDULE`) |
+| Batched | no |
+
+**Input** (the envelope's `data`):
+
+| Field | Type | Data |
+|---|---|---|
+| `order` | [Order](#order) |  |
+
+**Answer:** none. Any 2xx acknowledges it.
+
+<details><summary>Sample</summary>
+
+```json
+{
+  "order": {
+    "id": "674a1f2e9b1c4d0012a3d001",
+    "number": 1042,
+    "currency": "PKR",
+    "market": "pk",
+    "language": "en",
+    "lines": [
+      {
+        "index": 0,
+        "productId": "674a1f2e9b1c4d0012a3b001",
+        "variantId": "674a1f2e9b1c4d0012a3c001",
+        "title": "Lawn kurta",
+        "variantTitle": "M / Sand",
+        "sku": "LK-M-SND",
+        "quantity": 2,
+        "price": 450000,
+        "total": 900000,
+        "requiresShipping": true,
+        "giftCard": false,
+        "tracked": true
+      },
+      {
+        "index": 1,
+        "productId": "674a1f2e9b1c4d0012a3b002",
+        "variantId": "674a1f2e9b1c4d0012a3c002",
+        "title": "Leather wallet",
+        "variantTitle": "Brown",
+        "sku": "LW-BRN",
+        "quantity": 1,
+        "price": 250000,
+        "total": 250000,
+        "requiresShipping": true,
+        "giftCard": false,
+        "tracked": true
+      }
+    ],
+    "subtotal": 1150000,
+    "shippingTotal": 25000,
+    "discountTotal": 0,
+    "taxTotal": 207000,
+    "taxIncluded": false,
+    "dutyTotal": 0,
+    "total": 1382000,
+    "refundedTotal": 0,
+    "financialStatus": "pending",
+    "fulfillmentStatus": "unfulfilled",
+    "paymentMethod": "cod",
+    "codAmount": 1382000,
+    "shippingMethod": "TCS Overnight",
+    "carrier": "app:shintro-tcs",
+    "shippingOptions": {
+      "slot": "evening"
+    },
+    "parcel": {
+      "weight": 1200,
+      "length": 30,
+      "width": 20,
+      "height": 10
+    },
+    "delivery": "shipping",
+    "salesChannel": "online-store",
+    "locationId": "674a1f2e9b1c4d0012a3a202",
+    "deliveryEstimate": {
+      "from": "2026-11-18",
+      "to": "2026-11-20",
+      "source": "courier"
+    },
+    "tags": [],
+    "discountCodes": [],
+    "email": "ayesha@example.com",
+    "customer": {
+      "id": "674a1f2e9b1c4d0012a3e001",
+      "email": "ayesha@example.com",
+      "firstName": "Ayesha",
+      "lastName": "Khan",
+      "phone": "+923001234567",
+      "tags": [
+        "vip"
+      ],
+      "ordersCount": 3,
+      "acceptsMarketing": true,
+      "taxExempt": false
+    },
+    "shippingAddress": {
+      "name": "Ayesha Khan",
+      "address1": "House 14, Street 7, Block 5",
+      "address2": "Clifton",
+      "city": "Karachi",
+      "province": "Sindh",
+      "zip": "75600",
+      "country": "PK",
+      "phone": "+923001234567"
+    },
+    "note": "Please call before delivery.",
+    "checkoutFields": {
+      "gift-wrap.message": "Happy birthday, Sara!"
+    },
+    "consent": {
+      "analytics": true,
+      "marketing": true
+    },
+    "attribution": {
+      "visitorId": "v_6f2c1a9b4d",
+      "landing": "https://shop.example.com/products/linen-shirt",
+      "referrer": "https://www.facebook.com/",
+      "clickIds": {
+        "fbclid": "IwAR2xQ7"
+      },
+      "utm": {
+        "utm_source": "facebook",
+        "utm_campaign": "spring"
+      },
+      "cookies": {
+        "meta-ads": {
+          "_fbp": "fb.1.1767225600000.123456789"
+        }
+      }
+    },
+    "stage": "new",
+    "createdAt": "2026-11-21T09:30:00Z",
+    "updatedAt": "2026-11-21T09:30:00Z",
+    "confirmation": {
+      "state": "confirmed",
+      "method": "app:whatsapp",
+      "at": "2026-11-21T09:30:00Z"
+    }
   }
 }
 ```
@@ -8217,6 +9885,7 @@ Before an order's lines change (added, removed, quantities): allow or block.
         }
       }
     },
+    "stage": "new",
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   },
@@ -8390,6 +10059,7 @@ An order's lines changed.
         }
       }
     },
+    "stage": "new",
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   }
@@ -8554,6 +10224,7 @@ The location's fulfilment app (3PL) is asked to fulfil lines of an order.
         }
       }
     },
+    "stage": "new",
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   },
@@ -8744,6 +10415,7 @@ Ask the fulfilment app to stop a fulfilment it accepted.
         }
       }
     },
+    "stage": "new",
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   },
@@ -8927,6 +10599,7 @@ The shipment's carrier books it and returns its tracking number and label.
         }
       }
     },
+    "stage": "new",
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   },
@@ -9145,6 +10818,7 @@ The order's checkout courier app, before the order ships another way (another co
         }
       }
     },
+    "stage": "new",
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   },
@@ -9322,6 +10996,7 @@ The courier app that has a cash-on-delivery order is asked to stop collecting it
         }
       }
     },
+    "stage": "new",
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   },
@@ -9502,6 +11177,7 @@ The courier app that booked an order's shipment is asked to cancel it: the merch
         }
       }
     },
+    "stage": "new",
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   },
@@ -9956,6 +11632,7 @@ Lines of an order were fulfilled.
         }
       }
     },
+    "stage": "new",
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   },
@@ -10125,6 +11802,7 @@ A fulfilment's tracking changed.
         }
       }
     },
+    "stage": "new",
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   },
@@ -10294,6 +11972,7 @@ A fulfilment was delivered.
         }
       }
     },
+    "stage": "new",
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   },
@@ -10475,6 +12154,7 @@ Before a customer's return request is accepted: allow or block.
         }
       }
     },
+    "stage": "new",
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   },
@@ -10643,6 +12323,7 @@ A customer asked to return lines of an order.
         }
       }
     },
+    "stage": "new",
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   },
@@ -10809,6 +12490,7 @@ Before a refund is recorded: allow or block.
         }
       }
     },
+    "stage": "new",
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   },
@@ -10979,6 +12661,7 @@ A refund was recorded on an order.
         }
       }
     },
+    "stage": "new",
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   },
@@ -11411,6 +13094,7 @@ A draft order's invoice was paid: sent once the order's payment succeeds (a card
         }
       }
     },
+    "stage": "new",
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   }
@@ -12895,6 +14579,7 @@ A gift card paid part or all of an order.
         }
       }
     },
+    "stage": "new",
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   }
@@ -14143,6 +15828,7 @@ The market's e-invoicing app issues the order's legal invoice (retried through t
         }
       }
     },
+    "stage": "new",
     "createdAt": "2026-11-21T09:30:00Z",
     "updatedAt": "2026-11-21T09:30:00Z"
   },
@@ -14625,6 +16311,20 @@ Records many hooks share. A field inside one is asked for by its full path (`ord
 | `attribution.cookies` (optional) | { [string length ≤ 40]: { [string length ≤ 64]: string length ≤ 500 } } | personal |
 | `cancelledAt` (optional) | date-time | order |
 | `cancelReason` (optional) | string length ≤ 500 | order |
+| `stage` | "new" \| "preparing" \| "fulfilled" \| "delivered" \| "returned" \| "cancelled" | order |
+| `partial` (optional) | boolean | order |
+| `confirmation` (optional) | object |  |
+| `confirmation.state` | "unconfirmed" \| "confirmed" | order |
+| `confirmation.method` (optional) | string length ≤ 64 | order |
+| `confirmation.at` (optional) | date-time | order |
+| `returns` (optional) | list (≤ 50 items) |  |
+| `returns.id` | id | order |
+| `returns.lines` | list (≤ 250 items) |  |
+| `returns.lines.index` | integer ≥ 0 | order |
+| `returns.lines.quantity` | integer ≥ 1 | order |
+| `returns.lines.restocked` | boolean | order |
+| `returns.lines.reason` (optional) | "damaged" \| "lost" \| "kept" \| "discarded" \| "refused" \| "other" | order |
+| `returns.at` | date-time | order |
 | `createdAt` | date-time | order |
 | `updatedAt` | date-time | order |
 
@@ -14929,7 +16629,7 @@ Records many hooks share. A field inside one is asked for by its full path (`ord
 | Field | Type | Data |
 |---|---|---|
 | `amount` | money | order |
-| `method` | "original" \| "gift_card" \| "store_credit" \| "manual" | order |
+| `method` | "original" \| "gift_card" \| "store_credit" \| "manual" \| "not_collected" | order |
 | `reason` (optional) | string length ≤ 500 | order |
 | `restock` | boolean | order |
 | `lines` | list (≤ 250 items) |  |
@@ -15025,6 +16725,7 @@ Records many hooks share. A field inside one is asked for by its full path (`ord
 | `b2b-terms` | store | no | `companies/terms`, `companies/credit-check` | — | — | — | — | Shintro's payment terms | Shintro's built-in takes over | b2b |
 | `search` | store | no | `search/query` | — | `read_products` | — | — | Shintro's search | Shintro's built-in takes over | store-design |
 | `translation` | store | no | `translations/translate` | — | — | — | — | none | the step is refused | translation |
+| `confirmation` | store | yes | `orders/confirm-request` | — | `write_orders` | `via` | — | Staff confirm orders by hand | Shintro's built-in takes over | messaging |
 <!-- /generated:contracts -->
 
 ### Scopes
@@ -15078,7 +16779,7 @@ field of it is `store` or `order` data; the never-readable ones reach no app.
 <!-- generated:fields -->
 | Resource | Scope it needs | Personal fields | Never readable |
 |---|---|---|---|
-| `orders` | read access to `orders` | `email`, `shippingAddress.*`, `lines.recipient.email`, `lines.recipient.name`, `lines.recipient.message`, `lines.recipient.sendAt`, `attribution.*`, `delivery.instructions`, `fulfillment.labelUrl`, `eInvoice.url`, `eInvoice.qr`, `note`, `staffNote`, `checkoutFields`, `receipt.*`, `statusUrl` | `tenant`, `tokenHash`, `discountsCounted`, `refunds.key`, `pendingRefunds.processing`, `pendingRefunds.retryUntil`, `pendingRefunds.retryBy`, `paymentReminded`, `attempt.*`, `bookingAt`, `bookingAttempt` |
+| `orders` | read access to `orders` | `email`, `shippingAddress.*`, `lines.recipient.email`, `lines.recipient.name`, `lines.recipient.message`, `lines.recipient.sendAt`, `attribution.*`, `delivery.instructions`, `fulfillment.labelUrl`, `eInvoice.url`, `eInvoice.qr`, `note`, `staffNote`, `checkoutFields`, `receipt.*`, `statusUrl` | `tenant`, `tokenHash`, `riskScore.*`, `discountsCounted`, `refunds.key`, `pendingRefunds.processing`, `pendingRefunds.retryUntil`, `pendingRefunds.retryBy`, `paymentReminded`, `attempt.*`, `bookingAt`, `bookingAttempt` |
 | `customers` | read access to `customers` | `email`, `firstName`, `lastName`, `phone`, `addresses.*`, `marketingConsent.*`, `smsConsent.*`, `note` | `tenant`, `events.*`, `wishlist.*` |
 | `drafts` | read access to `drafts` | `email`, `shippingAddress.*`, `note` | `tenant`, `invoiceTokenHash`, `createdBy` |
 | `discounts` | read access to `discounts` | `customerEmails` | `tenant`, `usedBy`, `createdBy` |
@@ -15119,11 +16820,12 @@ field of it is `store` or `order` data; the never-readable ones reach no app.
 | `listing.support` | string /^(https:\/\/\|mailto:)\S+$/ length ≤ 500 | yes | An https or mailto link for help. |
 | `listing.privacy` | string /^https:\/\/[^\s/?#]+\S*$/ length ≤ 500 |  | Your privacy policy (https). Required when the app asks for a personal field or a personal scope. |
 | `listing.terms` | string /^https:\/\/[^\s/?#]+\S*$/ length ≤ 500 |  | Your terms of service (https), if the app has its own. |
-| `provides` | list of "tax" \| "payments" \| "shipping" \| "fulfilment" \| "stock" \| "e-invoicing" \| "fraud" \| "address" \| "rates" \| "messages" \| "gift-cards" \| "b2b-terms" \| "search" \| "translation" or objects (≤ 14) |  | The provider contracts it implements: a module name, or an object with the module's options. |
-| `provides[].module` | "tax" \| "payments" \| "shipping" \| "fulfilment" \| "stock" \| "e-invoicing" \| "fraud" \| "address" \| "rates" \| "messages" \| "gift-cards" \| "b2b-terms" \| "search" \| "translation" | yes | The contract (see Provider contracts). |
+| `provides` | list of "tax" \| "payments" \| "shipping" \| "fulfilment" \| "stock" \| "e-invoicing" \| "fraud" \| "address" \| "rates" \| "messages" \| "gift-cards" \| "b2b-terms" \| "search" \| "translation" \| "confirmation" or objects (≤ 14) |  | The provider contracts it implements: a module name, or an object with the module's options. |
+| `provides[].module` | "tax" \| "payments" \| "shipping" \| "fulfilment" \| "stock" \| "e-invoicing" \| "fraud" \| "address" \| "rates" \| "messages" \| "gift-cards" \| "b2b-terms" \| "search" \| "translation" \| "confirmation" | yes | The contract (see Provider contracts). |
 | `provides[].currencies` | list of currency (1–200 items) |  | Payments: the currencies it takes (checkout offers it only for orders in them). |
 | `provides[].label` | string length 1–40 |  | Payments: the name checkout shows on its card, the gateway's own ("Stripe"), when the app's name says more ("Stripe Payments by …", see the policy's own name rule). Default: the app's name. |
 | `provides[].methods` | list of ("visa" \| "mastercard" \| "amex" \| "discover" \| "diners" \| "jcb" \| "unionpay" \| "maestro" \| "apple-pay" \| "google-pay" \| "samsung-pay" \| "paypal" \| "venmo" \| "klarna" \| "afterpay" \| "clearpay" \| "tabby" \| "tamara" \| "ideal" \| "bancontact" \| "sofort" \| "giropay" \| "blik" \| "przelewy24" \| "twint" \| "mobilepay" \| "swish" \| "vipps" \| "interac" \| "mada" \| "stc-pay" \| "knet" \| "benefit-pay" \| "meeza" \| "fawry" \| "easypaisa" \| "sadapay" \| "nayapay" \| "upi" \| "rupay" \| "netbanking" \| "paytm" \| "alipay" \| "wechat-pay") (1–20 items) |  | Payments: the ways to pay its checkout card shows, as Shintro's icon keys (see Payment apps), in order. |
+| `provides[].via` | list of ("email" \| "sms" \| "whatsapp" \| "call" \| "other") (1–5 items) |  | Order confirmation: how it asks the shopper (`email`, `sms`, `whatsapp`, `call`, `other`; §12). |
 | `provides[].channels` | list of ("email" \| "sms" \| "whatsapp") (1–3 items) |  | Messages: the channels it sends on. |
 | `provides[].refunds` | "partial" \| "whole" \| "none" |  | Payments: `partial` (default), `whole` (only whole payments) or `none` (refunds happen in the gateway's portal). |
 | `provides[].checkoutOrigins` | list of string length ≤ 300 (1–10 items) |  | Payments: the https origins it sends shoppers to pay on, besides its own url's. |

@@ -183,6 +183,10 @@ In force since 2026-12-16. The decisions behind each rule are in §13.
    choice (`Shintro.consent.get()`) and sends nothing before it.
 6. **Marketing events need marketing consent.** Events used for marketing (an abandoned checkout or
    cart, products viewed) go to marketing tools only for shoppers who accepted marketing.
+7. **Order confirmation only when Shintro asks.** An app that confirms orders messages a shopper about
+   confirming one only after Shintro asked it (`orders/confirm-request`): never for an order the fraud
+   check holds, already confirmed, or paid online, and never again on its own. It reports the answer
+   as it was given (a "no" cancels the order) and never confirms an order the shopper didn't confirm.
 
 ## 6. The storefront and checkout
 
@@ -346,5 +350,6 @@ the current version.
 | 2026-12-17 | Internal apps never take a company's official name or handle (handles start with `shintro-`); external apps prove their name and handle don't conflict with a company; an external app with Shintro's name, or posing as Shintro's own, is rejected | §1.2, §1.6, §1.7, §9.7 |
 | 2026-12-17 | Shintro's own apps named after another company follow the name rule too ("<Service> Payments by Shintro"); a payment app's `label` keeps the gateway's own name at checkout; apps ask only for the shopper details they send | §1.2, §2 |
 | 2026-12-19 | Cash on delivery: the shopper pays at the door exactly `codAmount`, the courier's own fee included (taken off the goods amount, else the store pays it) | §7.9 |
+| 2026-12-20 | Order confirmation is a provider: apps message shoppers about confirming an order only when Shintro asks (once it's safe), report the answer as given, and cancel on a "no" | §5.7 |
 | 2026-12-17 | From auditing Shintro's own apps: real orders never paid with sandbox or test keys; paid only for the amount asked (a gateway discount is paying less) | §7.5 |
 | 2026-12-16 | Lessons from reviewing two developers' apps: sensitive settings only for the owner and Full access (the ID token's new `full` claim); the store's address only from Shintro; idempotent money actions; handled only after success; no secrets in URLs, one key per job; registrations belong to their key; exact host lists; complete erasure; no subscribers from the connected service or other tools; double opt-in on sign-up forms; SMS only with SMS consent; storefront code declares its consent; marketing events only with marketing consent; tests stay tests; bounded fan-out; no placeholders | §1.5, §3.4, §3.8 to §3.13, §4.4, §5.2 to §5.6, §8.5, §8.6 |

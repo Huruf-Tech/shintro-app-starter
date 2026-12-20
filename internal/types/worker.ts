@@ -617,6 +617,23 @@ export type THookTypes = {
           };
           cancelledAt?: string;
           cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
           createdAt: string;
           updatedAt: string;
         };
@@ -805,6 +822,23 @@ export type THookTypes = {
           };
           cancelledAt?: string;
           cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
           createdAt: string;
           updatedAt: string;
         };
@@ -2064,6 +2098,23 @@ export type THookTypes = {
           };
           cancelledAt?: string;
           cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
           createdAt: string;
           updatedAt: string;
         };
@@ -2286,6 +2337,23 @@ export type THookTypes = {
           };
           cancelledAt?: string;
           cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
           createdAt: string;
           updatedAt: string;
         };
@@ -2436,6 +2504,23 @@ export type THookTypes = {
           };
           cancelledAt?: string;
           cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
           createdAt: string;
           updatedAt: string;
         };
@@ -2556,6 +2641,23 @@ export type THookTypes = {
           };
           cancelledAt?: string;
           cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
           createdAt: string;
           updatedAt: string;
         };
@@ -2682,6 +2784,23 @@ export type THookTypes = {
           };
           cancelledAt?: string;
           cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
           createdAt: string;
           updatedAt: string;
         };
@@ -2808,6 +2927,23 @@ export type THookTypes = {
           };
           cancelledAt?: string;
           cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
           createdAt: string;
           updatedAt: string;
         };
@@ -2945,6 +3081,23 @@ export type THookTypes = {
           };
           cancelledAt?: string;
           cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
           createdAt: string;
           updatedAt: string;
         };
@@ -3162,6 +3315,23 @@ export type THookTypes = {
           };
           cancelledAt?: string;
           cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
           createdAt: string;
           updatedAt: string;
         };
@@ -3227,6 +3397,26 @@ export type THookTypes = {
         levels: Array<{
           variantId: string;
           available: number;
+        }>;
+      };
+    };
+  };
+  "inventory/loss-recorded": {
+    post: {
+      input: {
+        losses: Array<{
+          productId?: string;
+          variantId: string;
+          title: string;
+          sku?: string;
+          quantity: number;
+          reason: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+          note?: string;
+          unitCost?: number;
+          currency: string;
+          orderId?: string;
+          orderNumber?: number;
+          at: string;
         }>;
       };
     };
@@ -3476,6 +3666,23 @@ export type THookTypes = {
           };
           cancelledAt?: string;
           cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
           createdAt: string;
           updatedAt: string;
         };
@@ -3598,6 +3805,427 @@ export type THookTypes = {
           };
           cancelledAt?: string;
           cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
+          createdAt: string;
+          updatedAt: string;
+        };
+      };
+    };
+  };
+  "orders/confirm": {
+    pre: {
+      input: {
+        order: {
+          id: string;
+          number: number;
+          currency: string;
+          market?: string;
+          language?: string;
+          lines: Array<{
+            index: number;
+            productId?: string;
+            variantId: string;
+            title: string;
+            variantTitle?: string;
+            sku?: string;
+            quantity: number;
+            price: number;
+            total: number;
+            requiresShipping: boolean;
+            giftCard: boolean;
+            tracked: boolean;
+          }>;
+          subtotal: number;
+          shippingTotal: number;
+          discountTotal: number;
+          taxTotal: number;
+          taxIncluded: boolean;
+          dutyTotal: number;
+          total: number;
+          refundedTotal: number;
+          financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
+          fulfillmentStatus: "unfulfilled" | "fulfilled";
+          paymentMethod: string;
+          codAmount?: number;
+          shippingMethod: string;
+          carrier?: string;
+          shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
+          delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
+          tags: string[];
+          discountCodes: string[];
+          email: string;
+          customer?: {
+            id: string;
+            email: string;
+            firstName?: string;
+            lastName?: string;
+            phone?: string;
+            tags: string[];
+            ordersCount: number;
+            acceptsMarketing: boolean;
+            taxExempt: boolean;
+          };
+          shippingAddress?: {
+            name: string;
+            company?: string;
+            address1: string;
+            address2?: string;
+            city: string;
+            province?: string;
+            zip?: string;
+            country: string;
+            phone?: string;
+          };
+          note?: string;
+          checkoutFields?: Record<string, string>;
+          consent?: {
+            analytics: boolean;
+            marketing: boolean;
+          };
+          attribution?: {
+            visitorId?: string;
+            landing?: string;
+            referrer?: string;
+            clickIds?: Record<string, string>;
+            utm?: Record<string, string>;
+            cookies?: Record<string, Record<string, string>>;
+          };
+          cancelledAt?: string;
+          cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
+          createdAt: string;
+          updatedAt: string;
+        };
+        confirmed: boolean;
+        method: string;
+      };
+      output: {
+        action: "allow";
+      } | {
+        action: "block";
+        message: string;
+      };
+    };
+  };
+  "orders/confirm-request": {
+    pre: {
+      input: {
+        order: {
+          id: string;
+          number: number;
+          currency: string;
+          market?: string;
+          language?: string;
+          lines: Array<{
+            index: number;
+            productId?: string;
+            variantId: string;
+            title: string;
+            variantTitle?: string;
+            sku?: string;
+            quantity: number;
+            price: number;
+            total: number;
+            requiresShipping: boolean;
+            giftCard: boolean;
+            tracked: boolean;
+          }>;
+          subtotal: number;
+          shippingTotal: number;
+          discountTotal: number;
+          taxTotal: number;
+          taxIncluded: boolean;
+          dutyTotal: number;
+          total: number;
+          refundedTotal: number;
+          financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
+          fulfillmentStatus: "unfulfilled" | "fulfilled";
+          paymentMethod: string;
+          codAmount?: number;
+          shippingMethod: string;
+          carrier?: string;
+          shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
+          delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
+          tags: string[];
+          discountCodes: string[];
+          email: string;
+          customer?: {
+            id: string;
+            email: string;
+            firstName?: string;
+            lastName?: string;
+            phone?: string;
+            tags: string[];
+            ordersCount: number;
+            acceptsMarketing: boolean;
+            taxExempt: boolean;
+          };
+          shippingAddress?: {
+            name: string;
+            company?: string;
+            address1: string;
+            address2?: string;
+            city: string;
+            province?: string;
+            zip?: string;
+            country: string;
+            phone?: string;
+          };
+          note?: string;
+          checkoutFields?: Record<string, string>;
+          consent?: {
+            analytics: boolean;
+            marketing: boolean;
+          };
+          attribution?: {
+            visitorId?: string;
+            landing?: string;
+            referrer?: string;
+            clickIds?: Record<string, string>;
+            utm?: Record<string, string>;
+            cookies?: Record<string, Record<string, string>>;
+          };
+          cancelledAt?: string;
+          cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
+          createdAt: string;
+          updatedAt: string;
+        };
+      };
+      output: {
+        status: "requested";
+      } | {
+        status: "unavailable";
+        message: string;
+      };
+    };
+  };
+  "orders/confirmation-changed": {
+    post: {
+      input: {
+        order: {
+          id: string;
+          number: number;
+          currency: string;
+          market?: string;
+          language?: string;
+          lines: Array<{
+            index: number;
+            productId?: string;
+            variantId: string;
+            title: string;
+            variantTitle?: string;
+            sku?: string;
+            quantity: number;
+            price: number;
+            total: number;
+            requiresShipping: boolean;
+            giftCard: boolean;
+            tracked: boolean;
+          }>;
+          subtotal: number;
+          shippingTotal: number;
+          discountTotal: number;
+          taxTotal: number;
+          taxIncluded: boolean;
+          dutyTotal: number;
+          total: number;
+          refundedTotal: number;
+          financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
+          fulfillmentStatus: "unfulfilled" | "fulfilled";
+          paymentMethod: string;
+          codAmount?: number;
+          shippingMethod: string;
+          carrier?: string;
+          shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
+          delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
+          tags: string[];
+          discountCodes: string[];
+          email: string;
+          customer?: {
+            id: string;
+            email: string;
+            firstName?: string;
+            lastName?: string;
+            phone?: string;
+            tags: string[];
+            ordersCount: number;
+            acceptsMarketing: boolean;
+            taxExempt: boolean;
+          };
+          shippingAddress?: {
+            name: string;
+            company?: string;
+            address1: string;
+            address2?: string;
+            city: string;
+            province?: string;
+            zip?: string;
+            country: string;
+            phone?: string;
+          };
+          note?: string;
+          checkoutFields?: Record<string, string>;
+          consent?: {
+            analytics: boolean;
+            marketing: boolean;
+          };
+          attribution?: {
+            visitorId?: string;
+            landing?: string;
+            referrer?: string;
+            clickIds?: Record<string, string>;
+            utm?: Record<string, string>;
+            cookies?: Record<string, Record<string, string>>;
+          };
+          cancelledAt?: string;
+          cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
           createdAt: string;
           updatedAt: string;
         };
@@ -3711,6 +4339,293 @@ export type THookTypes = {
           };
           cancelledAt?: string;
           cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
+          createdAt: string;
+          updatedAt: string;
+        };
+      };
+    };
+  };
+  "orders/deliver": {
+    pre: {
+      input: {
+        order: {
+          id: string;
+          number: number;
+          currency: string;
+          market?: string;
+          language?: string;
+          lines: Array<{
+            index: number;
+            productId?: string;
+            variantId: string;
+            title: string;
+            variantTitle?: string;
+            sku?: string;
+            quantity: number;
+            price: number;
+            total: number;
+            requiresShipping: boolean;
+            giftCard: boolean;
+            tracked: boolean;
+          }>;
+          subtotal: number;
+          shippingTotal: number;
+          discountTotal: number;
+          taxTotal: number;
+          taxIncluded: boolean;
+          dutyTotal: number;
+          total: number;
+          refundedTotal: number;
+          financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
+          fulfillmentStatus: "unfulfilled" | "fulfilled";
+          paymentMethod: string;
+          codAmount?: number;
+          shippingMethod: string;
+          carrier?: string;
+          shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
+          delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
+          tags: string[];
+          discountCodes: string[];
+          email: string;
+          customer?: {
+            id: string;
+            email: string;
+            firstName?: string;
+            lastName?: string;
+            phone?: string;
+            tags: string[];
+            ordersCount: number;
+            acceptsMarketing: boolean;
+            taxExempt: boolean;
+          };
+          shippingAddress?: {
+            name: string;
+            company?: string;
+            address1: string;
+            address2?: string;
+            city: string;
+            province?: string;
+            zip?: string;
+            country: string;
+            phone?: string;
+          };
+          note?: string;
+          checkoutFields?: Record<string, string>;
+          consent?: {
+            analytics: boolean;
+            marketing: boolean;
+          };
+          attribution?: {
+            visitorId?: string;
+            landing?: string;
+            referrer?: string;
+            clickIds?: Record<string, string>;
+            utm?: Record<string, string>;
+            cookies?: Record<string, Record<string, string>>;
+          };
+          cancelledAt?: string;
+          cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
+          createdAt: string;
+          updatedAt: string;
+        };
+        kept?: Array<{
+          index: number;
+          quantity: number;
+        }>;
+      };
+      output: {
+        action: "allow";
+      } | {
+        action: "block";
+        message: string;
+      };
+    };
+  };
+  "orders/delivered": {
+    post: {
+      input: {
+        order: {
+          id: string;
+          number: number;
+          currency: string;
+          market?: string;
+          language?: string;
+          lines: Array<{
+            index: number;
+            productId?: string;
+            variantId: string;
+            title: string;
+            variantTitle?: string;
+            sku?: string;
+            quantity: number;
+            price: number;
+            total: number;
+            requiresShipping: boolean;
+            giftCard: boolean;
+            tracked: boolean;
+          }>;
+          subtotal: number;
+          shippingTotal: number;
+          discountTotal: number;
+          taxTotal: number;
+          taxIncluded: boolean;
+          dutyTotal: number;
+          total: number;
+          refundedTotal: number;
+          financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
+          fulfillmentStatus: "unfulfilled" | "fulfilled";
+          paymentMethod: string;
+          codAmount?: number;
+          shippingMethod: string;
+          carrier?: string;
+          shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
+          delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
+          tags: string[];
+          discountCodes: string[];
+          email: string;
+          customer?: {
+            id: string;
+            email: string;
+            firstName?: string;
+            lastName?: string;
+            phone?: string;
+            tags: string[];
+            ordersCount: number;
+            acceptsMarketing: boolean;
+            taxExempt: boolean;
+          };
+          shippingAddress?: {
+            name: string;
+            company?: string;
+            address1: string;
+            address2?: string;
+            city: string;
+            province?: string;
+            zip?: string;
+            country: string;
+            phone?: string;
+          };
+          note?: string;
+          checkoutFields?: Record<string, string>;
+          consent?: {
+            analytics: boolean;
+            marketing: boolean;
+          };
+          attribution?: {
+            visitorId?: string;
+            landing?: string;
+            referrer?: string;
+            clickIds?: Record<string, string>;
+            utm?: Record<string, string>;
+            cookies?: Record<string, Record<string, string>>;
+          };
+          cancelledAt?: string;
+          cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
           createdAt: string;
           updatedAt: string;
         };
@@ -3824,6 +4739,23 @@ export type THookTypes = {
           };
           cancelledAt?: string;
           cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
           createdAt: string;
           updatedAt: string;
         };
@@ -3955,6 +4887,23 @@ export type THookTypes = {
           };
           cancelledAt?: string;
           cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
           createdAt: string;
           updatedAt: string;
         };
@@ -4068,6 +5017,23 @@ export type THookTypes = {
           };
           cancelledAt?: string;
           cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
           createdAt: string;
           updatedAt: string;
         };
@@ -4181,8 +5147,435 @@ export type THookTypes = {
           };
           cancelledAt?: string;
           cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
           createdAt: string;
           updatedAt: string;
+        };
+      };
+    };
+  };
+  "orders/prepare": {
+    pre: {
+      input: {
+        order: {
+          id: string;
+          number: number;
+          currency: string;
+          market?: string;
+          language?: string;
+          lines: Array<{
+            index: number;
+            productId?: string;
+            variantId: string;
+            title: string;
+            variantTitle?: string;
+            sku?: string;
+            quantity: number;
+            price: number;
+            total: number;
+            requiresShipping: boolean;
+            giftCard: boolean;
+            tracked: boolean;
+          }>;
+          subtotal: number;
+          shippingTotal: number;
+          discountTotal: number;
+          taxTotal: number;
+          taxIncluded: boolean;
+          dutyTotal: number;
+          total: number;
+          refundedTotal: number;
+          financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
+          fulfillmentStatus: "unfulfilled" | "fulfilled";
+          paymentMethod: string;
+          codAmount?: number;
+          shippingMethod: string;
+          carrier?: string;
+          shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
+          delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
+          tags: string[];
+          discountCodes: string[];
+          email: string;
+          customer?: {
+            id: string;
+            email: string;
+            firstName?: string;
+            lastName?: string;
+            phone?: string;
+            tags: string[];
+            ordersCount: number;
+            acceptsMarketing: boolean;
+            taxExempt: boolean;
+          };
+          shippingAddress?: {
+            name: string;
+            company?: string;
+            address1: string;
+            address2?: string;
+            city: string;
+            province?: string;
+            zip?: string;
+            country: string;
+            phone?: string;
+          };
+          note?: string;
+          checkoutFields?: Record<string, string>;
+          consent?: {
+            analytics: boolean;
+            marketing: boolean;
+          };
+          attribution?: {
+            visitorId?: string;
+            landing?: string;
+            referrer?: string;
+            clickIds?: Record<string, string>;
+            utm?: Record<string, string>;
+            cookies?: Record<string, Record<string, string>>;
+          };
+          cancelledAt?: string;
+          cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
+          createdAt: string;
+          updatedAt: string;
+        };
+        undo: boolean;
+      };
+      output: {
+        action: "allow";
+      } | {
+        action: "block";
+        message: string;
+      };
+    };
+  };
+  "orders/preparing": {
+    post: {
+      input: {
+        order: {
+          id: string;
+          number: number;
+          currency: string;
+          market?: string;
+          language?: string;
+          lines: Array<{
+            index: number;
+            productId?: string;
+            variantId: string;
+            title: string;
+            variantTitle?: string;
+            sku?: string;
+            quantity: number;
+            price: number;
+            total: number;
+            requiresShipping: boolean;
+            giftCard: boolean;
+            tracked: boolean;
+          }>;
+          subtotal: number;
+          shippingTotal: number;
+          discountTotal: number;
+          taxTotal: number;
+          taxIncluded: boolean;
+          dutyTotal: number;
+          total: number;
+          refundedTotal: number;
+          financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
+          fulfillmentStatus: "unfulfilled" | "fulfilled";
+          paymentMethod: string;
+          codAmount?: number;
+          shippingMethod: string;
+          carrier?: string;
+          shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
+          delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
+          tags: string[];
+          discountCodes: string[];
+          email: string;
+          customer?: {
+            id: string;
+            email: string;
+            firstName?: string;
+            lastName?: string;
+            phone?: string;
+            tags: string[];
+            ordersCount: number;
+            acceptsMarketing: boolean;
+            taxExempt: boolean;
+          };
+          shippingAddress?: {
+            name: string;
+            company?: string;
+            address1: string;
+            address2?: string;
+            city: string;
+            province?: string;
+            zip?: string;
+            country: string;
+            phone?: string;
+          };
+          note?: string;
+          checkoutFields?: Record<string, string>;
+          consent?: {
+            analytics: boolean;
+            marketing: boolean;
+          };
+          attribution?: {
+            visitorId?: string;
+            landing?: string;
+            referrer?: string;
+            clickIds?: Record<string, string>;
+            utm?: Record<string, string>;
+            cookies?: Record<string, Record<string, string>>;
+          };
+          cancelledAt?: string;
+          cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
+          createdAt: string;
+          updatedAt: string;
+        };
+        undo: boolean;
+      };
+    };
+  };
+  "orders/returned": {
+    post: {
+      input: {
+        order: {
+          id: string;
+          number: number;
+          currency: string;
+          market?: string;
+          language?: string;
+          lines: Array<{
+            index: number;
+            productId?: string;
+            variantId: string;
+            title: string;
+            variantTitle?: string;
+            sku?: string;
+            quantity: number;
+            price: number;
+            total: number;
+            requiresShipping: boolean;
+            giftCard: boolean;
+            tracked: boolean;
+          }>;
+          subtotal: number;
+          shippingTotal: number;
+          discountTotal: number;
+          taxTotal: number;
+          taxIncluded: boolean;
+          dutyTotal: number;
+          total: number;
+          refundedTotal: number;
+          financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
+          fulfillmentStatus: "unfulfilled" | "fulfilled";
+          paymentMethod: string;
+          codAmount?: number;
+          shippingMethod: string;
+          carrier?: string;
+          shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
+          delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
+          tags: string[];
+          discountCodes: string[];
+          email: string;
+          customer?: {
+            id: string;
+            email: string;
+            firstName?: string;
+            lastName?: string;
+            phone?: string;
+            tags: string[];
+            ordersCount: number;
+            acceptsMarketing: boolean;
+            taxExempt: boolean;
+          };
+          shippingAddress?: {
+            name: string;
+            company?: string;
+            address1: string;
+            address2?: string;
+            city: string;
+            province?: string;
+            zip?: string;
+            country: string;
+            phone?: string;
+          };
+          note?: string;
+          checkoutFields?: Record<string, string>;
+          consent?: {
+            analytics: boolean;
+            marketing: boolean;
+          };
+          attribution?: {
+            visitorId?: string;
+            landing?: string;
+            referrer?: string;
+            clickIds?: Record<string, string>;
+            utm?: Record<string, string>;
+            cookies?: Record<string, Record<string, string>>;
+          };
+          cancelledAt?: string;
+          cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
+          createdAt: string;
+          updatedAt: string;
+        };
+        return: {
+          id: string;
+          lines: Array<{
+            index: number;
+            quantity: number;
+            restocked: boolean;
+            location?: string;
+            reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            note?: string;
+          }>;
+          at: string;
         };
       };
     };
@@ -4294,6 +5687,23 @@ export type THookTypes = {
           };
           cancelledAt?: string;
           cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
           createdAt: string;
           updatedAt: string;
         };
@@ -4525,6 +5935,23 @@ export type THookTypes = {
           };
           cancelledAt?: string;
           cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
           createdAt: string;
           updatedAt: string;
         };
@@ -4647,6 +6074,23 @@ export type THookTypes = {
           };
           cancelledAt?: string;
           cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
           createdAt: string;
           updatedAt: string;
         };
@@ -4798,6 +6242,23 @@ export type THookTypes = {
           };
           cancelledAt?: string;
           cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
           createdAt: string;
           updatedAt: string;
         };
@@ -5461,12 +6922,29 @@ export type THookTypes = {
           };
           cancelledAt?: string;
           cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
           createdAt: string;
           updatedAt: string;
         };
         refund: {
           amount: number;
-          method: "original" | "gift_card" | "store_credit" | "manual";
+          method: "original" | "gift_card" | "store_credit" | "manual" | "not_collected";
           reason?: string;
           restock: boolean;
           lines: Array<{
@@ -5590,12 +7068,29 @@ export type THookTypes = {
           };
           cancelledAt?: string;
           cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
           createdAt: string;
           updatedAt: string;
         };
         refund: {
           amount: number;
-          method: "original" | "gift_card" | "store_credit" | "manual";
+          method: "original" | "gift_card" | "store_credit" | "manual" | "not_collected";
           reason?: string;
           restock: boolean;
           lines: Array<{
@@ -5603,6 +7098,154 @@ export type THookTypes = {
             quantity: number;
           }>;
         };
+      };
+    };
+  };
+  "returns/receive": {
+    pre: {
+      input: {
+        order: {
+          id: string;
+          number: number;
+          currency: string;
+          market?: string;
+          language?: string;
+          lines: Array<{
+            index: number;
+            productId?: string;
+            variantId: string;
+            title: string;
+            variantTitle?: string;
+            sku?: string;
+            quantity: number;
+            price: number;
+            total: number;
+            requiresShipping: boolean;
+            giftCard: boolean;
+            tracked: boolean;
+          }>;
+          subtotal: number;
+          shippingTotal: number;
+          discountTotal: number;
+          taxTotal: number;
+          taxIncluded: boolean;
+          dutyTotal: number;
+          total: number;
+          refundedTotal: number;
+          financialStatus: "pending" | "paid" | "refunded" | "partially_refunded" | "voided";
+          fulfillmentStatus: "unfulfilled" | "fulfilled";
+          paymentMethod: string;
+          codAmount?: number;
+          shippingMethod: string;
+          carrier?: string;
+          shippingOptions?: Record<string, string>;
+          parcel?: {
+            weight: number;
+            length?: number;
+            width?: number;
+            height?: number;
+          };
+          delivery: "shipping" | "local" | "pickup";
+          salesChannel: "online-store" | "buy-button" | "headless" | "draft";
+          locationId?: string;
+          company?: {
+            id: string;
+            name: string;
+            locationId: string;
+            locationName: string;
+            taxId?: string;
+          };
+          paymentTerms?: "none" | "due_on_receipt" | "net_7" | "net_15" | "net_30" | "net_45" | "net_60" | "net_90";
+          dueAt?: string;
+          risk?: {
+            level: "low" | "medium" | "high";
+            recommendation: "accept" | "review" | "cancel";
+            message?: string;
+          };
+          deliveryEstimate?: {
+            from: string;
+            to: string;
+            source?: "rate" | "courier" | "default" | "staff";
+          };
+          tags: string[];
+          discountCodes: string[];
+          email: string;
+          customer?: {
+            id: string;
+            email: string;
+            firstName?: string;
+            lastName?: string;
+            phone?: string;
+            tags: string[];
+            ordersCount: number;
+            acceptsMarketing: boolean;
+            taxExempt: boolean;
+          };
+          shippingAddress?: {
+            name: string;
+            company?: string;
+            address1: string;
+            address2?: string;
+            city: string;
+            province?: string;
+            zip?: string;
+            country: string;
+            phone?: string;
+          };
+          note?: string;
+          checkoutFields?: Record<string, string>;
+          consent?: {
+            analytics: boolean;
+            marketing: boolean;
+          };
+          attribution?: {
+            visitorId?: string;
+            landing?: string;
+            referrer?: string;
+            clickIds?: Record<string, string>;
+            utm?: Record<string, string>;
+            cookies?: Record<string, Record<string, string>>;
+          };
+          cancelledAt?: string;
+          cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
+          createdAt: string;
+          updatedAt: string;
+        };
+        return: {
+          id: string;
+          lines: Array<{
+            index: number;
+            quantity: number;
+            restocked: boolean;
+            location?: string;
+            reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            note?: string;
+          }>;
+          at: string;
+        };
+      };
+      output: {
+        action: "allow";
+      } | {
+        action: "block";
+        message: string;
       };
     };
   };
@@ -5713,6 +7356,23 @@ export type THookTypes = {
           };
           cancelledAt?: string;
           cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
           createdAt: string;
           updatedAt: string;
         };
@@ -5837,6 +7497,23 @@ export type THookTypes = {
           };
           cancelledAt?: string;
           cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
           createdAt: string;
           updatedAt: string;
         };
@@ -5973,6 +7650,23 @@ export type THookTypes = {
           };
           cancelledAt?: string;
           cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
           createdAt: string;
           updatedAt: string;
         };
@@ -6204,6 +7898,23 @@ export type THookTypes = {
           };
           cancelledAt?: string;
           cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
           createdAt: string;
           updatedAt: string;
         };
@@ -6352,6 +8063,23 @@ export type THookTypes = {
           };
           cancelledAt?: string;
           cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
           createdAt: string;
           updatedAt: string;
         };
@@ -6674,6 +8402,23 @@ export type THookTypes = {
           };
           cancelledAt?: string;
           cancelReason?: string;
+          stage: "new" | "preparing" | "fulfilled" | "delivered" | "returned" | "cancelled";
+          partial?: boolean;
+          confirmation?: {
+            state: "unconfirmed" | "confirmed";
+            method?: string;
+            at?: string;
+          };
+          returns?: Array<{
+            id: string;
+            lines: Array<{
+              index: number;
+              quantity: number;
+              restocked: boolean;
+              reason?: "damaged" | "lost" | "kept" | "discarded" | "refused" | "other";
+            }>;
+            at: string;
+          }>;
           createdAt: string;
           updatedAt: string;
         };
