@@ -1137,7 +1137,7 @@ Your page sends:
 | `{ type: "loading", loading }` | a spinner by the title |
 | `{ type: "navigate", to: { screen: "/path" } }` | opens another of your screens (listed in `screens`) |
 | `{ type: "navigate", to: { page, id } }` | opens a Shintro page: `order`, `product`, `customer`, `collection` or `draft-order`, by its 24-hex id |
-| `{ type: "open", url, popup? }` | opens a page outside the dashboard: any `https` address, in a new tab (`popup: true`: a small window, for a sign-in). Send it from a click handler (an `error` otherwise). The page gets no opener and no referrer |
+| `{ type: "open", url, popup? }` | opens a page outside the dashboard: any `https` address, in a new tab (`popup: true`: a small window, for a sign-in). Send it from a click handler (an `error` otherwise). The page gets no opener and no referrer; a popup can close itself with `window.close()` (at the end of a sign-in) |
 | `{ type: "close" }` | closes a dialog |
 | `{ type: "resize", height }` | a dialog's or card's height, 120 to 2 000 px |
 | `{ type: "dirty", dirty }` | a card has unsaved changes (`true`): the page's save bar shows; `false` when they're gone |
