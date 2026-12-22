@@ -52,7 +52,10 @@ deliveries never reach live services; bounded fan-out; real contact details in t
     install; it's billed with the store's Shintro plan (first period prorated to the plan's date).
     Report usage with `POST /billing/usage { amount, description, key }` (once per `key`, 422
     `cap_reached` past the cap; `{ billed: false }` where nothing is charged). Your share is paid into
-    your Shintro store's balance.
+    your Shintro store's balance. A sponsored plan discount (only under a contract with Shintro, or a
+    paid app sharing its earnings) never comes from installing: `PUT /billing/sponsorship { eligible }`
+    when the store qualifies by your agreement (e.g. signed in and using it) and `false` when it stops;
+    uninstalling ends it; from the store's next renewal (policy §7.11).
 
 ## 1. Package
 
@@ -234,6 +237,8 @@ order no longer has → 404); a repeated `id`
 changes nothing, an older `at` never moves the status back);
 `GET /billing` (the approved price, period, usage), `POST /billing/usage { amount, description, key }`
 (own: usage in the store's billing currency's minor units, once per key, capped);
+`GET /billing/sponsorship`, `PUT /billing/sponsorship { eligible }` (own: your sponsored plan discount,
+`{ offered, eligible, since, discount }`; 409 `not_sponsored` when Shintro hasn't set one up);
 `POST /bulk/exports { resource, filters? }`, `POST /bulk/imports?resource=products|inventory` (JSON
 Lines, ≤ 5 MB, ≤ 5 000 lines), `GET /bulk/:id` (status, line errors, a 15-minute `url`).
 

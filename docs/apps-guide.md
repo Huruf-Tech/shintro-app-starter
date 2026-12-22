@@ -236,6 +236,28 @@ minor units of the currency you name (cents for USD), at least one of:
 - Nothing is charged before Shintro's billing launches, nor in its testers' stores: there
   `/billing/usage` answers `{ "billed": false }` and records nothing.
 
+### Sponsored plan discounts
+
+Your app can lower the Shintro plan of the stores that use it (for example 10% off while they ship
+with your courier). Any app can have one, but Shintro sets it up only under a contract with you, or
+for a paid app that shares its earnings with Shintro. Ask Shintro for it: the percentage, the plans
+it covers, how many months at most, and who pays it (your Shintro store's balance, or Shintro).
+
+- **Installing never qualifies a store.** Your app says when a store qualifies, as your agreement
+  with Shintro defines (for example, the merchant has signed in to your service and ships with it):
+  `PUT /billing/sponsorship { "eligible": true }`. When it stops qualifying (they disconnected or
+  stopped using it), send `{ "eligible": false }`. Uninstalling ends it by itself.
+- **From the store's next renewal** after you said it qualifies (nothing on an invoice already
+  issued). One discount per invoice: the best of yours, other apps', a coupon or a referral. The
+  store never pays more than its plan's price.
+- **Paid by you:** your part is taken from your store's balance at each renewal, in your currency.
+  When it's short, that renewal isn't discounted, and you and the store are emailed.
+- `GET /billing/sponsorship` answers `{ offered, eligible, since, discount: { percent, plans,
+  maxMonths } }`; `PUT` answers the same, or `409 not_sponsored` when Shintro hasn't set one up for
+  your app. Saying `true` again keeps the first date.
+- Report it truthfully ([app policy](app-policy.md) §7.11): never on install alone, and never kept
+  for a store that stopped using your app.
+
 ## 4. How hooks work
 
 A hook is a step in Shintro where apps are asked (**pre**) or told (**post**). Each has a topic
@@ -710,6 +732,8 @@ write: you get a 400 with its message (or a 502 or 503 when it failed).
 | `GET/PUT /install-data` | your own | up to 16 KB of JSON per install |
 | `GET /billing` | your own | the price this store approved, its period, usage so far (`charged: false`: none) |
 | `POST /billing/usage` `{ amount, description, key }` | your own | usage in the store's billing currency's minor units; `key` (8–80 of `A-Za-z0-9_.:-`) makes it once; 422 `cap_reached` past the approved monthly cap |
+| `GET /billing/sponsorship` | your own | your sponsored plan discount (§3, Sponsored plan discounts): `{ offered, eligible, since, discount }` |
+| `PUT /billing/sponsorship` `{ eligible }` | your own | the store qualifies (`true`) or no longer does (`false`), from its next renewal; `409 not_sponsored` when Shintro hasn't set one up for your app |
 | `PUT /checkout` `{ on, config? }` | your own | which of your checkout embeds are on (`payment.method`, `form.header`, `shipping.rate`), and their public settings (§7) |
 | `POST /shipments/:trackingNumber/events` `{ id, status, at, message?, location? }` | `write_fulfillments` for orders; none for transfers | a delivery update for a shipment you booked (§12) |
 | `GET /payments/sessions/:id` | `write_payments` | a payment session of yours |

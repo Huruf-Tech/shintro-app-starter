@@ -313,6 +313,7 @@ wherever a section accepts app blocks, and switch on site-wide embeds in App emb
 | `POST /payments/sessions/:id/resolve` / `reject`, `POST /refunds/:key/resolve` | `write_payments` |
 | `PUT /metafields`, `PUT /install-data`, `PUT /checkout`, content entries | your own |
 | `POST /billing/usage` | your own |
+| `GET` / `PUT /billing/sponsorship` (a sponsored plan discount: the store qualifies or no longer does) | your own |
 | `POST /bulk/exports`, `POST /bulk/imports?resource=products|inventory` | the resource's scope |
 
 Some scopes in the scope table have **no route yet**:
