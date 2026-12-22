@@ -243,12 +243,12 @@ In force since 2026-12-16. The decisions behind each rule are in §13.
     (`rest: "not_collected"`). When the courier doesn't report it, the app leaves the order unpaid for
     staff, or marks it paid when the courier reports it delivered, but only if the merchant turned that
     on in the app (off at install).
-11. **Sponsored plan discounts: earned, and reported truthfully.** Any app can have one, but Shintro
+11. **Sponsored plan discounts: earned, and answered truthfully.** Any app can have one, but Shintro
     sets it up only under a contract with the developer, or for a paid app that shares its earnings with
-    Shintro. Installing never qualifies a store: the app says when a store qualifies, as its agreement
-    with Shintro defines (for example, the merchant signed in and uses it), and says so again when it no
-    longer does. It never marks a store eligible on install alone, nor keeps one eligible that stopped
-    using it.
+    Shintro. Installing never qualifies a store: at each renewal Shintro asks the app
+    (`billing/sponsorship`), and the app answers whether the store qualifies at that moment, as its
+    agreement with Shintro defines (for example, the merchant signed in and uses it). It never answers
+    yes on install alone, nor for a store that stopped using it.
 
 ## 8. Reliability and fair use
 
@@ -365,7 +365,7 @@ the current version.
 | 2026-12-19 | Cash on delivery: the shopper pays at the door exactly `codAmount`, the courier's own fee included (taken off the goods amount, else the store pays it) | §7.9 |
 | 2026-12-20 | Order confirmation is a provider: apps message shoppers about confirming an order only when Shintro asks (once it's safe), report the answer as given, and cancel on a "no" | §5.7 |
 | 2026-12-20 | A cash on delivery order is never marked paid automatically on delivery: the courier app (or staff) reports the cash actually collected, 0 included; the rest stays owed (Partially paid) unless it's written off as not collected | §7.10 |
-| 2026-12-22 | Sponsored plan discounts: open to every app, set up only under a contract with Shintro or for a paid app sharing its earnings; installing never qualifies a store, the app reports eligibility (`PUT /billing/sponsorship`) and uninstalling ends it | §7.11 |
+| 2026-12-22 | Sponsored plan discounts: open to every app, set up only under a contract with Shintro or for a paid app sharing its earnings; installing never qualifies a store; Shintro asks the app at each renewal (`billing/sponsorship`, the app's eligibility endpoint removed) and uninstalling ends it | §7.11 |
 | 2026-12-22 | Reporting the cash collected is optional (many couriers don't give it): without it, a courier app leaves the order unpaid for staff, or marks it paid on delivery only when the merchant turned that on (off at install) | §7.10 |
 | 2026-12-17 | From auditing Shintro's own apps: real orders never paid with sandbox or test keys; paid only for the amount asked (a gateway discount is paying less) | §7.5 |
 | 2026-12-16 | Lessons from reviewing two developers' apps: sensitive settings only for the owner and Full access (the ID token's new `full` claim); the store's address only from Shintro; idempotent money actions; handled only after success; no secrets in URLs, one key per job; registrations belong to their key; exact host lists; complete erasure; no subscribers from the connected service or other tools; double opt-in on sign-up forms; SMS only with SMS consent; storefront code declares its consent; marketing events only with marketing consent; tests stay tests; bounded fan-out; no placeholders | §1.5, §3.4, §3.8 to §3.13, §4.4, §5.2 to §5.6, §8.5, §8.6 |

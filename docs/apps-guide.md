@@ -243,20 +243,19 @@ with your courier). Any app can have one, but Shintro sets it up only under a co
 for a paid app that shares its earnings with Shintro. Ask Shintro for it: the percentage, the plans
 it covers, how many months at most, and who pays it (your Shintro store's balance, or Shintro).
 
-- **Installing never qualifies a store.** Your app says when a store qualifies, as your agreement
-  with Shintro defines (for example, the merchant has signed in to your service and ships with it):
-  `PUT /billing/sponsorship { "eligible": true }`. When it stops qualifying (they disconnected or
-  stopped using it), send `{ "eligible": false }`. Uninstalling ends it by itself.
-- **From the store's next renewal** after you said it qualifies (nothing on an invoice already
-  issued). One discount per invoice: the best of yours, other apps', a coupon or a referral. The
-  store never pays more than its plan's price.
+- **Shintro asks you, at each renewal.** Add the pre hook `billing/sponsorship` to `hooks`. As a
+  store's Shintro plan renews, Shintro asks your app whether that store qualifies, as your agreement
+  with Shintro defines (for example, the merchant has signed in to your service and ships with it),
+  and you answer `{ "eligible": true }` or `{ "eligible": false }` from what's true at that moment.
+  Installing never qualifies a store, and uninstalling ends it.
+- **No answer is no discount.** An error, a late answer (the hook's time limit) or an app that doesn't
+  hold the hook: that renewal isn't discounted. Only your app is asked about your discount.
+- One discount per invoice: the best of yours, other apps', a coupon or a referral (the highest
+  sponsored one is asked first). The store never pays more than its plan's price.
 - **Paid by you:** your part is taken from your store's balance at each renewal, in your currency.
   When it's short, that renewal isn't discounted, and you and the store are emailed.
-- `GET /billing/sponsorship` answers `{ offered, eligible, since, discount: { percent, plans,
-  maxMonths } }`; `PUT` answers the same, or `409 not_sponsored` when Shintro hasn't set one up for
-  your app. Saying `true` again keeps the first date.
-- Report it truthfully ([app policy](app-policy.md) §7.11): never on install alone, and never kept
-  for a store that stopped using your app.
+- Answer truthfully ([app policy](app-policy.md) §7.11): never yes on install alone, and never for a
+  store that stopped using your app.
 
 ## 4. How hooks work
 
@@ -732,8 +731,6 @@ write: you get a 400 with its message (or a 502 or 503 when it failed).
 | `GET/PUT /install-data` | your own | up to 16 KB of JSON per install |
 | `GET /billing` | your own | the price this store approved, its period, usage so far (`charged: false`: none) |
 | `POST /billing/usage` `{ amount, description, key }` | your own | usage in the store's billing currency's minor units; `key` (8–80 of `A-Za-z0-9_.:-`) makes it once; 422 `cap_reached` past the approved monthly cap |
-| `GET /billing/sponsorship` | your own | your sponsored plan discount (§3, Sponsored plan discounts): `{ offered, eligible, since, discount }` |
-| `PUT /billing/sponsorship` `{ eligible }` | your own | the store qualifies (`true`) or no longer does (`false`), from its next renewal; `409 not_sponsored` when Shintro hasn't set one up for your app |
 | `PUT /checkout` `{ on, config? }` | your own | which of your checkout embeds are on (`payment.method`, `form.header`, `shipping.rate`), and their public settings (§7) |
 | `POST /shipments/:trackingNumber/events` `{ id, status, at, message?, location? }` | `write_fulfillments` for orders; none for transfers | a delivery update for a shipment you booked (§12) |
 | `GET /payments/sessions/:id` | `write_payments` | a payment session of yours |
@@ -1450,6 +1447,7 @@ can be linked at once.
   Answer `{ "rates": [{ "id", "name", "description"?, "price", "currency"?, "freeOver"?, "estimate"?:
   { "minDays", "maxDays" } }] }` (ids unique; `[]` when you don't deliver there). `description`
   (up to 200 characters, the shopper's language) shows under the rate's name at checkout.
+  `quote.language` is that language (`en`, `ar` …): word the rate's name and description in it.
   - **Currency:** price in `quote.currency`, or in the store's own currency (`GET /shop` `currency`, an
     internal app's `ctx.store.currency`) with `"currency"` on the rate: Shintro converts it at the
     market's rate, as it does the merchant's own rates. Any other currency leaves the rate out.
@@ -2246,6 +2244,7 @@ data class), its answer, its business limits and a sample. Index:
 | [`translations/translate`](#translationstranslate-pre) | pre | provider (translation) | one-app | default |  |
 | [`e-invoices/issue`](#e-invoicesissue-pre) | pre | provider (e-invoicing) | one-app | slow |  |
 | [`e-invoices/issued`](#e-invoicesissued-post) | post | broadcast |  | queue |  |
+| [`billing/sponsorship`](#billingsponsorship-pre) | pre | broadcast | one-app | default |  |
 | [`app/installed`](#appinstalled-post) | post | mandatory |  | queue |  |
 | [`app/updated`](#appupdated-post) | post | mandatory |  | queue |  |
 | [`app/disabled`](#appdisabled-post) | post | mandatory |  | queue |  |
@@ -4886,6 +4885,7 @@ A carrier quotes its rates for a cart (every enabled carrier at once, non-critic
 | `quote.origin.zip` (optional) | string length ≤ 20 | store |
 | `quote.origin.country` | country | store |
 | `quote.destination` | [Address](#address) |  |
+| `quote.language` (optional) | language | store |
 | `quote.options` (optional) | { [string length ≤ 40]: { [string /^[a-z][a-z0-9_]{0,39}$/]: string length ≤ 200 } } | order |
 
 **Answer** (strict: unknown keys are refused):
@@ -4964,7 +4964,8 @@ A carrier quotes its rates for a cart (every enabled carrier at once, non-critic
       "zip": "75600",
       "country": "PK",
       "phone": "+923001234567"
-    }
+    },
+    "language": "en"
   }
 }
 ```
@@ -15927,6 +15928,54 @@ An order's e-invoice was issued.
   "orderId": "674a1f2e9b1c4d0012a3d001",
   "number": "INV-2026-001042",
   "url": "https://einvoice.authority.example/INV-2026-001042"
+}
+```
+
+</details>
+
+#### `billing/sponsorship` (pre)
+
+An app with a sponsored plan discount says whether the store qualifies, as its Shintro plan's renewal is issued. Only that app is asked; no answer, an error or a late one is no discount for that renewal.
+
+| | |
+|---|---|
+| Kind | broadcast: every subscribed app answers (at most `HOOK_MAX_APPS_PER_HOOK`, 10; one app per store) |
+| Merge | `one-app` |
+| Critical | yes by default: a failure, a late answer or an invalid one rejects the step. The webhook's `critical: false` makes the step go on without the app instead |
+| Time | 2,000 ms per call (`HOOK_CALL_TIMEOUT_MS`), 2,000 ms for the step (`HOOK_BUDGET_DEFAULT_MS`) |
+| Batched | no |
+
+**Input** (the envelope's `data`):
+
+| Field | Type | Data |
+|---|---|---|
+| `renewal.plan` | string length ≤ 40 | store |
+| `renewal.interval` | "month" \| "year" | store |
+| `renewal.startsAt` | date-time | store |
+
+**Answer** (strict: unknown keys are refused):
+
+```ts
+{ eligible: boolean }
+```
+
+<details><summary>Sample</summary>
+
+```json
+{
+  "renewal": {
+    "plan": "basic",
+    "interval": "month",
+    "startsAt": "2026-12-22T10:00:00.000Z"
+  }
+}
+```
+
+A sample answer:
+
+```json
+{
+  "eligible": true
 }
 ```
 

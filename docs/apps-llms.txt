@@ -53,9 +53,9 @@ deliveries never reach live services; bounded fan-out; real contact details in t
     Report usage with `POST /billing/usage { amount, description, key }` (once per `key`, 422
     `cap_reached` past the cap; `{ billed: false }` where nothing is charged). Your share is paid into
     your Shintro store's balance. A sponsored plan discount (only under a contract with Shintro, or a
-    paid app sharing its earnings) never comes from installing: `PUT /billing/sponsorship { eligible }`
-    when the store qualifies by your agreement (e.g. signed in and using it) and `false` when it stops;
-    uninstalling ends it; from the store's next renewal (policy §7.11).
+    paid app sharing its earnings) never comes from installing: hold the pre hook `billing/sponsorship`; at each renewal Shintro asks
+    and you answer `{ eligible }` for that moment, by your agreement (e.g. signed in and using it); no
+    answer is no discount; uninstalling ends it (policy §7.11).
 
 ## 1. Package
 
@@ -237,8 +237,6 @@ order no longer has → 404); a repeated `id`
 changes nothing, an older `at` never moves the status back);
 `GET /billing` (the approved price, period, usage), `POST /billing/usage { amount, description, key }`
 (own: usage in the store's billing currency's minor units, once per key, capped);
-`GET /billing/sponsorship`, `PUT /billing/sponsorship { eligible }` (own: your sponsored plan discount,
-`{ offered, eligible, since, discount }`; 409 `not_sponsored` when Shintro hasn't set one up);
 `POST /bulk/exports { resource, filters? }`, `POST /bulk/imports?resource=products|inventory` (JSON
 Lines, ≤ 5 MB, ≤ 5 000 lines), `GET /bulk/:id` (status, line errors, a 15-minute `url`).
 
@@ -325,7 +323,7 @@ Lines, ≤ 5 MB, ≤ 5 000 lines), `GET /bulk/:id` (status, line errors, a 15-mi
     later. `shipping.rate`: the same bridge plus `init.rate` and `init.values`, page `change
     { values }` (≤ 10 keys `a-z0-9_`, strings ≤ 200: saved on the cart, every carrier re-quoted),
     page `reprice` (a slow quote is ready: every carrier re-quoted, ≤ 5 per checkout load; answer
-    `shipping/rates` from what you fetched, never wait in it), checkout `rate { rate, currency }`; your `shipping/rates` gets `quote.options` (`{ <handle>: values }`) and
+    `shipping/rates` from what you fetched, never wait in it), checkout `rate { rate, currency }`; your `shipping/rates` gets `quote.language` (word rates in it), `quote.options` (`{ <handle>: values }`) and
     sets the price (never the frame); the order keeps `shippingOptions`; `shipping/book` gets
     `shipment.options`; `submit` → `submitted { ok, message? }` can stop the order. Timing: `ready`
     within 8 s (else the frame is removed), `change` debounced 400 ms, `submit` answered within 10 s
@@ -684,6 +682,7 @@ search/query | pre | provider (search) | one-app | default |
 translations/translate | pre | provider (translation) | one-app | default | 
 e-invoices/issue | pre | provider (e-invoicing) | one-app | slow | 
 e-invoices/issued | post | broadcast |  | queue | 
+billing/sponsorship | pre | broadcast | one-app | default | 
 app/installed | post | mandatory |  | queue | 
 app/updated | post | mandatory |  | queue | 
 app/disabled | post | mandatory |  | queue | 
@@ -2364,6 +2363,7 @@ Input (`data`):
 - quote.origin.zip?: string length ≤ 20 [store]
 - quote.origin.country: country [store]
 - quote.destination: Address
+- quote.language?: language [store]
 - quote.options?: { [string length ≤ 40]: { [string /^[a-z][a-z0-9_]{0,39}$/]: string length ≤ 200 } } [order]
 Answer: {
   rates: {
@@ -2376,7 +2376,7 @@ Answer: {
     estimate?: { minDays: integer 0–365; maxDays: integer 0–365 };
   }[] (≤ 20 items);
 }
-Sample input: {"quote":{"currency":"PKR","lines":[{"id":"674a1f2e9b1c4d0012a3c001","productId":"674a1f2e9b1c4d0012a3b001","variantId":"674a1f2e9b1c4d0012a3c001","title":"Lawn kurta","variantTitle":"M / Sand","sku":"LK-M-SND","quantity":2,"price":450000,"total":900000,"requiresShipping":true,"giftCard":false},{"id":"674a1f2e9b1c4d0012a3c002","productId":"674a1f2e9b1c4d0012a3b002","variantId":"674a1f2e9b1c4d0012a3c002","title":"Leather wallet","variantTitle":"Brown","sku":"LW-BRN","quantity":1,"price":250000,"total":250000,"requiresShipping":true,"giftCard":false,"properties":{"Engraving":"A.K."}}],"subtotal":1150000,"parcel":{"weight":1200,"length":30,"width":20,"height":10},"origin":{"address1":"Plot 22, Korangi Industrial Area","city":"Karachi","province":"Sindh","zip":"74900","country":"PK"},"destination":{"name":"Ayesha Khan","address1":"House 14, Street 7, Block 5","address2":"Clifton","city":"Karachi","province":"Sindh","zip":"75600","country":"PK","phone":"+923001234567"}}}
+Sample input: {"quote":{"currency":"PKR","lines":[{"id":"674a1f2e9b1c4d0012a3c001","productId":"674a1f2e9b1c4d0012a3b001","variantId":"674a1f2e9b1c4d0012a3c001","title":"Lawn kurta","variantTitle":"M / Sand","sku":"LK-M-SND","quantity":2,"price":450000,"total":900000,"requiresShipping":true,"giftCard":false},{"id":"674a1f2e9b1c4d0012a3c002","productId":"674a1f2e9b1c4d0012a3b002","variantId":"674a1f2e9b1c4d0012a3c002","title":"Leather wallet","variantTitle":"Brown","sku":"LW-BRN","quantity":1,"price":250000,"total":250000,"requiresShipping":true,"giftCard":false,"properties":{"Engraving":"A.K."}}],"subtotal":1150000,"parcel":{"weight":1200,"length":30,"width":20,"height":10},"origin":{"address1":"Plot 22, Korangi Industrial Area","city":"Karachi","province":"Sindh","zip":"74900","country":"PK"},"destination":{"name":"Ayesha Khan","address1":"House 14, Street 7, Block 5","address2":"Clifton","city":"Karachi","province":"Sindh","zip":"75600","country":"PK","phone":"+923001234567"},"language":"en"}}
 Sample answer: {"rates":[{"id":"overnight","name":"TCS Overnight","description":"Next working day in Karachi","price":25000,"estimate":{"minDays":1,"maxDays":2}},{"id":"economy","name":"TCS Economy","price":15000,"estimate":{"minDays":3,"maxDays":5}}]}
 
 ### shipping/customize (pre)
@@ -4065,6 +4065,21 @@ Input (`data`):
 - number: string length ≤ 100 [order]
 - url?: string length ≤ 2,000 [order]
 Sample input: {"orderId":"674a1f2e9b1c4d0012a3d001","number":"INV-2026-001042","url":"https://einvoice.authority.example/INV-2026-001042"}
+
+### billing/sponsorship (pre)
+An app with a sponsored plan discount says whether the store qualifies, as its Shintro plan's renewal is issued. Only that app is asked; no answer, an error or a late one is no discount for that renewal.
+Kind: broadcast: every subscribed app answers (at most `HOOK_MAX_APPS_PER_HOOK`, 10; one app per store).
+Merge: `one-app`.
+Critical: yes by default: a failure, a late answer or an invalid one rejects the step. The webhook's `critical: false` makes the step go on without the app instead.
+Time: 2,000 ms per call (`HOOK_CALL_TIMEOUT_MS`), 2,000 ms for the step (`HOOK_BUDGET_DEFAULT_MS`).
+Batched: no.
+Input (`data`):
+- renewal.plan: string length ≤ 40 [store]
+- renewal.interval: "month" | "year" [store]
+- renewal.startsAt: date-time [store]
+Answer: { eligible: boolean }
+Sample input: {"renewal":{"plan":"basic","interval":"month","startsAt":"2026-12-22T10:00:00.000Z"}}
+Sample answer: {"eligible":true}
 
 ### app/installed (post)
 The app was installed on the store.

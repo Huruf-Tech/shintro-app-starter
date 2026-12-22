@@ -156,6 +156,20 @@ export type THookTypes = {
       };
     };
   };
+  "billing/sponsorship": {
+    pre: {
+      input: {
+        renewal: {
+          plan: string;
+          interval: "month" | "year";
+          startsAt: string;
+        };
+      };
+      output: {
+        eligible: boolean;
+      };
+    };
+  };
   "blogs/created": {
     post: {
       input: {
@@ -8313,6 +8327,7 @@ export type THookTypes = {
             country: string;
             phone?: string;
           };
+          language?: string;
           options?: Record<string, Record<string, string>>;
         };
       };
