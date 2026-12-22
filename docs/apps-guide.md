@@ -86,6 +86,10 @@ the owner or Full access), is never listed, and runs only there. Private apps ar
 6. **Uninstall.** Only when off and holding no provider job. Its blocks, content, metafields and
    install data are deleted in Shintro; `app/uninstalled` and `privacy/store-erase` tell you to
    delete what you hold.
+7. **Reset.** The owner (or Full access) can reset a free app from its page, handy when testing:
+   uninstalled and installed again as new, with the same access and test mode, and off. You get
+   `privacy/store-erase`, then `app/installed`. An internal app's own data for the store is wiped
+   by Shintro (its collections) and its erase dropped, so it gets only `app/installed`.
 
 ## 2. The package
 
@@ -1282,8 +1286,10 @@ External apps receive their gateways' and services' webhooks at their own URLs. 
 to the Worker's `endpoints[name]` with the install's store, so a gateway's webhook or a return page
 reaches the right store. A payment app's `payments/start` input carries the base,
 `endpointsUrl`. Verify the caller yourself (the gateway's signature): Shintro only routes. Up to
-1 MB, 300 a minute per install; answers are sandboxed (no scripts), so a return page should
-redirect.
+1 MB, 300 a minute per install. Answers are sandboxed on Shintro's address (no cookies, storage,
+forms or popups) and run no script, so a return page should redirect. A page that needs a script
+(a sign-in's last page calling `window.close()`) sends its own `Content-Security-Policy` with a
+`script-src` (a nonce): then both policies apply and that script runs, still sandboxed.
 
 ## 10. Lifecycle and privacy events
 
