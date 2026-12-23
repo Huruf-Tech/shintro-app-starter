@@ -26,6 +26,16 @@ In force since 2026-12-16. The decisions behind each rule are in §13.
    written permission. Never Shintro's name or logo as if the app were Shintro's, unless it is.
    The same goes for its handle (the app's id): another company's name or trademark is never the
    handle, nor how it starts, unless the developer is that company.
+   **Internal apps only** (Shintro's own, running inside Shintro): the icon may be an **integration
+   mark**, the service's symbol together with Shintro's, shown as the two connected (side by side,
+   joined, or one as a small badge on the other's corner), to say what it connects. Then:
+   - the service's symbol is its own, unaltered (no redrawing, stretching or recolouring beyond what
+     the company's brand guidelines allow) and used as those guidelines allow for integrations;
+   - Shintro's symbol is the official one (shintro.com/brand), never its full wordmark;
+   - it's changed when the company asks.
+   The service's logo alone, or changed into the app's own logo, still needs that company's written
+   permission. External apps follow the rule above: no other company's logo without its written
+   permission, and never Shintro's (§1.7).
 3. **One app, one purpose.** It doesn't hide features unrelated to its listing, and doesn't duplicate
    another app of the same developer to take more listing space.
 4. **No lookalikes.** No imitation of Shintro's dashboard, checkout or payment buttons to make
@@ -38,7 +48,7 @@ In force since 2026-12-16. The decisions behind each rule are in §13.
    or only describes what it works with under §1.2. Without that proof the app is rejected.
 7. **Shintro's name is Shintro's.** An external app that has "Shintro" in its name or handle, or
    presents itself as an official Shintro app (in its listing, logo, screens or messages), is
-   rejected.
+   rejected; that includes Shintro's symbol in its icon, even beside another service's.
 8. **Complete and working.** What's submitted is finished: no beta, demo or "coming soon" features,
    no broken flows or errors during review, and it works right after install, without the merchant
    having to contact the developer to turn it on.
@@ -372,3 +382,4 @@ the current version.
 | 2026-12-17 | From auditing Shintro's own apps: real orders never paid with sandbox or test keys; paid only for the amount asked (a gateway discount is paying less) | §7.5 |
 | 2026-12-16 | Lessons from reviewing two developers' apps: sensitive settings only for the owner and Full access (the ID token's new `full` claim); the store's address only from Shintro; idempotent money actions; handled only after success; no secrets in URLs, one key per job; registrations belong to their key; exact host lists; complete erasure; no subscribers from the connected service or other tools; double opt-in on sign-up forms; SMS only with SMS consent; storefront code declares its consent; marketing events only with marketing consent; tests stay tests; bounded fan-out; no placeholders | §1.5, §3.4, §3.8 to §3.13, §4.4, §5.2 to §5.6, §8.5, §8.6 |
 | 2026-12-23 | The listing's categories, markets (only the countries it works in) and industries (`listing.industries`, product taxonomy categories one or two levels deep, absent for every store) must be accurate: stores find apps by them | §1.1 |
+| 2026-12-23 | Logos, internal apps only: an integration mark (the service's unaltered symbol with Shintro's official symbol, shown as connected) is allowed without the company's permission, under its brand guidelines; the service's logo alone still needs written permission. External apps unchanged: no other company's logo without permission, never Shintro's | §1.2, §1.7 |
