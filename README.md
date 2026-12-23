@@ -80,6 +80,10 @@ and a plan that includes private apps.
    - set `developer`;
    - set `url` to the tunnel's address (origin only, no path);
    - set `listing.support` and `listing.privacy`;
+   - set how stores find it: `listing.categories` (what it does), `listing.markets` (only the countries
+     it works in; `["*"]` for anywhere) and, when it's for one kind of store, `listing.industries`
+     (product taxonomy categories one or two levels deep, e.g. `["fb"]` for food; docs/apps-guide.md,
+     "The listing is how stores find the app");
    - put the same origin in `csp.connect`.
 
    In `package/pixels/events.js`, set `ENDPOINT` (the tunnel's address + `/pixel`).

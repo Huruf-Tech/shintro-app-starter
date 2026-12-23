@@ -17,7 +17,9 @@ In force since 2026-12-16. The decisions behind each rule are in §13.
 
 1. **The listing tells the truth.** Its name, description, screenshots and pricing describe what the
    app does now, not what it may do one day. No fake reviews, no invented numbers, no claims of
-   endorsement by Shintro or anyone else.
+   endorsement by Shintro or anyone else. Its categories (what it does), markets (only the countries
+   it works in) and industries (who it's for, when not every store) are accurate: stores find apps by
+   them.
 2. **Its own name and logo.** An app never uses another company's name or logo in a way that
    suggests that company made or endorses it. "Chat for <Service>" or "<Service> Chat by <developer>"
    describes what it works with; using the company's logo as the app's icon needs that company's
@@ -369,3 +371,4 @@ the current version.
 | 2026-12-22 | Reporting the cash collected is optional (many couriers don't give it): without it, a courier app leaves the order unpaid for staff, or marks it paid on delivery only when the merchant turned that on (off at install) | §7.10 |
 | 2026-12-17 | From auditing Shintro's own apps: real orders never paid with sandbox or test keys; paid only for the amount asked (a gateway discount is paying less) | §7.5 |
 | 2026-12-16 | Lessons from reviewing two developers' apps: sensitive settings only for the owner and Full access (the ID token's new `full` claim); the store's address only from Shintro; idempotent money actions; handled only after success; no secrets in URLs, one key per job; registrations belong to their key; exact host lists; complete erasure; no subscribers from the connected service or other tools; double opt-in on sign-up forms; SMS only with SMS consent; storefront code declares its consent; marketing events only with marketing consent; tests stay tests; bounded fan-out; no placeholders | §1.5, §3.4, §3.8 to §3.13, §4.4, §5.2 to §5.6, §8.5, §8.6 |
+| 2026-12-23 | The listing's categories, markets (only the countries it works in) and industries (`listing.industries`, product taxonomy categories one or two levels deep, absent for every store) must be accurate: stores find apps by them | §1.1 |

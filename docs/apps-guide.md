@@ -196,6 +196,20 @@ runs on upload and lists every finding with its rule, file, line and fix.
 
 Every key is in the [app.json reference](#appjson-reference). The things that trip people up:
 
+- **The listing is how stores find the app**, so fill it in truthfully (app policy §1.1):
+  - `categories`: 1 to 3 of what it does (`payments`, `shipping`, `marketing` …).
+  - `markets`: only the countries it really works in. A courier, a local payment method or a country's
+    tax lists its countries (`["LY"]`, `["PK"]`); `["*"]` is for apps that work anywhere.
+  - `industries`: who it's for, only when that's not every store: 1 to 5 categories of the product
+    taxonomy the product form uses, one or two levels deep (`fb` Food & Beverages for a restaurant
+    menu app, `aa-6` Jewelry, `hb-3` Personal Care). Leave it out for an app every store can use. The
+    22 verticals: `ap` Animals & Pet Supplies, `aa` Apparel & Accessories, `ae` Arts & Entertainment,
+    `bt` Baby & Toddler, `bi` Business & Industrial, `co` Cameras & Optics, `el` Electronics, `fb` Food
+    & Beverages, `fr` Furniture, `ha` Hardware, `hb` Health & Beauty, `hg` Home & Garden, `lb` Luggage &
+    Bags, `ma` Mature, `me` Media, `os` Office Supplies, `rc` Religious & Ceremonial, `se` Services,
+    `so` Software, `sg` Sporting Goods, `tg` Toys & Games, `vp` Vehicles & Parts. Browse the ids below
+    them in the product form's category picker.
+
 - `url` is an **origin only** (`https://reviews.acme.com`, no path), on port 443.
 - Each webhook names the **fields** it needs. Shintro sends only those the merchant approved; an
   unticked optional field is simply absent. A personal field needs a `reason`, and then the
@@ -16915,8 +16929,9 @@ field of it is `store` or `order` data; the never-readable ones reach no app.
 | `listing` | object | yes | The App Store page. |
 | `listing.tagline` | string length 1–120 (Write a t: key as t:<letters, digits, _ . ->) | yes | One line under the name. |
 | `listing.description` | string length 1–5,000 (Write a t: key as t:<letters, digits, _ . ->) | yes | The App Store description (plain text). |
-| `listing.categories` | list of ("payments" \| "shipping" \| "tax" \| "fulfilment" \| "inventory" \| "marketing" \| "reviews" \| "support" \| "messaging" \| "analytics" \| "b2b" \| "gift-cards" \| "translation" \| "fraud" \| "invoicing" \| "store-design") (1–3 items) | yes | 1 to 3 App Store categories. |
-| `listing.markets` | list of ("*" \| country) (1–250 items) | yes | ISO countries the app works in, or `["*"]` for everywhere (alone). |
+| `listing.categories` | list of ("payments" \| "shipping" \| "tax" \| "fulfilment" \| "inventory" \| "marketing" \| "reviews" \| "support" \| "messaging" \| "analytics" \| "b2b" \| "gift-cards" \| "translation" \| "fraud" \| "invoicing" \| "store-design") (1–3 items) | yes | 1 to 3 App Store categories: what the app does. |
+| `listing.industries` | list of string length ≤ 12 (a product taxonomy category one or two levels deep, such as aa or aa-6 (docs: Industries)) (1–5 items) |  | Who it's for, when not every store: 1 to 5 product taxonomy categories one or two levels deep (`fb` Food & Beverages, `aa-6` Jewelry; see Listing). Leave it out for an app every store can use. |
+| `listing.markets` | list of ("*" \| country) (1–250 items) | yes | ISO countries the app works in, or `["*"]` for everywhere (alone). A courier, a local gateway or a country's tax names only its countries. |
 | `listing.screenshots` | list of string /^assets\// length ≤ 110 (Name a file in assets/) (≤ 10 items) |  | Images in `assets/` (`assets/store.en.webp`). |
 | `listing.support` | string /^(https:\/\/\|mailto:)\S+$/ length ≤ 500 | yes | An https or mailto link for help. |
 | `listing.privacy` | string /^https:\/\/[^\s/?#]+\S*$/ length ≤ 500 |  | Your privacy policy (https). Required when the app asks for a personal field or a personal scope. |

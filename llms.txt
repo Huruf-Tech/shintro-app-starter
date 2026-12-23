@@ -51,23 +51,27 @@
 5. **Ask for the fewest fields and scopes.** Only approved fields arrive (an unticked optional field
    is absent: handle it missing). A personal field needs a `reason`, and then `listing.privacy`.
 6. **Every app lists the 8 lifecycle and privacy webhooks** (post, no fields) and honours them.
-7. **A provider lists every hook of its contract.** Money and bookings happen once per
+7. **The listing is how stores find it:** `listing.categories` (what it does), `listing.markets` (only
+   the countries it works in: a courier or local gateway names them, `["*"]` only for anywhere) and,
+   when it's for one kind of store, `listing.industries` (1 to 5 product taxonomy categories one or two
+   levels deep: `fb` Food & Beverages, `aa-6` Jewelry; absent = every store). All accurate (policy §1.1).
+8. **A provider lists every hook of its contract.** Money and bookings happen once per
    `idempotencyKey`.
-8. **`test: true` = do nothing real.**
-9. **Money is integer minor units** (cents) everywhere: in hooks, the API and settings. Rates are
+9. **`test: true` = do nothing real.**
+10. **Money is integer minor units** (cents) everywhere: in hooks, the API and settings. Rates are
    basis points (1800 = 18%).
-10. **Screens use the dashboard kit** (`server/static/kit.css` + `kit.js`), never a design of their
+11. **Screens use the dashboard kit** (`server/static/kit.css` + `kit.js`), never a design of their
     own:
     - every string in `COPY` (en + ar …), RTL-safe;
     - skeletons, empty states and toasts;
     - the save bar, or a card's `dirty`/`save` messages.
-11. **Blocks use the store's theme tokens** and logical CSS:
+12. **Blocks use the store's theme tokens** and logical CSS:
     - every shopper text is a setting with a `t:` default (`| editable`) or `| t`;
     - CSS is scoped to the app automatically;
     - `script.js` never runs in checkout or on account and order pages.
-12. **Secrets stay on the server.** Install data (`app.settings`), checkout `config` and block markup
+13. **Secrets stay on the server.** Install data (`app.settings`), checkout `config` and block markup
     are public.
-13. **Check before you finish:**
+14. **Check before you finish:**
     - `deno task test`;
     - `deno task pack`, then upload (Apps › Private apps): the app check must report 0 errors;
     - Send test event on every hook you handle;
