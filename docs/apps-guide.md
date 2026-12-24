@@ -122,7 +122,10 @@ my-app.zip
   images only, with no scripts, `on…` handlers, `foreignObject`, entities, `@import` or references
   other than `#id`. `assets/cover.svg` (or `cover.webp`, `cover.png`; the first found) is the banner
   on the app's card and page, 2:1 (1600 × 800), with the art clear of the bottom-left corner where the
-  logo sits; without one the App Store draws a plain one. A screenshot named `<name>.<lang>.<ext>`
+  logo sits; without one the App Store draws a plain one. A cover per language goes beside it,
+  `assets/cover.<lang>.<ext>` (`assets/cover.ar.webp`, any of the three types): the App Store and your
+  app's page show it in that language and the plain cover in every other, so keep a plain one
+  (`app/cover-fallback` warns when there's only a language's). A screenshot named `<name>.<lang>.<ext>`
   (`assets/store.en.webp`) is swapped for the dashboard language's `<name>.ar.webp` when the package
   has it; list the default language's in `listing.screenshots`.
 - Blocks, embeds, snippets and locales go through **the theme validator itself** (its Liquid, schema,
@@ -17084,6 +17087,7 @@ The app's own rules. Blocks, embeds, snippets and locales also get the theme val
 | `app/lifecycle-fields` | error | Remove fields: lifecycle and privacy events always carry their whole payload. |
 | `app/missing-folder` | error | Add the folder, or remove it from app.json. |
 | `app/unused-file` | warning | Declare it in app.json, or remove it. |
+| `app/cover-fallback` | warning | Add a plain assets/cover.webp (or .svg, .png) for the languages without their own cover. |
 | `app/missing-asset` | error | Add the image to assets/, or fix the name. |
 | `app/unsafe-svg` | error | Keep SVGs to shapes, styles and embedded PNG/JPEG/GIF/WebP images: no scripts, event handlers, foreignObject, entities or outside references. |
 | `app/name-clash` | error | Rename the block or the embed: each name once. |

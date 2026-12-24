@@ -943,6 +943,7 @@ What each resource's answers can hold (`reads`); every other field is store or o
 | `app/lifecycle-fields` | error | Remove fields: lifecycle and privacy events always carry their whole payload. |
 | `app/missing-folder` | error | Add the folder, or remove it from app.json. |
 | `app/unused-file` | warning | Declare it in app.json, or remove it. |
+| `app/cover-fallback` | warning | Add a plain assets/cover.webp (or .svg, .png) for the languages without their own cover. |
 | `app/missing-asset` | error | Add the image to assets/, or fix the name. |
 | `app/unsafe-svg` | error | Keep SVGs to shapes, styles and embedded PNG/JPEG/GIF/WebP images: no scripts, event handlers, foreignObject, entities or outside references. |
 | `app/name-clash` | error | Rename the block or the embed: each name once. |
