@@ -776,6 +776,8 @@ What each resource's answers can hold (`reads`); every other field is store or o
 | `transfers` | read access to `transfers` | — | `tenant`, `bookingAt`, `createdBy` |
 | `blogs` | read access to `blogs` | — | `tenant`, `translations`, `createdBy` |
 | `articles` | read access to `articles` | — | `tenant`, `translations`, `createdBy` |
+| `pages` | read access to `pages` | — | — |
+| `redirects` | read access to `pages` | — | — |
 | `checkouts` | read access to `checkouts` | `email` | — |
 <!-- /generated:fields -->
 
@@ -847,7 +849,7 @@ What each resource's answers can hold (`reads`); every other field is store or o
 - embeds.editor[].icon?: string /^[a-z0-9-]+:[a-z0-9-]+$/ length ≤ 80. A panel's tab icon, `<set>:<name>` (required for `panel`).
 - embeds.editor[].screen: string /^\/(?:[A-Za-z0-9_~-][A-Za-z0-9._~-]*(?:\/[A-Za-z0-9_~-][A-Za-z0-9._~-]*)*)?$/ length ≤ 200. The page it shows: any path under the app.
 - embeds.storefront?: list of objects (≤ 10). Site-wide storefront widgets (`embeds/<name>/`), each switched on per store in the editor's App embeds.
-- embeds.storefront[].target: "body.start" | "body.end". `body.start` or `body.end` of every page.
+- embeds.storefront[].target: "head" | "body.start" | "body.end". `head` (only its `<meta>` and `<link>` tags, in the page's `<head>`), `body.start` or `body.end` of every page.
 - embeds.storefront[].name: string /^[a-z0-9]+(?:-[a-z0-9]+)*$/ length ≤ 64. The `embeds/<name>/` folder.
 - embeds.storefront[].consent?: "analytics" | "marketing" | "functional". `analytics`, `marketing` or `functional` (a chat, help or accessibility widget): its script.js loads only once the shopper allows it (see Consent and attribution).
 - contentTypes?: list of objects (≤ 20). App-owned data types and their entries (like Shopify's metaobjects), made on install, deleted on uninstall.
@@ -944,6 +946,7 @@ What each resource's answers can hold (`reads`); every other field is store or o
 | `app/missing-folder` | error | Add the folder, or remove it from app.json. |
 | `app/unused-file` | warning | Declare it in app.json, or remove it. |
 | `app/cover-fallback` | warning | Add a plain assets/cover.webp (or .svg, .png) for the languages without their own cover. |
+| `app/head-embed` | warning | A head embed shows only its <meta> and <link> tags: move the rest into a body.start or body.end embed (its script into script.js). |
 | `app/missing-asset` | error | Add the image to assets/, or fix the name. |
 | `app/unsafe-svg` | error | Keep SVGs to shapes, styles and embedded PNG/JPEG/GIF/WebP images: no scripts, event handlers, foreignObject, entities or outside references. |
 | `app/name-clash` | error | Rename the block or the embed: each name once. |

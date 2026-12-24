@@ -215,6 +215,11 @@ In force since 2026-12-16. The decisions behind each rule are in §13.
    questions, testimonials, chat, uploads) shows nothing until the merchant can review it or it passed
    the app's filters, lets the merchant hide and delete any of it, and lets shoppers report what they
    find abusive. Content an app generates with AI is filtered against the same rules (§10.11).
+5. **Head tags only for what the app does.** A `head` embed adds only the `<meta>` and `<link>` tags
+   the app's purpose needs (a site-verification tag, a preconnect for its own service), with values the
+   merchant set or approved. It never hides the store from search engines (`robots`, `noindex`), points
+   its pages elsewhere (another site's `canonical` or `alternate`), or changes another app's or the
+   theme's tags.
 
 ## 7. Money and value
 
@@ -382,4 +387,5 @@ the current version.
 | 2026-12-17 | From auditing Shintro's own apps: real orders never paid with sandbox or test keys; paid only for the amount asked (a gateway discount is paying less) | §7.5 |
 | 2026-12-16 | Lessons from reviewing two developers' apps: sensitive settings only for the owner and Full access (the ID token's new `full` claim); the store's address only from Shintro; idempotent money actions; handled only after success; no secrets in URLs, one key per job; registrations belong to their key; exact host lists; complete erasure; no subscribers from the connected service or other tools; double opt-in on sign-up forms; SMS only with SMS consent; storefront code declares its consent; marketing events only with marketing consent; tests stay tests; bounded fan-out; no placeholders | §1.5, §3.4, §3.8 to §3.13, §4.4, §5.2 to §5.6, §8.5, §8.6 |
 | 2026-12-23 | The listing's categories, markets (only the countries it works in) and industries (`listing.industries`, product taxonomy categories one or two levels deep, absent for every store) must be accurate: stores find apps by them | §1.1 |
+| 2026-12-24 | App embeds may target `head` (only their `<meta>` and `<link>` tags show, never `http-equiv`), for verification and similar tags; nothing that hides or redirects the store's pages | §6.5 |
 | 2026-12-23 | Logos, internal apps only: an integration mark (the service's unaltered symbol with Shintro's official symbol, shown as connected) is allowed without the company's permission, under its brand guidelines; the service's logo alone still needs written permission. External apps unchanged: no other company's logo without permission, never Shintro's | §1.2, §1.7 |

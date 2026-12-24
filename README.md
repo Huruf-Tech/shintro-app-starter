@@ -177,7 +177,8 @@ A block is a folder `package/blocks/<name>/`, built like a theme block (see `doc
   `app:<handle>/<name>`. Merchants add it to any section that takes app blocks.
 - **Site-wide widgets** (chat bubbles, announcement bars) are `embeds/<name>/` with the same files.
   List them in `embeds.storefront` (`body.start` or `body.end`); the merchant switches them on in
-  the editor's App embeds.
+  the editor's App embeds. `head` puts an embed's `<meta>` and `<link>` tags (a search engine's
+  verification tag) in the page's `<head>`, and nothing else.
 - **Forms that save shopper input** (reviews, testimonials, questions):
   - declare a content type with `"acceptsSubmissions": true`;
   - post the form to `/__shintro/action` with `_action=content:create` and `_type=app_<handle>_<key>`;

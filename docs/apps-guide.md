@@ -717,7 +717,7 @@ write: you get a 400 with its message (or a 502 or 503 when it failed).
 |---|---|---|
 | `GET /shop` | any install | the store's name, currency, languages, `timezone` (IANA, `Europe/London`: the store's day for reports; `UTC` until the merchant sets one), its public `domain` and `url` (its live primary domain, else its Shintro address), and `domains`: every address it answers on (its Shintro one first, then its verified custom domains), for your framed pages' `frame-ancestors` |
 | `GET /markets` | `read_markets` | the store's markets, each with `addresses`: per language, the `prefix` its pages take (`""`, `/ar`, `/en-ae`) and its home `url` |
-| `GET /:resource`, `GET /:resource/:id` | read of it | `products`, `collections`, `inventory`, `locations` (`read_inventory`: their names for inventory's location ids), `purchaseOrders` (`read_inventory`: `number`, `status`, `supplier { _id, name, email }`, `locationId`, `lines` with `sku`, `quantity` and `cost`, `received` by variant id, `expectedAt`, `receivedAt`), `transfers` (`read_inventory`), `orders` (with `salesChannel`: `online-store`, `buy-button`, `headless` or `draft`; `locationId` when it's about one location; `risk` when a fraud and risk app rated it; B2B `company`, `paymentTerms` and `dueAt`, with `filters[company.id]` and `filters[dueAt][$lt]` for overdue ones), `drafts` (`read_orders`; `totals { currency, lines, subtotal, discountTotal, shippingTotal, taxTotal, taxIncluded, total }` as of its last save, as its hooks have them; a completed draft's order keeps its tags), `customers`, `companies`, `discounts`, `giftCards`, `blogs` and `articles` (`read_content`; `filters[blogId]`); `filters[number]=1043` (orders, drafts `D1001`, purchase orders, transfers) and `search=` on orders and drafts find one by its number; `GET /products?channel=app:<your handle>` lists only the products on your sales channel (§7); products carry their page's `url`, and `?market=<handle>` (on lists and one product) keeps those the market sells, with that market's `url` and each variant's `marketPrice` `{ price, compareAtPrice }` in its currency (`market.currency`) |
+| `GET /:resource`, `GET /:resource/:id` | read of it | `products`, `collections`, `inventory`, `locations` (`read_inventory`: their names for inventory's location ids), `purchaseOrders` (`read_inventory`: `number`, `status`, `supplier { _id, name, email }`, `locationId`, `lines` with `sku`, `quantity` and `cost`, `received` by variant id, `expectedAt`, `receivedAt`), `transfers` (`read_inventory`), `orders` (with `salesChannel`: `online-store`, `buy-button`, `headless` or `draft`; `locationId` when it's about one location; `risk` when a fraud and risk app rated it; B2B `company`, `paymentTerms` and `dueAt`, with `filters[company.id]` and `filters[dueAt][$lt]` for overdue ones), `drafts` (`read_orders`; `totals { currency, lines, subtotal, discountTotal, shippingTotal, taxTotal, taxIncluded, total }` as of its last save, as its hooks have them; a completed draft's order keeps its tags), `customers`, `companies`, `discounts`, `giftCards`, `blogs` and `articles` (`read_content`; `filters[blogId]`), `pages` (`read_content`: address `path`, `title`, `seo`, `markets`; never their content, never templates; `filters[path]`) and `redirects` (`read_content`: `from`, `to`); `filters[number]=1043` (orders, drafts `D1001`, purchase orders, transfers) and `search=` on orders and drafts find one by its number; `GET /products?channel=app:<your handle>` lists only the products on your sales channel (§7); products carry their page's `url`, and `?market=<handle>` (on lists and one product) keeps those the market sells, with that market's `url` and each variant's `marketPrice` `{ price, compareAtPrice }` in its currency (`market.currency`) |
 | `POST /products`, `PATCH /products/:id` | `write_products` | create and change products (the dashboard's rules and hooks) |
 | `POST /collections`, `PATCH /collections/:id` | `write_products` | create and change collections |
 | `POST /inventory/adjust` `{ locationId?, changes[≤100] }` | `write_inventory` | adjust stock by difference, at `locationId` or else the store's default location (the total and that location's level move together); a change for a variant that doesn't exist is a `404` naming it, and then nothing in the call is changed |
@@ -750,6 +750,8 @@ write: you get a 400 with its message (or a 502 or 503 when it failed).
 | `POST /companies/:id/locations` `{ name, shippingAddress?, billingSameAsShipping?, billingAddress?, taxId?, taxExempt?, paymentTerms?, shipToAnyAddress?, submitAsDraft? }` | `write_companies` | add a location to a company (≤ 50; `201 { id }`) |
 | `POST /giftCards` `{ amount, customerEmail?, note?, expiresAt?, send? }` | `write_gift_cards` (the owner approves it) | issue a gift card in the store's currency (`amount` in minor units): `201 { _id, code, last4, currency }`, the code only this once (or again for a retry with the same `Idempotency-Key`); `send: true` emails it to `customerEmail`. At most 100 a day per app and store (`429`) |
 | `POST /articles` `{ blogId, title, handle?, body?, excerpt?, author?, tags?, status?, publishedAt?, image? }`, `PATCH /articles/:id` | `write_content` | a blog post: `body` is Markdown; `handle` from the title when missing; `status: "published"` puts it on the store at once (`publishedAt` now unless given); `image: { url, alt? }` is downloaded into the store's media (as an upload is checked) |
+| `PATCH /pages/:id` `{ seo: { title?, description? } }` | `write_content` | a page's search title (≤ 70) and description (≤ 320); its social image stays |
+| `POST /redirects` `{ redirects: [{ from, to }] (≤ 20), note? }` | `write_content` | suggest redirects (old path → new path on the store; `to: null` removes one): `202 { proposal, status: "pending" }`, or `{ status: "unchanged" }`. Nothing changes until the merchant approves them in the store's Changes inbox, where your `note` shows as your words; then the old address answers with a permanent (301) redirect. Store paths only (`/products/old-mug`), never another site, never to itself or back; at most 10 of your suggestions wait at once (`429`) |
 | `GET/POST /content/:type/entries`, `PATCH/DELETE /content/entries/:id` | your own content types | entries of your `contentTypes` |
 | `PUT /metafields` `{ owner, id, key, value }` | read of the owner | your declared metafields (`null` removes) |
 | `GET/PUT /install-data` | your own | up to 16 KB of JSON per install |
@@ -1679,9 +1681,14 @@ address and phone against its own rate. The order keeps them as
   `shintro:variant` on `document`: `detail` is `{ product, variant: { id, options, available, price,
   compareAtPrice }, currency }`, prices in the shopper's currency in whole units (1760 = 1,760.00). Both
   are a stable contract (the themes guide, "The variant event").
-- **Site-wide embeds** (`embeds/<name>/`, listed in `embeds.storefront` as `{ "target": "body.start"
+- **Site-wide embeds** (`embeds/<name>/`, listed in `embeds.storefront` as `{ "target": "head" | "body.start"
   | "body.end", "name": "<name>", "consent"?: "analytics" | "marketing" | "functional" }`): widgets at the
-  start or end of `<body>`, switched on per store in the editor's App embeds. With `consent`, the embed's
+  start or end of `<body>`, switched on per store in the editor's App embeds.
+- **Head embeds** (`"target": "head"`): tags in the page's `<head>`, such as a search engine's
+  verification tag from your install data (`<meta name="google-site-verification" content="{{
+  app.settings.verification }}">`). Only its `<meta>` and `<link>` tags show (never `http-equiv`); anything
+  else is left out (the app check warns), and its `script.js` loads as any embed's. They show whatever
+  the store's plan, as they run nothing; never a `robots` tag or another site's `canonical` (app policy §6.5). With `consent`, the embed's
   `script.js` loads only once the shopper allows that kind (below); its markup still renders. A chat,
   help or accessibility widget uses `functional`.
 - **Pixels** (`pixels/<name>.js`): customer-event code, each in its own hidden
@@ -16918,6 +16925,8 @@ field of it is `store` or `order` data; the never-readable ones reach no app.
 | `transfers` | read access to `transfers` | — | `tenant`, `bookingAt`, `createdBy` |
 | `blogs` | read access to `blogs` | — | `tenant`, `translations`, `createdBy` |
 | `articles` | read access to `articles` | — | `tenant`, `translations`, `createdBy` |
+| `pages` | read access to `pages` | — | — |
+| `redirects` | read access to `pages` | — | — |
 | `checkouts` | read access to `checkouts` | `email` | — |
 <!-- /generated:fields -->
 
@@ -16991,7 +17000,7 @@ field of it is `store` or `order` data; the never-readable ones reach no app.
 | `embeds.editor[].icon` | string /^[a-z0-9-]+:[a-z0-9-]+$/ length ≤ 80 |  | A panel's tab icon, `<set>:<name>` (required for `panel`). |
 | `embeds.editor[].screen` | string /^\/(?:[A-Za-z0-9_~-][A-Za-z0-9._~-]*(?:\/[A-Za-z0-9_~-][A-Za-z0-9._~-]*)*)?$/ length ≤ 200 | yes | The page it shows: any path under the app. |
 | `embeds.storefront` | list of objects (≤ 10) |  | Site-wide storefront widgets (`embeds/<name>/`), each switched on per store in the editor's App embeds. |
-| `embeds.storefront[].target` | "body.start" \| "body.end" | yes | `body.start` or `body.end` of every page. |
+| `embeds.storefront[].target` | "head" \| "body.start" \| "body.end" | yes | `head` (only its `<meta>` and `<link>` tags, in the page's `<head>`), `body.start` or `body.end` of every page. |
 | `embeds.storefront[].name` | string /^[a-z0-9]+(?:-[a-z0-9]+)*$/ length ≤ 64 | yes | The `embeds/<name>/` folder. |
 | `embeds.storefront[].consent` | "analytics" \| "marketing" \| "functional" |  | `analytics`, `marketing` or `functional` (a chat, help or accessibility widget): its script.js loads only once the shopper allows it (see Consent and attribution). |
 | `contentTypes` | list of objects (≤ 20) |  | App-owned data types and their entries (like Shopify's metaobjects), made on install, deleted on uninstall. |
@@ -17091,6 +17100,7 @@ The app's own rules. Blocks, embeds, snippets and locales also get the theme val
 | `app/missing-folder` | error | Add the folder, or remove it from app.json. |
 | `app/unused-file` | warning | Declare it in app.json, or remove it. |
 | `app/cover-fallback` | warning | Add a plain assets/cover.webp (or .svg, .png) for the languages without their own cover. |
+| `app/head-embed` | warning | A head embed shows only its <meta> and <link> tags: move the rest into a body.start or body.end embed (its script into script.js). |
 | `app/missing-asset` | error | Add the image to assets/, or fix the name. |
 | `app/unsafe-svg` | error | Keep SVGs to shapes, styles and embedded PNG/JPEG/GIF/WebP images: no scripts, event handlers, foreignObject, entities or outside references. |
 | `app/name-clash` | error | Rename the block or the embed: each name once. |
