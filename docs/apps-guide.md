@@ -1669,6 +1669,9 @@ address and phone against its own rate. The order keeps them as
 - **Scripts** (`script.js`): module scripts, once per page, only on pages that use the block (or
   with the embed on). Never on the account and order pages (Liquid only there) and never in checkout.
   They run on the store's origin as reviewed app code: call your server through the app proxy.
+- **The store's plan:** blocks' and embeds' scripts and pixels run only when the store's Shintro plan has
+  Scripts on the storefront. Without it your blocks and embeds still render their Liquid and CSS, without
+  their scripts, and pixels don't load: render something useful without JavaScript.
 - **Following the chosen variant** (a price-based message, an instalment plan, a size note): the
   page isn't rendered again when the shopper picks another variant. Render one element per variant with
   `data-for-product="{{ product.id }}" data-for-variant="{{ variant.id }}"`, the chosen one shown and the
