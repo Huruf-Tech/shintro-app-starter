@@ -33,6 +33,10 @@ deliveries never reach live services; bounded fan-out; real contact details in t
 3. **List the 8 lifecycle and privacy events** (`app/installed`, `app/updated`, `app/disabled`,
    `app/enabled`, `app/uninstalled`, `privacy/customer-export`, `privacy/customer-erase`,
    `privacy/store-erase`) as post webhooks with no `fields`, and honour them (erase on erase).
+   `app/disabled` and `app/enabled` can come from Shintro too: a store's plan limits how many apps it
+   installs and runs; over it (a downgrade) Shintro turns every app off after an hour, and on again once
+   they fit. Installing past the limit is refused. Developers testing apps: Shintro's testers' stores
+   install up to 10 apps (or the number Shintro sets).
 4. **Verify every request Shintro sends** (hooks, the proxy): HMAC-SHA256 with the shared secret,
    timestamp within 300 s, constant-time compare, any of the comma-separated signatures.
 5. **Answer pre hooks fast and strictly.** Within the hook's call timeout (2 s by default; slow hooks
@@ -4132,7 +4136,7 @@ Input (`data`):
 Sample input: {"install":{"id":"674a1f2e9b1c4d0012a3a801","version":"1.2.0","test":true,"scopes":["read_orders","write_orders"]},"from":"1.1.0"}
 
 ### app/disabled (post)
-The merchant disabled the app: its hooks, blocks and pixels stopped.
+The app was turned off: its hooks, blocks and pixels stopped. The merchant turned it off, or Shintro did because the store ran more apps than its plan allows.
 Kind: broadcast: every subscribed app is told.
 Critical: no: it's sent after the change commits.
 Time: queued in the change's transaction, sent after it commits: 5,000 ms per try, retried after 1, 2, 5, 10, 30, 60, 120 minutes (`HOOK_RETRY_SCHEDULE`).
@@ -4146,7 +4150,7 @@ Input (`data`):
 Sample input: {"install":{"id":"674a1f2e9b1c4d0012a3a801","version":"1.2.0","test":true,"scopes":["read_orders","write_orders"]}}
 
 ### app/enabled (post)
-The merchant enabled the app again.
+The app was turned on again: by the merchant, or by Shintro once the store's apps fit its plan.
 Kind: broadcast: every subscribed app is told.
 Critical: no: it's sent after the change commits.
 Time: queued in the change's transaction, sent after it commits: 5,000 ms per try, retried after 1, 2, 5, 10, 30, 60, 120 minutes (`HOOK_RETRY_SCHEDULE`).

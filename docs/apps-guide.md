@@ -1340,8 +1340,8 @@ payload, so they take no `fields`.
 |---|---|---|
 | `app/installed` | the store installed you | set up (indexes, defaults) |
 | `app/updated` | the store moved to another version (`from`) | migrate |
-| `app/disabled` | the merchant turned you off | stop work for the store |
-| `app/enabled` | turned on again | resume |
+| `app/disabled` | you were turned off: by the merchant, or by Shintro when the store runs more apps than its plan allows | stop work for the store |
+| `app/enabled` | turned on again (by the merchant, or by Shintro once the store's apps fit its plan) | resume |
 | `app/uninstalled` | uninstalled: your access is revoked, your data in Shintro deleted | stop, and delete what you hold |
 | `privacy/customer-export` | the merchant exported a customer's data (the customer's page, Export data) | send the merchant what you hold about them (`customer`, `orders`) |
 | `privacy/customer-erase` | the merchant erased a customer (Erase personal data): the customer is already deleted, their orders kept without their details | delete what you hold about them |
@@ -1349,6 +1349,14 @@ payload, so they take no `fields`.
 
 `app/disabled` and `app/uninstalled` reach you even though the install is off. Your obligations
 under the privacy events stand whether or not you subscribed to the data in question.
+
+**Plans limit apps.** A store's Shintro plan can limit how many apps it installs (every install
+counts: public, private and test) and runs at once. Installing past the limit is refused, and the
+merchant sees the upgrade dialog. A store left running more than its plan allows (after a downgrade)
+gets an hour's warning; then Shintro turns every app off (`app/disabled`), the merchant turns up to
+the limit back on, and Shintro turns the rest on again once they all fit (`app/enabled`). Handle
+both events at any time. Developing an app? Ask Shintro to add you to its testers: their stores
+install up to 10 apps (or the number Shintro sets) whatever their plan.
 
 ### Privacy policy and terms
 
@@ -16121,7 +16129,7 @@ The store moved to another version of the app, or switched one of its optional s
 
 #### `app/disabled` (post)
 
-The merchant disabled the app: its hooks, blocks and pixels stopped.
+The app was turned off: its hooks, blocks and pixels stopped. The merchant turned it off, or Shintro did because the store ran more apps than its plan allows.
 
 | | |
 |---|---|
@@ -16162,7 +16170,7 @@ The merchant disabled the app: its hooks, blocks and pixels stopped.
 
 #### `app/enabled` (post)
 
-The merchant enabled the app again.
+The app was turned on again: by the merchant, or by Shintro once the store's apps fit its plan.
 
 | | |
 |---|---|
