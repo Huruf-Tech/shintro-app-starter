@@ -194,14 +194,17 @@ readable: Shintro's internals, other apps' data (metafields, checkout-field answ
 entries) and customers' timelines; `orders.statusUrl` is personal. Hook `fields` take the same
 wildcards (`order.lines.*`, `*`).
 
-Routes: `GET /shop` (name, currency, languages, `timezone` IANA, domains); `GET /markets` (read_markets); `GET /:resource`, `GET /:resource/:id` for
+Routes: `GET /shop` (name, currency, languages, `timezone` IANA, domains, `checks { password, policies.<key> { set, url },
+payments[] { market, handle, currency, ready } }`); `GET /shipping` (read_shipping: `zones[] { name, market, currency,
+converted, countries, rates[] { name, price, min/maxWeight, min/maxSubtotal, min/maxDays } }`, `fallback` when no
+zones, `handlingDays`; courier apps' live rates not listed); `GET /markets` (read_markets); `GET /:resource`, `GET /:resource/:id` for
 `products`, `collections`, `media` (read_products: `url`, `name`, `alt`, `mime`, `size`, `width`,
 `height`; `filters[mime]=image/jpeg`, `search=` by name), `inventory`, `locations`, `purchaseOrders` (with `supplier { _id, name,
 email }`, lines' `sku`/`quantity`/`cost`, `received`, `receivedAt`), `transfers` (read_inventory), `orders`
 (`salesChannel`, `locationId`, `risk`, B2B `company`/`paymentTerms`/`dueAt`; `filters[company.id]`,
 `filters[dueAt][$lt]`), `drafts` (`totals` as of its last save; `company: { id, locationId }`: placed on its terms), `customers`, `companies`, `discounts`, `giftCards`,
 `blogs`, `articles` (read_content; `filters[blogId]`) (read scope; lists `{ results }` with `limit` ≤ 250,
-`offset`, `sort[field]=1|-1`, `filters[field]=value`: e.g. products `variants.sku`, customers
+`offset`, `sort[field]=1|-1`, `filters[field]=value`: e.g. products `variants.id`, `variants.sku`, customers
 `email`/`phone`, orders and drafts `number` (`1043`, `D1001`) or `search=`; orders carry `transactions`: each payment and refund with method, amount,
 date, reference and payment app); `POST /products`, `PATCH /products/:id`, `POST /collections`,
 `PATCH /collections/:id`, `POST /media { url (public https), alt? }` (write_products: Shintro downloads
@@ -290,7 +293,7 @@ and convert the rest in your own backend; Shintro has no conversion address.
   its own price there, else converted as the store shows it). Unknown handle: 400 `invalid_market`.
 - Product data for feeds: products carry optional `productData { googleCategory, condition, brand (empty:
   vendor), ageGroup, gender, material, pattern, sizeSystem, sizeType, multipack, bundle, adult,
-  customLabels[≤5] }`; variants `barcode` (GTIN) and `mpn`. Read them for feeds; don't ask merchants again.
+  noIdentifiers (no GTIN or MPN: feed sends identifier_exists no for variants with neither), customLabels[≤5] }`; variants `barcode` (GTIN) and `mpn`. Read them for feeds; don't ask merchants again.
 - Sales channel apps: app.json `channel { name, screen, icon? }` gives the store an item under
   Sales channels (logo + name, opening `screen`) and a switch for the app's channel (key
   `app:<handle>`) on every product (on by default; off adds the key to the product's `channelsOff`).

@@ -715,7 +715,8 @@ write: you get a 400 with its message (or a 502 or 503 when it failed).
 
 | Route | Needs | Does |
 |---|---|---|
-| `GET /shop` | any install | the store's name, currency, languages, `timezone` (IANA, `Europe/London`: the store's day for reports; `UTC` until the merchant sets one), its public `domain` and `url` (its live primary domain, else its Shintro address), and `domains`: every address it answers on (its Shintro one first, then its verified custom domains), for your framed pages' `frame-ancestors` |
+| `GET /shop` | any install | the store's name, currency, languages, `timezone` (IANA, `Europe/London`: the store's day for reports; `UTC` until the merchant sets one), its public `domain` and `url` (its live primary domain, else its Shintro address), and `domains`: every address it answers on (its Shintro one first, then its verified custom domains), for your framed pages' `frame-ancestors`; and `checks`, what a sales channel checks before listing the store: `password` (password protection on; never the password), `policies` (`refund`, `privacy`, `terms`, `shipping`, `contact`, `legal`: each `{ set, url }`, its page on the store), `payments` (per active market `{ market, handle, currency, ready }`: shoppers there can pay, by cash on delivery, bank transfer or a live payment app taking the market's currency; never which apps) |
+| `GET /shipping` | `read_shipping` | the store's own shipping, as Settings › Shipping has it: `zones` (each `{ name, market, currency, converted, countries, rates }`; empty `countries`: every country no other zone has; `converted: true`: in the store's currency, converted at each market's rate) with `rates` `{ name, price, minWeight, maxWeight, minSubtotal, maxSubtotal, minDays, maxDays }` (minor units, grams, transit days; `null`: no limit); with no zones, `fallback` `{ name, price, freeOver }`, the one rate everywhere; `handlingDays` before an order ships (when delivery dates are on, else `null`). Courier apps' live rates are worked out at checkout and aren't listed |
 | `GET /markets` | `read_markets` | the store's markets, each with `addresses`: per language, the `prefix` its pages take (`""`, `/ar`, `/en-ae`) and its home `url` |
 | `GET /:resource`, `GET /:resource/:id` | read of it | `products`, `collections`, `media` (`read_products`), `inventory`, `locations` (`read_inventory`: their names for inventory's location ids), `purchaseOrders` (`read_inventory`: `number`, `status`, `supplier { _id, name, email }`, `locationId`, `lines` with `sku`, `quantity` and `cost`, `received` by variant id, `expectedAt`, `receivedAt`), `transfers` (`read_inventory`), `orders` (with `salesChannel`: `online-store`, `buy-button`, `headless` or `draft`; `locationId` when it's about one location; `risk` when a fraud and risk app rated it; B2B `company`, `paymentTerms` and `dueAt`, with `filters[company.id]` and `filters[dueAt][$lt]` for overdue ones), `drafts` (`read_orders`; `totals { currency, lines, subtotal, discountTotal, shippingTotal, taxTotal, taxIncluded, total }` as of its last save, as its hooks have them; a completed draft's order keeps its tags), `customers`, `companies`, `discounts`, `giftCards`, `blogs` and `articles` (`read_content`; `filters[blogId]`), `pages` (`read_content`: address `path`, `title`, `seo`, `markets`; never their content, never templates; `filters[path]`) and `redirects` (`read_content`: `from`, `to`); `filters[number]=1043` (orders, drafts `D1001`, purchase orders, transfers) and `search=` on orders and drafts find one by its number; `GET /products?channel=app:<your handle>` lists only the products on your sales channel (§7); products carry their page's `url`, and `?market=<handle>` (on lists and one product) keeps those the market sells, with that market's `url` and each variant's `marketPrice` `{ price, compareAtPrice }` in its currency (`market.currency`) |
 | `POST /products`, `PATCH /products/:id` | `write_products` | create and change products (the dashboard's rules and hooks) |
@@ -772,8 +773,10 @@ write: you get a 400 with its message (or a 502 or 503 when it failed).
 **Product data for feeds.** Products can carry `productData` (all optional, set by the merchant in
 Products › Product data, or by you with `PATCH /products/:id`): `googleCategory` (Google's id or path; empty:
 use `category`), `condition` (`new`, `refurbished`, `used`), `brand` (empty: the `vendor`), `ageGroup`,
-`gender`, `material`, `pattern`, `sizeSystem`, `sizeType`, `multipack`, `bundle`, `adult` and
-`customLabels` (up to 5). Each variant's `barcode` is its GTIN and `mpn` its manufacturer part number. Read
+`gender`, `material`, `pattern`, `sizeSystem`, `sizeType`, `multipack`, `bundle`, `adult`,
+`noIdentifiers` (the merchant says it has no GTIN or MPN: handmade, custom, vintage; Shintro's feed then
+sends `identifier_exists: no` for each variant with neither, never beside one; set it only when the
+merchant says so) and `customLabels` (up to 5). Each variant's `barcode` is its GTIN and `mpn` its manufacturer part number. Read
 them for a feed instead of asking the merchant again in your app.
 
 **Media files keep their format.** Shintro stores every image and video as it was uploaded (JPEG,
@@ -806,7 +809,7 @@ the payment app and its reference, then each refund), for accounting apps matchi
 `drafts` lists draft orders (`read_orders`).
 
 **Filters per resource** (all also take `createdAt` and `updatedAt`): products `status`, `handle`,
-`productType`, `vendor`, `tags`, `variants.sku`, `variants.barcode` (`filters[variants.sku]=KRT-M`);
+`productType`, `vendor`, `tags`, `variants.id` (a variant's product, from a feed's or a channel's report), `variants.sku`, `variants.barcode` (`filters[variants.sku]=KRT-M`);
 orders `number`, `email`, `financialStatus`, `fulfillmentStatus`, `tags`; customers `email`, `phone`,
 `tags`; drafts `status`, `number`, `email`; discounts `code`, `active`, `method`; collections
 `status`, `handle`, `kind`; locations `name`; companies `externalId`, `tags`; gift cards `active`,
