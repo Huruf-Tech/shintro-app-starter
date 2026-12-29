@@ -328,7 +328,8 @@ An app must never:
    review without an update;
 2. give anyone (the developer included) access to a store or its data beyond what the merchant
    approved;
-3. collect shoppers' or merchants' credentials, or ask them for Shintro passwords;
+3. collect shoppers' or merchants' credentials, or ask them for Shintro passwords, or ask anyone to
+   send Shintro's own sign-ins (sessions, API keys, tokens) to the app;
 4. sell, broker or share store data, or combine it across stores;
 5. send messages (email, SMS, chat) the shopper didn't agree to, or send them from the merchant's
    name without the merchant setting it up;
@@ -398,3 +399,4 @@ the current version.
 | 2026-12-23 | The listing's categories, markets (only the countries it works in) and industries (`listing.industries`, product taxonomy categories one or two levels deep, absent for every store) must be accurate: stores find apps by them | §1.1 |
 | 2026-12-24 | App embeds may target `head` (only their `<meta>` and `<link>` tags show, never `http-equiv`), for verification and similar tags; nothing that hides or redirects the store's pages | §6.5 |
 | 2026-12-23 | Logos, internal apps only: an integration mark (the service's unaltered symbol with Shintro's official symbol, shown as connected) is allowed without the company's permission, under its brand guidelines; the service's logo alone still needs written permission. External apps unchanged: no other company's logo without permission, never Shintro's | §1.2, §1.7 |
+| 2026-12-29 | Internal apps' endpoints receive an outside service's own `Authorization` and `X-API-Key` and verify them; Shintro drops its own sign-ins, and no app asks anyone to send them | §10.3 |

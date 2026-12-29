@@ -1319,7 +1319,11 @@ External apps receive their gateways' and services' webhooks at their own URLs. 
 to the Worker's `endpoints[name]` with the install's store, so a gateway's webhook or a return page
 reaches the right store. A payment app's `payments/start` input carries the base,
 `endpointsUrl`. Verify the caller yourself (the gateway's signature): Shintro only routes. Up to
-1 MB, 300 a minute per install. Answers are sandboxed on Shintro's address (no cookies, storage,
+1 MB, 300 a minute per install. The request arrives as it was sent, without its cookies: a
+service's own `Authorization` (a connector's `Bearer` token, `Basic` credentials) and `X-API-Key`
+reach your endpoint, so check them against what you gave that service. Shintro's own sign-ins never
+do (its tokens, a staff session, API keys, OAuth clients): Shintro drops those, so never ask anyone to
+send them. Screens and the app proxy get neither header. Answers are sandboxed on Shintro's address (no cookies, storage,
 forms or popups) and run no script, so a return page should redirect. A page that needs a script
 (a sign-in's last page calling `window.close()`) sends its own `Content-Security-Policy` with a
 `script-src` (a nonce): then both policies apply and that script runs, still sandboxed.
