@@ -195,7 +195,8 @@ entries) and customers' timelines; `orders.statusUrl` is personal. Hook `fields`
 wildcards (`order.lines.*`, `*`).
 
 Routes: `GET /shop` (name, currency, languages, `timezone` IANA, domains); `GET /markets` (read_markets); `GET /:resource`, `GET /:resource/:id` for
-`products`, `collections`, `inventory`, `locations`, `purchaseOrders` (with `supplier { _id, name,
+`products`, `collections`, `media` (read_products: `url`, `name`, `alt`, `mime`, `size`, `width`,
+`height`; `filters[mime]=image/jpeg`, `search=` by name), `inventory`, `locations`, `purchaseOrders` (with `supplier { _id, name,
 email }`, lines' `sku`/`quantity`/`cost`, `received`, `receivedAt`), `transfers` (read_inventory), `orders`
 (`salesChannel`, `locationId`, `risk`, B2B `company`/`paymentTerms`/`dueAt`; `filters[company.id]`,
 `filters[dueAt][$lt]`), `drafts` (`totals` as of its last save; `company: { id, locationId }`: placed on its terms), `customers`, `companies`, `discounts`, `giftCards`,
@@ -203,7 +204,8 @@ email }`, lines' `sku`/`quantity`/`cost`, `received`, `receivedAt`), `transfers`
 `offset`, `sort[field]=1|-1`, `filters[field]=value`: e.g. products `variants.sku`, customers
 `email`/`phone`, orders and drafts `number` (`1043`, `D1001`) or `search=`; orders carry `transactions`: each payment and refund with method, amount,
 date, reference and payment app); `POST /products`, `PATCH /products/:id`, `POST /collections`,
-`PATCH /collections/:id` (write_products; a product change that sends `variants` should send
+`PATCH /collections/:id`, `POST /media { url (public https), alt? }` (write_products: Shintro downloads
+it with the upload checks, 201 `{ _id, url, mime, … }`, 400 saying why when refused; a product change that sends `variants` should send
 `stockWas: [{ id, quantity, levels? }]`, the stock last read: only the difference is applied, so a
 sale in between is kept; without it a variant without locations takes the sent `quantity`);
 `POST /inventory/adjust { locationId?, changes }` (write_inventory, by difference: preferred; every
@@ -239,6 +241,12 @@ changes nothing, an older `at` never moves the status back);
 (own: usage in the store's billing currency's minor units, once per key, capped);
 `POST /bulk/exports { resource, filters? }`, `POST /bulk/imports?resource=products|inventory` (JSON
 Lines, ≤ 5 MB, ≤ 5 000 lines), `GET /bulk/:id` (status, line errors, a 15-minute `url`).
+
+Media files keep their format: Shintro never converts an upload (JPEG, PNG, GIF, WebP, AVIF; MP4,
+WebM), so every image `url` it gives is the original file, in its `mime`. The storefront's WebP and
+resized images (`/_next/image?url=…`) are its browser optimisation, not addresses for apps (they
+change, and answer in the asking browser's format). A service that takes only JPEG: filter by `mime`
+and convert the rest in your own backend; Shintro has no conversion address.
 
 ## 4. Screens, ID tokens, the bridge
 
@@ -771,6 +779,7 @@ What each resource's answers can hold (`reads`); every other field is store or o
 | `products` | read access to `products` | — | `tenant`, `translations`, `search.*`, `createdBy` |
 | `inventory` | read access to `inventory` | — | — |
 | `collections` | read access to `collections` | — | `tenant`, `translations`, `createdBy` |
+| `media` | read access to `media` | — | `fileId`, `tenant`, `source`, `createdBy` |
 | `locations` | read access to `locations` | — | `tenant`, `createdBy` |
 | `purchaseOrders` | read access to `purchaseOrders` | — | `tenant`, `createdBy` |
 | `transfers` | read access to `transfers` | — | `tenant`, `bookingAt`, `createdBy` |
