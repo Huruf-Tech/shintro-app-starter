@@ -62,6 +62,10 @@ more access and waits for the merchant's Update: what it sends stays what that m
 **Public and private.** A public app is uploaded by Shintro's admins (Platform › Apps) and listed in
 the App Store. A private app is uploaded by one store (Apps › Private apps, with the Developer role,
 the owner or Full access), is never listed, and runs only there. Private apps are external.
+A private app is for your own store or for development, so it may have any name and handle, even with
+"Shintro" in them; the naming rules ([app policy](app-policy.md) §1) apply once it's uploaded for the
+App Store. A handle belongs to one app across Shintro and never changes, so end a development copy's
+handle with `-dev`: the finished app's own handle then stays free.
 
 **An app's life on a store.**
 
@@ -17005,7 +17009,7 @@ field of it is `store` or `order` data; the never-readable ones reach no app.
 <!-- generated:manifest -->
 | Key | Type | Required | What it is |
 |---|---|---|---|
-| `handle` | string /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/ length 2–40 | yes | The app's id: unique across Shintro, never changes. Never another company's name or trademark, nor "shintro" ([app policy](app-policy.md) §1.2, §1.6, §1.7). Internal apps live in `apps/<handle>/`; one named after a service starts with `shintro-`. |
+| `handle` | string /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/ length 2–40 | yes | The app's id: unique across Shintro, never changes. Never another company's name or trademark, nor "shintro" ([app policy](app-policy.md) §1.2, §1.6, §1.7); a private app may have any. Internal apps live in `apps/<handle>/`; one named after a service starts with `shintro-`. |
 | `name` | string length 1–60 (Write a t: key as t:<letters, digits, _ . ->) | yes | The app's name (a `t:` key, or plain text). |
 | `version` | string length ≤ 40 (a semver version such as 1.0.0) | yes | Semver. Every upload is a new version, higher than every version before. |
 | `developer` | object | yes | Who makes it. |
@@ -17149,7 +17153,7 @@ The app's own rules. Blocks, embeds, snippets and locales also get the theme val
 | `app/json` | error | Fix the JSON syntax. |
 | `app/manifest` | error | Fix app.json as docs/hooks/PLAN.md §5.3 describes. |
 | `app/internal-unknown` | error | Internal apps must be listed in the repo's apps/registry.ts; an external app's url is its https:// origin. |
-| `app/shintro-name` | error | Pick a handle and name of your own: "Shintro" is only in Shintro's own apps (app policy §1.7). |
+| `app/shintro-name` | error | Pick a handle and name of your own: in the App Store, "Shintro" is only in Shintro's own apps (app policy §1.7). A private app may have any. |
 | `app/hook-scope` | error | Ask for the event's read scope (read_orders for order events …) in scopes or optionalScopes. |
 | `app/read-unknown` | error | Read only catalogued fields: resource.*, resource.part.* or resource.field (docs/apps/building-apps.md, "Fields"). |
 | `app/read-scope` | error | Add the scope that reads that resource (read_orders for orders …) to scopes or optionalScopes. |

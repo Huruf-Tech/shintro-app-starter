@@ -49,6 +49,8 @@ In force since 2026-12-16. The decisions behind each rule are in §13.
 7. **Shintro's name is Shintro's.** An external app that has "Shintro" in its name or handle, or
    presents itself as an official Shintro app (in its listing, logo, screens or messages), is
    rejected; that includes Shintro's symbol in its icon, even beside another service's.
+   A private app (never listed, only in the store that uploaded it) may have any name and handle, for
+   development or the store's own use; this applies once it's submitted to the App Store.
 8. **Complete and working.** What's submitted is finished: no beta, demo or "coming soon" features,
    no broken flows or errors during review, and it works right after install, without the merchant
    having to contact the developer to turn it on.
@@ -404,4 +406,5 @@ the current version.
 | 2026-12-24 | App embeds may target `head` (only their `<meta>` and `<link>` tags show, never `http-equiv`), for verification and similar tags; nothing that hides or redirects the store's pages | §6.5 |
 | 2026-12-23 | Logos, internal apps only: an integration mark (the service's unaltered symbol with Shintro's official symbol, shown as connected) is allowed without the company's permission, under its brand guidelines; the service's logo alone still needs written permission. External apps unchanged: no other company's logo without permission, never Shintro's | §1.2, §1.7 |
 | 2026-12-29 | Internal apps' endpoints receive an outside service's own `Authorization` and `X-API-Key` and verify them; Shintro drops its own sign-ins, and no app asks anyone to send them | §10.3 |
+| 2026-12-31 | A private app may have any name and handle, "Shintro" included: it's for development or the store's own use and is never listed. App Store uploads keep the rule | §1.7 |
 | 2026-12-31 | Apps can ask to be linked to the job they do (payments, shipping, tax…) from their own screens; Shintro's dialog asks the merchant, who may skip it (then it opens again only from a click); no app links itself or changes Settings | §2.6 |
