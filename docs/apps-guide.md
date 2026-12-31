@@ -222,7 +222,8 @@ Every key is in the [app.json reference](#appjson-reference). The things that tr
   listing needs `privacy`.
 - Every app lists **all 8 lifecycle and privacy events** as post webhooks, with no `fields`.
 - A provider (`provides`) lists **every hook of its contract** (and whole optional groups), the
-  contract's scopes and its options (payments: `currencies`).
+  contract's scopes and its options (payments: `currencies`). It works once the merchant links it: see
+  "Linking a provider app".
 
 ### Pricing (paid apps)
 
@@ -715,7 +716,7 @@ write: you get a 400 with its message (or a 502 or 503 when it failed).
 
 | Route | Needs | Does |
 |---|---|---|
-| `GET /shop` | any install | the store's name, currency, languages, `timezone` (IANA, `Europe/London`: the store's day for reports; `UTC` until the merchant sets one), its public `domain` and `url` (its live primary domain, else its Shintro address), and `domains`: every address it answers on (its Shintro one first, then its verified custom domains), for your framed pages' `frame-ancestors`; and `checks`, what a sales channel checks before listing the store: `password` (password protection on; never the password), `policies` (`refund`, `privacy`, `terms`, `shipping`, `contact`, `legal`: each `{ set, url }`, its page on the store), `payments` (per active market `{ market, handle, currency, ready }`: shoppers there can pay, by cash on delivery, bank transfer or a live payment app taking the market's currency; never which apps) |
+| `GET /shop` | any install | the store's name, currency, languages, `timezone` (IANA, `Europe/London`: the store's day for reports; `UTC` until the merchant sets one), its public `domain` and `url` (its live primary domain, else its Shintro address), and `domains`: every address it answers on (its Shintro one first, then its verified custom domains), for your framed pages' `frame-ancestors`; `jobs`, the jobs the merchant linked your app for (`["shipping"]`, empty until they do); and `checks`, what a sales channel checks before listing the store: `password` (password protection on; never the password), `policies` (`refund`, `privacy`, `terms`, `shipping`, `contact`, `legal`: each `{ set, url }`, its page on the store), `payments` (per active market `{ market, handle, currency, ready }`: shoppers there can pay, by cash on delivery, bank transfer or a live payment app taking the market's currency; never which apps) |
 | `GET /shipping` | `read_shipping` | the store's own shipping, as Settings › Shipping has it: `zones` (each `{ name, market, currency, converted, countries, rates }`; empty `countries`: every country no other zone has; `converted: true`: in the store's currency, converted at each market's rate) with `rates` `{ name, price, minWeight, maxWeight, minSubtotal, maxSubtotal, minDays, maxDays }` (minor units, grams, transit days; `null`: no limit); with no zones, `fallback` `{ name, price, freeOver }`, the one rate everywhere; `handlingDays` before an order ships (when delivery dates are on, else `null`). Courier apps' live rates are worked out at checkout and aren't listed |
 | `GET /markets` | `read_markets` | the store's markets, each with `addresses`: per language, the `prefix` its pages take (`""`, `/ar`, `/en-ae`) and its home `url` |
 | `GET /:resource`, `GET /:resource/:id` | read of it | `products`, `collections`, `media` (`read_products`), `inventory`, `locations` (`read_inventory`: their names for inventory's location ids), `purchaseOrders` (`read_inventory`: `number`, `status`, `supplier { _id, name, email }`, `locationId`, `lines` with `sku`, `quantity` and `cost`, `received` by variant id, `expectedAt`, `receivedAt`), `transfers` (`read_inventory`), `orders` (with `salesChannel`: `online-store`, `buy-button`, `headless` or `draft`; `locationId` when it's about one location; `risk` when a fraud and risk app rated it; B2B `company`, `paymentTerms` and `dueAt`, with `filters[company.id]` and `filters[dueAt][$lt]` for overdue ones), `drafts` (`read_orders`; `totals { currency, lines, subtotal, discountTotal, shippingTotal, taxTotal, taxIncluded, total }` as of its last save, as its hooks have them; a completed draft's order keeps its tags), `customers`, `companies`, `discounts`, `giftCards`, `blogs` and `articles` (`read_content`; `filters[blogId]`), `pages` (`read_content`: address `path`, `title`, `seo`, `markets`; never their content, never templates; `filters[path]`) and `redirects` (`read_content`: `from`, `to`); `filters[number]=1043` (orders, drafts `D1001`, purchase orders, transfers) and `search=` on orders and drafts find one by its number; `GET /products?channel=app:<your handle>` lists only the products on your sales channel (§7); products carry their page's `url`, and `?market=<handle>` (on lists and one product) keeps those the market sells, with that market's `url` and each variant's `marketPrice` `{ price, compareAtPrice }` in its currency (`market.currency`) |
@@ -1153,10 +1154,13 @@ it. Send with `parent.postMessage(message, "*")` and accept messages only when
 
 The dashboard sends:
 
-- `{ type: "init", theme, language, dir, store: { name }, screen, context }`: when the frame loads,
+- `{ type: "init", theme, language, dir, store: { name }, screen, context, jobs }`: when the frame loads,
   whenever the theme or language changes, and in reply to `init`. `context` is set in dialogs and
   cards: `{ page, ids, target? }` (the record's id, up to 250 selected ids, or none on a new record;
-  `target` in cards).
+  `target` in cards). `jobs` lists the jobs the store linked your app for (`["shipping"]`; §7, "Linking
+  a provider app").
+- `{ type: "linked", jobs, id?, ok? }`: the jobs changed (linked or unlinked anywhere in the dashboard), or the
+  answer to your `link` (then with its `id`, and `ok`: `true` when the merchant linked it, `false` when they skipped).
 - `{ type: "token", id, token }`: a fresh ID token, in reply to `token`.
 - `{ type: "save", id, context }`: a card with unsaved changes: the merchant clicked Save. Shintro
   saved its record first, so `context.ids` has its id (a new record's too). Save, then answer
@@ -1177,6 +1181,8 @@ Your page sends:
 | `{ type: "loading", loading }` | a spinner by the title |
 | `{ type: "navigate", to: { screen: "/path" } }` | opens another of your screens (listed in `screens`) |
 | `{ type: "navigate", to: { page, id } }` | opens a Shintro page: `order`, `product`, `customer`, `collection` or `draft-order`, by its 24-hex id |
+| `{ type: "navigate", to: { page: "settings", section } }` | opens Settings where a job your app provides is chosen (`section`: the job, `"shipping"`) |
+| `{ type: "link", job? }` | asks the merchant to link your app for a job it provides (all of them without `job`). Shintro shows its own dialog; the answer is `linked`. Send it from a click handler. An `error` when the app doesn't provide the job, or the person can't change the store's settings |
 | `{ type: "open", url, popup? }` | opens a page outside the dashboard: any `https` address, in a new tab (`popup: true`: a small window, for a sign-in). Send it from a click handler (an `error` otherwise). The page gets no opener and no referrer; a popup can close itself with `window.close()` (at the end of a sign-in) |
 | `{ type: "close" }` | closes a dialog |
 | `{ type: "resize", height }` | a dialog's or card's height, 120 to 2 000 px |
@@ -1184,6 +1190,33 @@ Your page sends:
 | `{ type: "saved", id }` | a card saved, in reply to `save` |
 | `{ type: "save-failed", id, message }` | a card couldn't save: the message shows, and the save bar stays |
 | `{ type: "reload" }` | a card or dialog changed the record (through the Admin API): the page fetches it again |
+
+### Linking a provider app
+
+An app with `provides` (payments, shipping, tax, confirmation …) does nothing until the merchant **links** it to
+the job: installing it isn't enough, and many merchants don't know that. Shintro tells them, with nothing to
+build: until it's linked, the app's page and the top of its screens show "Link <app> to start using it" with a
+**Link** button and **Later**. Link opens Shintro's own dialog, which says what changes, lets the merchant pick
+the markets, locations or channels where the job has them, and warns when it replaces another app.
+
+Add your own button where it helps, as the last step of your setup, once the account or keys work:
+
+```js
+// With the screen kit of the starter and the internal apps
+const button = h("button", { type: "button", className: "btn", onclick: async () => {
+  if (await kit.link("shipping")) button.remove() // false: skipped, or this person can't change settings
+} }, "Link to checkout")
+if (!kit.jobs.includes("shipping")) main.append(button) // in kit.ready: `jobs` comes with `init`
+
+// Without it
+parent.postMessage({ type: "link", id: "1", job: "shipping" }, "*") // from the click
+```
+
+- **The merchant decides.** An app can ask; only their click in Shintro's dialog links it. They may skip it, so
+  keep the rest of the app working, and don't ask again on every visit.
+- **Is it linked?** `jobs` in `init` and `linked` on a screen, `jobs` in `GET /shop` from your server. It lists a
+  job once it's linked in at least one market, location or channel. No event is sent when it changes.
+- A newly linked carrier or payment app comes last at checkout; the merchant drags it into place in Settings.
 
 ### A product card that saves with the page
 

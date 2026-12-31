@@ -64,6 +64,15 @@ const kit = {
   loading: (loading) => parent.postMessage({ type: "loading", loading }, "*"),
   // Opens a page outside the dashboard (an OAuth sign-in, your own site): call it in a click handler.
   open: (url, popup) => parent.postMessage({ type: "open", url: String(url), ...(popup ? { popup: true } : {}) }, "*"),
+  // The jobs the store linked the app for ("shipping"…): kept current; a "linked" event on window says when.
+  jobs: [],
+  // Asks Shintro to link the app for a job it provides ("shipping"), from a click handler. Shintro shows its
+  // own dialog; true once the merchant linked it, false when they skipped it (or can't change settings).
+  link: (job) => new Promise((resolve) => {
+    const id = "k" + (++seq);
+    asked.set(id, (answer) => resolve(answer.type === "linked" && answer.ok === true));
+    parent.postMessage({ type: "link", id, ...(job ? { job } : {}) }, "*");
+  }),
   // ISO 4217's digits (money.ts), never the browser's: Chrome says PKR has 0.
   digits: (currency) => MINOR_UNITS[String(currency).toUpperCase()] ?? 2,
   money(minor, currency) {
@@ -113,6 +122,7 @@ let started = false;
 addEventListener("message", (event) => {
   if (event.source !== parent) return;
   const data = event.data || {};
+  if (Array.isArray(data.jobs)) { kit.jobs = data.jobs; if (data.type === "linked" && !data.id) dispatchEvent(new Event("linked")); }
   if (data.id && asked.has(data.id)) { asked.get(data.id)(data); asked.delete(data.id); return; }
   if (data.type === "init") { apply(data.theme, data.language, data.dir); started = true; }
 });

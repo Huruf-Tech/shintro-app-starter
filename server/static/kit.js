@@ -11,6 +11,9 @@
  *   kit.api(path, { method, body })   this server's screen API (/api + path), JSON both ways
  *   kit.toast(text, error?)    kit.title(text)    kit.loading(on)
  *   kit.open(url, popup?)      a page outside the dashboard (OAuth sign-in), from a click handler
+ *   kit.link(job?)             asks to link the app for a job it provides ("shipping"), from a click handler: Shintro's
+ *                              own dialog; resolves true once linked, false when skipped
+ *   kit.jobs                   the jobs the store linked the app for; kit.on("linked", fn) says when they change
  *   kit.money(minor, currency) kit.date(iso)      kit.lang    kit.context ({ page, ids, target? } in cards and dialogs)
  *   kit.ready(fn)              called after every init (theme or language change): redraw strings there
  *   kit.on(type, fn)           other dashboard messages ("save", "discard" and "changed" in cards)
@@ -90,6 +93,14 @@ const kit = {
   loading: (loading) => kit.send({ type: "loading", loading }),
   // Opens a page outside the dashboard (an OAuth sign-in, your own site): call it in a click handler.
   open: (url, popup) => kit.send({ type: "open", url: String(url), ...(popup ? { popup: true } : {}) }),
+  jobs: [],
+  // Asks Shintro to link the app for a job it provides ("shipping"), from a click handler. Shintro shows its
+  // own dialog; true once the merchant linked it, false when they skipped it (or can't change settings).
+  link: (job) => new Promise((resolve) => {
+    const id = "k" + (++seq);
+    asked.set(id, (answer) => resolve(answer.type === "linked" && answer.ok === true));
+    parent.postMessage({ type: "link", id, ...(job ? { job } : {}) }, "*");
+  }),
   digits: (currency) => MINOR_UNITS[String(currency).toUpperCase()] ?? 2,
   money(minor, currency) {
     const digits = kit.digits(currency);
@@ -144,6 +155,7 @@ const init = (data) => {
 addEventListener("message", (event) => {
   if (event.source !== parent) return;
   const data = event.data || {};
+  if (Array.isArray(data.jobs)) kit.jobs = data.jobs;
   if (data.id && asked.has(data.id)) { asked.get(data.id)(data); asked.delete(data.id); return; }
   if (data.type === "init") init(data);
   else if (listeners.has(data.type)) listeners.get(data.type)(data);

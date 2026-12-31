@@ -78,6 +78,10 @@ In force since 2026-12-16. The decisions behind each rule are in §13.
 5. **No separate sign-up.** The app works with the merchant's Shintro sign-in. A separate account
    is only for connecting another service the merchant uses; if the app makes an account on its own
    service, the merchant can delete it, and uninstalling offers to.
+6. **Linking is the merchant's choice.** An app that takes payments, ships, calculates tax or does another job
+   works once the merchant links it. It may ask, with Shintro's own dialog (the guide's "Linking a provider
+   app"), and says honestly what works without it; it never claims to be linked when it isn't, blocks its other
+   features to force it, or asks again after a "not now" on every visit.
 
 ## 3. Security
 
@@ -400,3 +404,4 @@ the current version.
 | 2026-12-24 | App embeds may target `head` (only their `<meta>` and `<link>` tags show, never `http-equiv`), for verification and similar tags; nothing that hides or redirects the store's pages | §6.5 |
 | 2026-12-23 | Logos, internal apps only: an integration mark (the service's unaltered symbol with Shintro's official symbol, shown as connected) is allowed without the company's permission, under its brand guidelines; the service's logo alone still needs written permission. External apps unchanged: no other company's logo without permission, never Shintro's | §1.2, §1.7 |
 | 2026-12-29 | Internal apps' endpoints receive an outside service's own `Authorization` and `X-API-Key` and verify them; Shintro drops its own sign-ins, and no app asks anyone to send them | §10.3 |
+| 2026-12-31 | Apps can ask to be linked to the job they do (payments, shipping, tax…) from their own screens; Shintro's dialog asks the merchant, who may skip it; no app links itself | §2.6 |
