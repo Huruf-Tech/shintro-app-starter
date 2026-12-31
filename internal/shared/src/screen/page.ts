@@ -28,7 +28,8 @@ import { CSS } from "./styles.ts";
  * the install's id in addresses), `kit.origin` (the API's origin), `kit.lang`, `kit.money(minor,
  * currency)`, `kit.date(iso)`, `kit.number(n)`, `h(tag, attrs, ...children)`, `kit.header({ title,
  * description?, back?, actions? })` (the page header; `back` a function or a screen's path),
- * `kit.pager({ page, size, total?, more?, onPage })` (a list's Previous / Next), `kit.ready(fn)`, called after every
+ * `kit.linkStatus(el, job)` ("Linked", or "Not linked" and a Link app button, in the header; `kit.link(job)` asks
+ * from your own button), `kit.pager({ page, size, total?, more?, onPage })` (a list's Previous / Next), `kit.ready(fn)`, called after every
  * `init` (redraw the strings there), and for a save bar `kit.dirty()` (an edit that isn't typing,
  * e.g. a row added) and `kit.saved()` (after loading or saving).
  */

@@ -31,6 +31,12 @@ const ask = (message) => new Promise((resolve) => {
   parent.postMessage({ ...message, id }, "*");
   setTimeout(() => { if (asked.has(id)) { asked.delete(id); resolve(null); } }, 5000);
 });
+// The merchant takes as long as they like: no time limit, unlike \`ask\`.
+const askLink = (job) => new Promise((resolve) => {
+  const id = "k" + (++seq);
+  asked.set(id, resolve);
+  parent.postMessage({ type: "link", id, ...(job ? { job } : {}) }, "*");
+});
 const kit = {
   lang: (Q.get("language") || "en").split("-")[0],
   origin: new URL(location.href).origin,
@@ -68,11 +74,21 @@ const kit = {
   jobs: [],
   // Asks Shintro to link the app for a job it provides ("shipping"), from a click handler. Shintro shows its
   // own dialog; true once the merchant linked it, false when they skipped it (or can't change settings).
-  link: (job) => new Promise((resolve) => {
-    const id = "k" + (++seq);
-    asked.set(id, (answer) => resolve(answer.type === "linked" && answer.ok === true));
-    parent.postMessage({ type: "link", id, ...(job ? { job } : {}) }, "*");
-  }),
+  link: (job) => askLink(job).then((answer) => answer.type === "linked" && answer.ok === true),
+  // In \`el\` (a \`.row\`, hidden until the dashboard has said): "Linked", or "Not linked" and a Link app
+  // button, for a job the app provides. Kept current by itself: call it once.
+  linkStatus(el, job) {
+    const draw = () => {
+      el.hidden = !started;
+      const linked = kit.jobs.includes(job);
+      el.replaceChildren(h("span", { className: "badge " + (linked ? "success" : "warning") }, kit.t(linked ? "kit.linked" : "kit.notLinked")));
+      if (!linked) el.append(h("button", { type: "button", className: "btn sm", onclick: async () => {
+        if ((await askLink(job)).type === "error") kit.toast(kit.t("kit.cantLink"), true);
+      } }, kit.t("kit.link")));
+    };
+    kit.ready(draw);
+    addEventListener("linked", draw);
+  },
   // ISO 4217's digits (money.ts), never the browser's: Chrome says PKR has 0.
   digits: (currency) => MINOR_UNITS[String(currency).toUpperCase()] ?? 2,
   money(minor, currency) {
@@ -124,7 +140,7 @@ addEventListener("message", (event) => {
   const data = event.data || {};
   if (Array.isArray(data.jobs)) { kit.jobs = data.jobs; if (data.type === "linked" && !data.id) dispatchEvent(new Event("linked")); }
   if (data.id && asked.has(data.id)) { asked.get(data.id)(data); asked.delete(data.id); return; }
-  if (data.type === "init") { apply(data.theme, data.language, data.dir); started = true; }
+  if (data.type === "init") { started = true; apply(data.theme, data.language, data.dir); }
 });
 // The save bar, as the dashboard's: a \`<div class="bar">\` holding the Save button becomes "Unsaved
 // changes · Discard · Save" at the top, shown once something in <main> is edited (or \`kit.dirty()\`),
@@ -165,6 +181,10 @@ export const KIT_COPY: TCopy = {
     "kit.page": "Page {page}",
     "kit.previous": "Previous",
     "kit.next": "Next",
+    "kit.linked": "Linked",
+    "kit.notLinked": "Not linked",
+    "kit.link": "Link app",
+    "kit.cantLink": "Ask someone who can change the store's settings to link it.",
   },
   ar: {
     "kit.unsaved": "تغييرات غير محفوظة",
@@ -175,5 +195,9 @@ export const KIT_COPY: TCopy = {
     "kit.page": "صفحة {page}",
     "kit.previous": "السابق",
     "kit.next": "التالي",
+    "kit.linked": "مرتبط",
+    "kit.notLinked": "غير مرتبط",
+    "kit.link": "ربط التطبيق",
+    "kit.cantLink": "اطلب ربطه من شخص يمكنه تغيير إعدادات المتجر.",
   },
 };
