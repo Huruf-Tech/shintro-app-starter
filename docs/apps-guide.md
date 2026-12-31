@@ -1977,7 +1977,8 @@ never by the app.
      makes it once;
    - `db`: the app's own MongoDB, `collection(name)` with `find`, `findOne`, `countDocuments`,
      `insertOne`, `insertMany`, `updateOne`, `updateMany`, `deleteOne`, `deleteMany`, `createIndex`
-     (every filter and insert carries the call's store; no `aggregate`), plus `encrypt(text)` and
+     (every filter and insert carries the call's store; no `aggregate`; documents delete themselves with
+     `createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })`, one date field), plus `encrypt(text)` and
      `decrypt(sealed)` (AES-GCM bound to the app and store);
    - `signal` (aborts at the call's limit) and `log.info / warn / error`;
    - `signState(nonce)`: a signed `state` naming this store, for a provider that calls back to your

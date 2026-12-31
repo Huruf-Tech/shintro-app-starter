@@ -9166,7 +9166,7 @@ export type TStoreCollection<T extends Document> = {
   ): Promise<{ matched: number; modified: number }>;
   deleteOne(filter: Filter<T>): Promise<number>;
   deleteMany(filter?: Filter<T>): Promise<number>;
-  /** An index led by `tenant` (every query has it). */
+  /** An index led by `tenant` (every query has it); one with `expireAfterSeconds` is on its date field alone. */
   createIndex(
     keys: Record<string, 1 | -1>,
     options?: CreateIndexesOptions,
