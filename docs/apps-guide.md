@@ -1080,8 +1080,8 @@ page never does, and neither can read the other.
    3D Secure, in a frame of their own, which fails sandboxed) and has `allow="payment"` (Apple Pay
    and Google Pay in a frame on another origin). Its address carries `?sid=<install id>`: let only
    that install's store frame it, with `Content-Security-Policy: frame-ancestors` set to the store's
-   addresses (Shintro does this for internal apps: the store's `<id>.shintro.site` address and its
-   verified domains); an external app reads them from `GET /shop` (`domains`). Make its background
+   addresses (Shintro does this for internal apps: the store's `<id>.shintro.site` and
+   `<name>.shintro.site` addresses and its verified domains); an external app reads them from `GET /shop` (`domains`). Make its background
    transparent.
 4. **The bridge** (`postMessage`, your page ↔ `window.parent`). Say `hello` (`"*"` is fine: it
    carries nothing) until `init` comes, then use the origin `init` came from for everything, both
