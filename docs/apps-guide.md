@@ -1182,7 +1182,7 @@ Your page sends:
 | `{ type: "navigate", to: { screen: "/path" } }` | opens another of your screens (listed in `screens`) |
 | `{ type: "navigate", to: { page, id } }` | opens a Shintro page: `order`, `product`, `customer`, `collection` or `draft-order`, by its 24-hex id |
 | `{ type: "navigate", to: { page: "settings", section } }` | opens Settings where a job your app provides is chosen (`section`: the job, `"shipping"`) |
-| `{ type: "link", job? }` | asks the merchant to link your app for a job it provides (all of them without `job`). Shintro shows its own dialog; the answer is `linked`. Send it from a click handler. An `error` when the app doesn't provide the job, or the person can't change the store's settings |
+| `{ type: "link", job? }` | asks the merchant to link your app for a job it provides (all of them without `job`). Shintro shows its own dialog; the answer is `linked`. Send it any time from a screen (without a click it opens once, never again after a Not now); from a card or a dialog, only from a click handler. An `error` when the app doesn't provide the job, or the person can't change the store's settings |
 | `{ type: "open", url, popup? }` | opens a page outside the dashboard: any `https` address, in a new tab (`popup: true`: a small window, for a sign-in). Send it from a click handler (an `error` otherwise). The page gets no opener and no referrer; a popup can close itself with `window.close()` (at the end of a sign-in) |
 | `{ type: "close" }` | closes a dialog |
 | `{ type: "resize", height }` | a dialog's or card's height, 120 to 2 000 px |
@@ -1194,27 +1194,36 @@ Your page sends:
 ### Linking a provider app
 
 An app with `provides` (payments, shipping, tax, confirmation …) does nothing until the merchant **links** it to
-the job: installing it isn't enough, and many merchants don't know that. **Telling them is your app's part**, in
-your own design: a button, an alert or a setup step on your screens. Shintro adds nothing to them. Your button
-opens Shintro's own dialog, which says what changes, lets the merchant pick the markets, locations or channels
-where the job has them, and warns when it replaces another app. (The app's page in the dashboard also has
-**Link app** beside each job.)
+the job: installing it isn't enough, and many merchants don't know that. **Your app asks, Shintro does the rest:**
+call `kit.link(job)` and Shintro's own dialog opens over your screen. It says what changes, lets the merchant pick
+the markets, locations or channels where the job has them, and warns when it replaces another app. Only their
+yes links the app: never build a dialog of your own for it, and an app can't link itself or change Settings.
+Your screen may say it isn't linked yet, with a button that calls `kit.link`.
+(The app's page in the dashboard also has **Link app** beside each job.)
 
-A good place is the last step of your setup, once the account or keys work:
+Ask once your app is ready to work, for example when its account or keys are saved:
 
 ```js
 // With the screen kit of the starter and the internal apps
-const button = h("button", { type: "button", className: "btn", onclick: async () => {
-  if (await kit.link("shipping")) button.remove() // false: skipped, or this person can't change settings
-} }, "Link to checkout")
-if (!kit.jobs.includes("shipping")) main.append(button) // in kit.ready: `jobs` comes with `init`
+const linked = await kit.link("shipping") // false: Not now, or this person can't change settings
+kit.jobs.includes("shipping") // whether it's linked, once `init` has come (kit.ready)
+
+// An alert on your screen while it isn't linked, with a button that asks
+const alert = h("div", { className: "alert", role: "status" },
+  h("span", {}, "Shoppers can't pick this courier at checkout yet."),
+  h("button", { type: "button", className: "btn sm", onclick: () => kit.link("shipping") }, "Link"))
+const show = () => { alert.hidden = kit.jobs.includes("shipping") }
+kit.ready(show)
+addEventListener("linked", show) // in the starter's server/static/kit.js: kit.on("linked", show)
+document.querySelector("main").prepend(alert)
 
 // Without it
-parent.postMessage({ type: "link", id: "1", job: "shipping" }, "*") // from the click
+parent.postMessage({ type: "link", id: "1", job: "shipping" }, "*")
 ```
 
-- **The merchant decides.** An app can ask; only their click in Shintro's dialog links it. They may skip it, so
-  keep the rest of the app working, and don't ask again on every visit.
+- **The merchant decides.** They may skip it, so keep the rest of the app working. After a **Not now**, asking by
+  itself answers `false` with no dialog on that device; a click on a button of yours always opens it again.
+  Already linked: it answers `true` with no dialog.
 - **Is it linked?** `jobs` in `init` and `linked` on a screen, `jobs` in `GET /shop` from your server. It lists a
   job once it's linked in at least one market, location or channel. No event is sent when it changes.
 - A newly linked carrier or payment app comes last at checkout; the merchant drags it into place in Settings.

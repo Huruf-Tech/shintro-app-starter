@@ -11,7 +11,7 @@
  *   kit.api(path, { method, body })   this server's screen API (/api + path), JSON both ways
  *   kit.toast(text, error?)    kit.title(text)    kit.loading(on)
  *   kit.open(url, popup?)      a page outside the dashboard (OAuth sign-in), from a click handler
- *   kit.link(job?)             asks to link the app for a job it provides ("shipping"), from a click handler: Shintro's
+ *   kit.link(job?)             asks the merchant to link the app for a job it provides ("shipping"), any time: Shintro's
  *                              own dialog; resolves true once linked, false when skipped
  *   kit.jobs                   the jobs the store linked the app for; kit.on("linked", fn) says when they change
  *   kit.money(minor, currency) kit.date(iso)      kit.lang    kit.context ({ page, ids, target? } in cards and dialogs)
@@ -94,8 +94,9 @@ const kit = {
   // Opens a page outside the dashboard (an OAuth sign-in, your own site): call it in a click handler.
   open: (url, popup) => kit.send({ type: "open", url: String(url), ...(popup ? { popup: true } : {}) }),
   jobs: [],
-  // Asks Shintro to link the app for a job it provides ("shipping"), from a click handler. Shintro shows its
-  // own dialog; true once the merchant linked it, false when they skipped it (or can't change settings).
+  // Asks the merchant to link the app for a job it provides ("shipping"), in Shintro's own dialog; only their yes
+  // links it. True once linked; false when they said Not now, or can't change settings. Call it any time: without a
+  // click it opens once (never again after a Not now), from your own button always.
   link: (job) => new Promise((resolve) => {
     const id = "k" + (++seq);
     asked.set(id, (answer) => resolve(answer.type === "linked" && answer.ok === true));

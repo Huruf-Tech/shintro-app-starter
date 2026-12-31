@@ -72,8 +72,9 @@ const kit = {
   open: (url, popup) => parent.postMessage({ type: "open", url: String(url), ...(popup ? { popup: true } : {}) }, "*"),
   // The jobs the store linked the app for ("shipping"…): kept current; a "linked" event on window says when.
   jobs: [],
-  // Asks Shintro to link the app for a job it provides ("shipping"), from a click handler. Shintro shows its
-  // own dialog; true once the merchant linked it, false when they skipped it (or can't change settings).
+  // Asks the merchant to link the app for a job it provides ("shipping"), in Shintro's own dialog; only their yes
+  // links it. True once linked; false when they said Not now, or can't change settings. Call it any time: without a
+  // click it opens once (never again after a Not now), from your own button always.
   link: (job) => askLink(job).then((answer) => answer.type === "linked" && answer.ok === true),
   // In \`el\` (a \`.row\`, hidden until the dashboard has said): "Linked", or "Not linked" and a Link app
   // button, for a job the app provides. Kept current by itself: call it once.
