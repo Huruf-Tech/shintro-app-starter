@@ -265,7 +265,8 @@ In force since 2026-12-16. The decisions behind each rule are in §13.
     the courier reports it won't be paid (refused items): only then does the app write it off
     (`rest: "not_collected"`). When the courier doesn't report it, the app leaves the order unpaid for
     staff, or marks it paid when the courier reports it delivered, but only if the merchant turned that
-    on in the app (off at install).
+    on in the app. It's off at install, unless Shintro has agreed with the developer that this app has
+    it on; its settings then show that it's on, and the merchant can turn it off.
 11. **Sponsored plan discounts: earned, and answered truthfully.** Any app can have one, but Shintro
     sets it up only under a contract with the developer, or for a paid app that shares its earnings with
     Shintro. Installing never qualifies a store: at each renewal Shintro asks the app
@@ -406,5 +407,6 @@ the current version.
 | 2026-12-24 | App embeds may target `head` (only their `<meta>` and `<link>` tags show, never `http-equiv`), for verification and similar tags; nothing that hides or redirects the store's pages | §6.5 |
 | 2026-12-23 | Logos, internal apps only: an integration mark (the service's unaltered symbol with Shintro's official symbol, shown as connected) is allowed without the company's permission, under its brand guidelines; the service's logo alone still needs written permission. External apps unchanged: no other company's logo without permission, never Shintro's | §1.2, §1.7 |
 | 2026-12-29 | Internal apps' endpoints receive an outside service's own `Authorization` and `X-API-Key` and verify them; Shintro drops its own sign-ins, and no app asks anyone to send them | §10.3 |
+| 2026-12-31 | Marking cash on delivery orders paid on delivery stays off at install, except in an app Shintro has agreed may have it on; its settings show it and the merchant can turn it off | §7.10 |
 | 2026-12-31 | A private app may have any name and handle, "Shintro" included: it's for development or the store's own use and is never listed. App Store uploads keep the rule | §1.7 |
 | 2026-12-31 | Apps can ask to be linked to the job they do (payments, shipping, tax…) from their own screens; Shintro's dialog asks the merchant, who may skip it (then it opens again only from a click); no app links itself or changes Settings | §2.6 |

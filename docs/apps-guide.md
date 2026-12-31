@@ -1653,8 +1653,8 @@ can be linked at once.
     the same event isn't counted again.
   - If your courier's system doesn't report collections, send nothing: the order stays unpaid and staff
     record the cash (they're asked the amount and the rest too). Or offer the merchant a setting, off at
-    install, to mark it paid when it's delivered: `POST /orders/:id/pay` without `collected` (paid in
-    full) after the delivered event (app policy §7.10).
+    install unless Shintro agreed otherwise for your app, to mark it paid when it's delivered:
+    `POST /orders/:id/pay` without `collected` (paid in full) after the delivered event (app policy §7.10).
   - `collected` on any status other than `delivered`, or `rest` without `collected`, is `400`; without
     the scope it's `403` (nothing is recorded).
 - **Transfers** (stock moved between the store's locations): add the optional groups
