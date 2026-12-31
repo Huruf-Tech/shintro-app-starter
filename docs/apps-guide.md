@@ -1194,12 +1194,13 @@ Your page sends:
 ### Linking a provider app
 
 An app with `provides` (payments, shipping, tax, confirmation …) does nothing until the merchant **links** it to
-the job: installing it isn't enough, and many merchants don't know that. Shintro tells them, with nothing to
-build: until it's linked, the app's page and the top of its screens show "Link <app> to start using it" with a
-**Link** button and **Later**. Link opens Shintro's own dialog, which says what changes, lets the merchant pick
-the markets, locations or channels where the job has them, and warns when it replaces another app.
+the job: installing it isn't enough, and many merchants don't know that. **Telling them is your app's part**, in
+your own design: a button, an alert or a setup step on your screens. Shintro adds nothing to them. Your button
+opens Shintro's own dialog, which says what changes, lets the merchant pick the markets, locations or channels
+where the job has them, and warns when it replaces another app. (The app's page in the dashboard also has
+**Link app** beside each job.)
 
-Add your own button where it helps, as the last step of your setup, once the account or keys work:
+A good place is the last step of your setup, once the account or keys work:
 
 ```js
 // With the screen kit of the starter and the internal apps
