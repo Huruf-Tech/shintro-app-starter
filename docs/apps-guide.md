@@ -1929,7 +1929,7 @@ arrives, may run several at once on different machines, and stops it when idle. 
 | On its own server | In an internal app |
 |---|---|
 | Deno KV, SQLite, files, a disk or volume | `ctx.db`: the app's own collections, every query already scoped to the store (`createIndex` for what it looks up) |
-| Environment variables, `.env`, config files | The app's settings in `ctx.db`, entered by the merchant on its settings screen; secrets sealed with `ctx.db.encrypt` (bound to the app and store) |
+| Environment variables, `.env`, config files | The app's settings in `ctx.db`, entered by the merchant on its settings screen; secrets sealed with `ctx.db.encrypt` (bound to the app and store). One value for every store: the app's own variables, `ctx.env` |
 | A job queue, `kv.enqueue`, workers, retries | The work in the hook itself: a post hook that throws is retried by Shintro (with backoff), so make each step safe to run twice |
 | Timers, `setTimeout`, cron, delayed jobs | None. Work that waits runs when something happens (a hook), or when the merchant opens the app's screen; a long job (a catalogue sync) runs from its screen page by page |
 | An in-memory cache or a counter between calls | Read it again (Shintro's calls are fast), or keep it in `ctx.db` |
@@ -1986,6 +1986,9 @@ never by the app.
    - `signState(nonce)`: a signed `state` naming this store, for a provider that calls back to your
      shared address (below, and "Signing in to another service (OAuth)"); `nonce` is 8 to 128 of
      `A-Z a-z 0-9 _ -`, your random part to keep and check once; it expires in 10 minutes;
+   - `env`: the app's own variables (`ctx.env?.NAME`), set by Shintro's admins on its page in Platform ›
+     Apps, sealed, and sent to this app only; a change applies within 10 seconds. Never log or show one.
+     Not for a store's keys: those are the merchant's (below);
    - hooks: `ctx.event` (the envelope without `data`); endpoints: `ctx.shared` (reached through the
      shared address); the screen API: `ctx.staff`, `ctx.full`; the proxy: `ctx.customer`.
 
@@ -2002,7 +2005,7 @@ never by the app.
 4. **The registry:** add `["<handle>", new URL("./<handle>/worker.ts", import.meta.url)]` to
    `INTERNAL_APPS` in `apps/registry.ts`. An upload naming an unregistered `shintro://` handle is
    refused, so a zip can never load code that isn't in the repo.
-5. **Shintro's server setup** (not the app's: an app reads no environment variables; Platform › Env
+5. **Shintro's server setup** (not the app's: an app never reads Shintro's variables; Platform › Env
    or the process env): `APP_<HANDLE>_DATABASE_URL` (`-` becomes `_`; unset in
    development: the main server's `shintro-app-<handle>` database), `APP_WORKER_DB_POOL` (1 to 10,
    default 3), `APP_WORKER_IDLE_MS` (default 10 minutes), and `APPS_MASTER_KEY` (process env only:
@@ -2016,7 +2019,8 @@ never by the app.
 
 ### Settings and credentials (internal apps)
 
-An internal app has no env, files or Shintro-held accounts of its own: everything a store connects with
+An internal app has no files, no access to Shintro's env and no Shintro-held accounts (the one exception, a
+sign-in client registered by Shintro, is in app policy §9.3: its secret goes in `ctx.env`): everything a store connects with
 (an API key, an access token, an account or pixel id) is the merchant's, entered on the app's settings
 screen, per store. Nothing new is needed for it; every app here does it the same way:
 

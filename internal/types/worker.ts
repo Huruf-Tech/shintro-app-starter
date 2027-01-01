@@ -9198,6 +9198,11 @@ export type TContext = {
    * and carries `nonce` (8 to 128 of A-Z a-z 0-9 _ -), the random part the app keeps and checks once.
    */
   signState(nonce: string): Promise<string>;
+  /**
+   * The app's own variables, set by Shintro's admins on its page in Platform › Apps (never Shintro's, nor
+   * another app's). Empty when none are set. Never log or show a secret one.
+   */
+  env?: Record<string, string>;
 };
 
 /** A hook's delivery (its id, topic, phase, version, store, time, test mode), without the data. */

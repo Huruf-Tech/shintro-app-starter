@@ -307,14 +307,20 @@ In force since 2026-12-16. The decisions behind each rule are in §13.
 Apps that run inside Shintro (`apps/<handle>/`, `"url": "shintro://<handle>"`) follow everything
 above, and:
 
-1. **Stateless.** No server of their own, no file, disk, volume or local database, no environment
-   variables and no state kept in memory between calls. What they keep is in their own database
+1. **Stateless.** No server of their own, no file, disk, volume or local database, no access to
+   Shintro's environment variables (only the app's own, set by Shintro's admins on its page) and no state kept in memory between calls. What they keep is in their own database
    (`ctx.db`, scoped to the store), secrets sealed with `ctx.db.encrypt`.
 2. **No background work.** No queues, timers, scheduled or delayed jobs. Work happens in hooks (whose
    retries Shintro runs), endpoints and screens; long work runs from the app's screen page by page.
    Every call finishes within its limit (10 seconds; hooks their own, shorter ones).
 3. **Credentials from the merchant.** Each store's keys are entered on the app's settings screen; no
-   Shintro-held accounts.
+   Shintro-held accounts. The one exception is a sign-in client (OAuth) registered by Shintro, so
+   merchants connect their own account without registering a client, and only when Shintro's owner has
+   agreed to it for that app. Each merchant still signs in to their own account and approves the access.
+   Its secret is one of the app's own variables (`ctx.env`), sealed and readable by that app alone,
+   which never copies, logs or shows it. The access asked for is the least the app needs, and the service has verified the
+   client before it's open to every store. Disconnecting a store deletes its sign-in and never ends the
+   merchant's other connections; the app says where to remove the access at the service.
 4. **Network only to `csp.connect`.** The services the app works with, listed in its manifest.
 5. **The standard layout and kits.** `src/` (`app.ts`, `client.ts`, `hooks.ts`, `endpoints.ts`,
    `settings.ts`, `screens.ts`, `types.ts`), `worker.ts` only attaches the app, `package/`, a short
@@ -387,6 +393,7 @@ the current version.
 | 2026-12-15 | Marketing consent from apps only for new customers through the app's own form, recorded with its source | §5.2 |
 | 2026-12-15 | Gift cards from apps: owner-approved scope, at most 100 a day per app and store | §7.3 |
 | 2026-12-16 | Apps re-subscribe only customers they unsubscribed themselves; SMS consent separate from email | §5.2, §5.3 |
+| 2027-01-01 | An internal app may use a sign-in client registered by Shintro when Shintro's owner agrees to it: the secret only in the app's own variables, set by admins and never Shintro's environment, least access, verified by the service before every store can use it, disconnecting one store never ends the others | §9.1, §9.3 |
 | 2026-12-16 | Internal apps are stateless (no volumes, files, local database or environment variables) | §9.1 |
 | 2026-12-16 | Apps from developers' repositories are audited against this policy before they become internal apps | §9.6 |
 | 2026-12-16 | Existing customers confirm marketing through Shintro's own email, asked by the app; money endpoints take an `Idempotency-Key`; optional permissions that move money start unticked at install | §5.2, §3.10, §2 |
