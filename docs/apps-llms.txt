@@ -878,6 +878,7 @@ What each resource's answers can hold (`reads`); every other field is store or o
 - contentTypes[].fields[].label: string length 1–60 (Write a t: key as t:<letters, digits, _ . ->). The field's label.
 - contentTypes[].fields[].type: "text" | "textarea" | "number" | "image" | "link" | "toggle" | "color". The field's type.
 - contentTypes[].fields[].private?: boolean. Never shown on the store (an email from a form).
+- contentTypes[].fields[].required?: boolean. A store form can't be sent without it; spaces alone don't count.
 - contentTypes[].acceptsSubmissions?: boolean. Shoppers can send entries from a store form (`content:create`), waiting for approval.
 - metafields?: list of objects (≤ 50). Typed app fields on records, stored as `<record>.app.<handle>.<key>`.
 - metafields[].owner: "product" | "customer" | "order" | "collection". The record type.

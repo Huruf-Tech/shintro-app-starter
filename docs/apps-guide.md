@@ -193,7 +193,7 @@ runs on upload and lists every finding with its rule, file, line and fix.
     "key": "review",
     "name": "t:types.review",
     "fields": [
-      { "key": "rating", "label": "t:fields.rating", "type": "number" },
+      { "key": "rating", "label": "t:fields.rating", "type": "number", "required": true },
       { "key": "body", "label": "t:fields.body", "type": "textarea" }
     ],
     "acceptsSubmissions": true
@@ -1172,7 +1172,8 @@ The dashboard sends:
 - `{ type: "discard" }`: a card: the merchant discarded their changes.
 - `{ type: "changed", context }`: a card: its record changed on the page (marked paid, refunded,
   cancelled, fulfilled or saved). Load what you show again.
-- `{ type: "error", id, for, message }`: a refused request.
+- `{ type: "error", id, for, message, code? }`: a refused request. `code: "job"` on a `link`: the installed
+  version doesn't provide that job.
 
 Your page sends:
 
@@ -1841,7 +1842,8 @@ the visitor id and attribution need analytics or marketing. Never show a banner 
 - **Content types** (`contentTypes`): your own data types and entries (reviews, testimonials),
   read and written through `/content/<key>/entries` and queried by blocks. Made on install, deleted
   with their entries on uninstall. `acceptsSubmissions` lets a store form post entries
-  (`content:create`), waiting for approval.
+  (`content:create`), waiting for approval. Shintro trims what shoppers send and refuses a form
+  without a field you marked `"required": true`; a field of spaces counts as empty.
 - **Metafields** (`metafields`): typed fields of yours on products, customers, orders and
   collections, set with `PUT /metafields` and read by blocks; deleted on uninstall.
 - **Install data:** up to 16 KB of JSON per install (`GET/PUT /install-data`); blocks and pixels see
@@ -17086,6 +17088,7 @@ field of it is `store` or `order` data; the never-readable ones reach no app.
 | `contentTypes[].fields[].label` | string length 1–60 (Write a t: key as t:<letters, digits, _ . ->) | yes | The field's label. |
 | `contentTypes[].fields[].type` | "text" \| "textarea" \| "number" \| "image" \| "link" \| "toggle" \| "color" | yes | The field's type. |
 | `contentTypes[].fields[].private` | boolean |  | Never shown on the store (an email from a form). |
+| `contentTypes[].fields[].required` | boolean |  | A store form can't be sent without it; spaces alone don't count. |
 | `contentTypes[].acceptsSubmissions` | boolean |  | Shoppers can send entries from a store form (`content:create`), waiting for approval. |
 | `metafields` | list of objects (≤ 50) |  | Typed app fields on records, stored as `<record>.app.<handle>.<key>`. |
 | `metafields[].owner` | "product" \| "customer" \| "order" \| "collection" | yes | The record type. |

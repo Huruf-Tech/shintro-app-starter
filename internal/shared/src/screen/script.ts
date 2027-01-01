@@ -84,7 +84,9 @@ const kit = {
       const linked = kit.jobs.includes(job);
       el.replaceChildren(h("span", { className: "badge " + (linked ? "success" : "warning") }, kit.t(linked ? "kit.linked" : "kit.notLinked")));
       if (!linked) el.append(h("button", { type: "button", className: "btn sm", onclick: async () => {
-        if ((await askLink(job)).type === "error") kit.toast(kit.t("kit.cantLink"), true);
+        const answer = await askLink(job);
+        // "job": the installed version doesn't provide it (an older one); else this person may not link.
+        if (answer.type === "error") kit.toast(kit.t(answer.code === "job" ? "kit.linkUpdate" : "kit.cantLink"), true);
       } }, kit.t("kit.link")));
     };
     kit.ready(draw);
@@ -186,6 +188,7 @@ export const KIT_COPY: TCopy = {
     "kit.notLinked": "Not linked",
     "kit.link": "Link app",
     "kit.cantLink": "Ask someone who can change the store's settings to link it.",
+    "kit.linkUpdate": "This version of the app can't be linked. Update the app first.",
   },
   ar: {
     "kit.unsaved": "تغييرات غير محفوظة",
@@ -200,5 +203,6 @@ export const KIT_COPY: TCopy = {
     "kit.notLinked": "غير مرتبط",
     "kit.link": "ربط التطبيق",
     "kit.cantLink": "اطلب ربطه من شخص يمكنه تغيير إعدادات المتجر.",
+    "kit.linkUpdate": "لا يمكن ربط هذا الإصدار من التطبيق. حدّث التطبيق أولًا.",
   },
 };
