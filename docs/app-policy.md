@@ -245,6 +245,8 @@ In force since 2026-12-16. The decisions behind each rule are in §13.
 5. **Real orders, real money.** A payment app never answers a real (not test) order as paid through
    a gateway's sandbox or test keys: it declines to start and says so. It answers paid only for the
    amount and currency asked, and a discount applied at the gateway counts as paying less.
+   Until it can take real payments in a store (no keys yet, or test keys), it says so with
+   `ready: false` (the app guide, `PUT /checkout`), so checkout doesn't offer it.
 6. **Easy to leave.** Cancelling a paid app or uninstalling it is never hidden, slowed down or made
    to depend on contacting support, and uninstalling leaves nothing of the app behind (§4.4).
 7. **Every charge in the listing.** All fees, usage charges and their caps are in the listing and in
@@ -422,3 +424,4 @@ the current version.
 | 2026-12-31 | Marking cash on delivery orders paid on delivery stays off at install, except in an app Shintro has agreed may have it on; its settings show it and the merchant can turn it off | §7.10 |
 | 2026-12-31 | A private app may have any name and handle, "Shintro" included: it's for development or the store's own use and is never listed. App Store uploads keep the rule | §1.7 |
 | 2026-12-31 | Apps can ask to be linked to the job they do (payments, shipping, tax…) from their own screens; Shintro's dialog asks the merchant, who may skip it (then it opens again only from a click); no app links itself or changes Settings | §2.6 |
+| 2027-01-01 | A payment app says when it can't take real payments in a store yet, so checkout doesn't offer it | §7.5 |

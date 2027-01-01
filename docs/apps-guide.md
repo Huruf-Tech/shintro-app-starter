@@ -771,7 +771,7 @@ write: you get a 400 with its message (or a 502 or 503 when it failed).
 | `GET/PUT /install-data` | your own | up to 16 KB of JSON per install |
 | `GET /billing` | your own | the price this store approved, its period, usage so far (`charged: false`: none) |
 | `POST /billing/usage` `{ amount, description, key }` | your own | usage in the store's billing currency's minor units; `key` (8–80 of `A-Za-z0-9_.:-`) makes it once; 422 `cap_reached` past the approved monthly cap |
-| `PUT /checkout` `{ on, config? }` | your own | which of your checkout embeds are on (`payment.method`, `form.header`, `shipping.rate`), and their public settings (§7) |
+| `PUT /checkout` `{ on, config?, ready? }` | your own | which of your checkout embeds are on (`payment.method`, `form.header`, `shipping.rate`), and their public settings (§7). Payment apps: `ready: false` while you can't take live payments in this store (no keys yet), so checkout doesn't offer you outside test mode; `true` once you can. Each call replaces the last, so send `ready` every time; left out, you're offered |
 | `POST /shipments/:trackingNumber/events` `{ id, status, at, message?, location? }` | `write_fulfillments` for orders; none for transfers | a delivery update for a shipment you booked (§12) |
 | `GET /payments/sessions/:id` | `write_payments` | a payment session of yours |
 | `POST /payments/sessions/:id/resolve` `{ reference?, amount?, currency? }` | `write_payments` | paid (§11) |
