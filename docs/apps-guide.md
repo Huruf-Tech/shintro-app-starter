@@ -1994,6 +1994,17 @@ never by the app.
      `A-Z a-z 0-9 _ -`, your random part to keep and check once; it expires in 10 minutes;
    - `env`: the app's own variables (`ctx.env?.NAME`), set by Shintro's admins on its page in Platform ›
      Apps, sealed, and sent to this app only; a change applies within 10 seconds. Never log or show one.
+     List each one the code reads in `app.json`, so the admin sees what to set when they upload the app
+     and on its page (`app:pack` refuses an app that reads one it doesn't list):
+
+     ```json
+     "env": [
+       { "name": "SERVICE_CLIENT_ID", "description": "The OAuth client's ID, from the service's developer console." },
+       { "name": "SERVICE_REGION", "description": "eu or us. Without it, us.", "required": false }
+     ]
+     ```
+
+     One that isn't set is absent: say on the app's screen that it isn't set up yet, never fail.
      Not for a store's keys: those are the merchant's (below);
    - hooks: `ctx.event` (the envelope without `data`); endpoints: `ctx.shared` (reached through the
      shared address); the screen API: `ctx.staff`, `ctx.full`; the proxy: `ctx.customer`.
@@ -17149,6 +17160,10 @@ field of it is `store` or `order` data; the never-readable ones reach no app.
 | `csp.script` | list of string length ≤ 300 (≤ 10 items) |  | Outside scripts its storefront scripts load (an ad network's, a chat widget's), checked in app review and shown on the install screen. `https://*.example.com` covers its subdomains. |
 | `csp.frame` | list of string length ≤ 300 (≤ 10 items) |  | Pages its storefront scripts show in a frame (a chat widget's), shown on the install screen. Wildcard subdomains as in `csp.script`. |
 | `cookies` | list of string /^[A-Za-z0-9_.-]{1,64}$/ (Shintro's own cookies (shintro…) and __Host- / __Secure- names aren't an app's) (≤ 10 items) |  | First-party cookies its scripts or pixels set (`_fbp`; pixels with `shintro.browser.cookie.set`), never `shintro…`, `__Host-` or `__Secure-`: with marketing consent, orders keep them as `attribution.cookies.<handle>` and its pixels' events carry them as `context.cookies`. |
+| `env` | list of objects (≤ 30) |  | Internal apps only: every variable of its own the code reads (`ctx.env`), so Shintro's admins see what to set when they upload it and on its page. Names and descriptions, never a value. |
+| `env[].name` | string /^[A-Z][A-Z0-9_]{0,63}$/ | yes | As the code reads it (`SERVICE_CLIENT_ID`). |
+| `env[].description` | string length 1–300 | yes | For the admin: what it is, where to get it, its format. Plain English. |
+| `env[].required` | boolean |  | `false` when the app works without it. |
 <!-- /generated:manifest -->
 
 ### App check rules

@@ -43,7 +43,10 @@ imports reach the real runtime, so a folder that type-checks here type-checks th
   store, plus `encrypt` / `decrypt`), `signal`, `log`; `event` in hooks, `staff` in the screen API, `customer` in the
   proxy.
 - **Credentials are the merchant's**, entered on the settings screen and sealed with `ctx.db.encrypt`
-  (`src/settings.ts`). There's no env, no file access and no account of Shintro's.
+  (`src/settings.ts`). There's no access to Shintro's env, no file access and no account of Shintro's.
+- **Its own variables** (`ctx.env?.NAME`, one value for every store) are set by Shintro's admins on its page in
+  Platform › Apps. List every one the code reads in `app.json`'s `env` (`name`, `description`, `required`), so they
+  see what to set when they upload it.
 - **Network**: only the origins in app.json `csp.connect`.
 - **Every call has 10 seconds** and nothing runs on its own: never background, scheduled or delayed jobs. Keep a service
   in step with post hooks (queued and retried: throw to retry), endpoints and screens.

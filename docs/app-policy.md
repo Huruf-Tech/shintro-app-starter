@@ -310,6 +310,10 @@ above, and:
 1. **Stateless.** No server of their own, no file, disk, volume or local database, no access to
    Shintro's environment variables (only the app's own, set by Shintro's admins on its page) and no state kept in memory between calls. What they keep is in their own database
    (`ctx.db`, scoped to the store), secrets sealed with `ctx.db.encrypt`.
+   Every variable the code reads is listed in `app.json`'s `env`: its name, a description that tells
+   the admin what it is and where to get it, and `"required": false` when the app works without it.
+   The admin sees the list when the app is uploaded and on its page. Never a value, in the manifest or
+   anywhere in the code; with a required one missing, the app says it isn't set up yet and nothing breaks.
 2. **No background work.** No queues, timers, scheduled or delayed jobs. Work happens in hooks (whose
    retries Shintro runs), endpoints and screens; long work runs from the app's screen page by page.
    Every call finishes within its limit (10 seconds; hooks their own, shorter ones).
@@ -394,7 +398,8 @@ the current version.
 | 2026-12-15 | Gift cards from apps: owner-approved scope, at most 100 a day per app and store | §7.3 |
 | 2026-12-16 | Apps re-subscribe only customers they unsubscribed themselves; SMS consent separate from email | §5.2, §5.3 |
 | 2027-01-01 | An internal app may use a sign-in client registered by Shintro when Shintro's owner agrees to it: the secret only in the app's own variables, set by admins and never Shintro's environment, least access, verified by the service before every store can use it, disconnecting one store never ends the others | §9.1, §9.3 |
-| 2026-12-16 | Internal apps are stateless (no volumes, files, local database or environment variables) | §9.1 |
+| 2027-01-01 | An internal app lists every variable it reads in its manifest (`env`: name, description, required or not), so the admin sees what to set when uploading it | §9.1 |
+| 2026-12-16 | Internal apps are stateless (no volumes, files, local database or access to Shintro's environment variables) | §9.1 |
 | 2026-12-16 | Apps from developers' repositories are audited against this policy before they become internal apps | §9.6 |
 | 2026-12-16 | Existing customers confirm marketing through Shintro's own email, asked by the app; money endpoints take an `Idempotency-Key`; optional permissions that move money start unticked at install | §5.2, §3.10, §2 |
 | 2026-12-17 | No abusive content (hate, harassment, threats, extremism, graphic violence, sexual content involving minors or shared without consent, self-harm, harmful scams and misinformation); content others post is moderated and reportable; no bullying, and no marketing to children | §6.4, §10.11, §10.12 |
