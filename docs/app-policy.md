@@ -22,20 +22,31 @@ In force since 2026-12-16. The decisions behind each rule are in §13.
    them.
 2. **Its own name and logo.** An app never uses another company's name or logo in a way that
    suggests that company made or endorses it. "Chat for <Service>" or "<Service> Chat by <developer>"
-   describes what it works with; using the company's logo as the app's icon needs that company's
-   written permission. Never Shintro's name or logo as if the app were Shintro's, unless it is.
+   describes what it works with. Never Shintro's name or logo as if the app were Shintro's, unless it is.
    The same goes for its handle (the app's id): another company's name or trademark is never the
    handle, nor how it starts, unless the developer is that company.
-   **Internal apps only** (Shintro's own, running inside Shintro): the icon may be an **integration
-   mark**, the service's symbol together with Shintro's, shown as the two connected (side by side,
-   joined, or one as a small badge on the other's corner), to say what it connects. Then:
-   - the service's symbol is its own, unaltered (no redrawing, stretching or recolouring beyond what
-     the company's brand guidelines allow) and used as those guidelines allow for integrations;
-   - Shintro's symbol is the official one (shintro.com/brand), never its full wordmark;
-   - it's changed when the company asks.
-   The service's logo alone, or changed into the app's own logo, still needs that company's written
-   permission. External apps follow the rule above: no other company's logo without its written
-   permission, and never Shintro's (§1.7).
+   The logo (`assets/logo.svg`). These rules are for **every app, external and internal**; the
+   [logo guide](https://shintro.com/app-logo/) shows them with examples:
+   - **Every app: exactly 1024 × 1024 px** (an SVG with `width="1024" height="1024"` and
+     `viewBox="0 0 1024 1024"`), filled by the **symbol only**: no company or app name beside or under
+     it, and no transparent margin. The symbol touches the edges of the canvas; one that isn't
+     square keeps its proportions, is centred and touches two sides. A company without a symbol:
+     its official app icon.
+   - **Every app: a transparent background.** Only the symbol itself: no white or coloured background
+     behind it, and no frame, badge, shadow or margin added around it. (A
+     shape that is part of the official logo, such as a coloured square or circle, stays.) Shintro
+     decides how logos are shown (light or dark background, framed or not) and may change that style
+     at any time without a new version of the app.
+   - **Internal apps** (Shintro's own, running inside Shintro) may use the **official symbol** of the
+     company they connect to. It comes from the company's
+     official source, unaltered: no redrawing, stretching or recolouring, and nothing added to it,
+     Shintro's symbol included. It follows the company's brand guidelines, never claims the company
+     made or endorses the app, and is changed or removed when the company asks.
+   - **External apps never use another company's trademarked logo as their own logo.** They have their
+     own, customized logo, which may include that company's symbol as a part of it to show what the
+     app works with, as the company's brand guidelines allow. The app's own design must be what people
+     recognize: the symbol alone, or only recoloured or put on a background, is refused. A company's
+     own app uses its own logo (§1.6). Shintro's symbol is never part of it (§1.7).
 3. **One app, one purpose.** It doesn't hide features unrelated to its listing, and doesn't duplicate
    another app of the same developer to take more listing space.
 4. **No lookalikes.** No imitation of Shintro's dashboard, checkout or payment buttons to make
@@ -425,3 +436,4 @@ the current version.
 | 2026-12-31 | A private app may have any name and handle, "Shintro" included: it's for development or the store's own use and is never listed. App Store uploads keep the rule | §1.7 |
 | 2026-12-31 | Apps can ask to be linked to the job they do (payments, shipping, tax…) from their own screens; Shintro's dialog asks the merchant, who may skip it (then it opens again only from a click); no app links itself or changes Settings | §2.6 |
 | 2027-01-01 | A payment app says when it can't take real payments in a store yet, so checkout doesn't offer it | §7.5 |
+| 2027-01-01 | Logos: every app's is its symbol only, 1024 × 1024 px, touching the edges, on a transparent background, so Shintro chooses and can change how logos are shown; internal apps may use the official logo of the company they connect to, with nothing added; external apps never use another company's logo as theirs, only a customized logo that may include its symbol. Replaces the logo rules of 2026-12-15 and 2026-12-23 | §1.2 |

@@ -37,7 +37,7 @@ package/                  what you upload (zip it with `deno task pack`)
   embeds/<name>/          site-wide storefront widgets (same files)
   pixels/<name>.js        sandboxed analytics code
   locales/<lang>.json     store and listing text; <lang>.schema.json: editor labels
-  assets/logo.svg         required; also cover.svg, screenshots
+  assets/logo.svg         required (how to prepare it: https://shintro.com/app-logo/); also cover.svg, screenshots
 server/                   your server: Shintro calls it, and it calls Shintro
   main.ts                 the routes
   shintro.ts              signatures: hooks, the proxy, ID tokens, Admin API (+ shintro_test.ts)

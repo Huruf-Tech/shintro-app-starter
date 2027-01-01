@@ -113,12 +113,14 @@ my-app.zip
 
 - Anything else is `app/unknown-file`; unsafe paths are `app/path`. `assets/logo.svg` is required.
 - **The App Store's look, by convention** (no `app.json` key): `assets/logo.svg` is the logo on every
-  card, the app's page and the store's sidebar (shown as an `<img>` in a square white tile with about
-  14% padding, scaled to fit, so draw it for a light background, on a transparent ground, and keep a
-  wordmark short or use a symbol: it shows as small as 20 px). Another company's logo needs its
-  written permission, and an external app never uses Shintro's; only Shintro's internal apps may use an
-  integration mark (the service's own symbol with Shintro's official one, shown as connected; app policy
-  §1.2). A payment app may add
+  card, the app's page and the store's sidebar. Make it exactly 1024 × 1024 px
+  (`width="1024" height="1024" viewBox="0 0 1024 1024"`) on a transparent background: the symbol
+  only, without a name, touching the edges, with no margin, background or frame added
+  ([the logo guide](https://shintro.com/app-logo/), with examples): Shintro decides how logos are shown (today mostly on a
+  white tile, scaled to fit, as small as 20 px) and may change that style, so make sure it reads on light and dark.
+  An external app has its own, customized logo: it may include the
+  symbol of the company it works with as a part, never that company's logo alone, and never Shintro's.
+  Shintro's internal apps may use the company's official symbol, with nothing added (app policy §1.2). A payment app may add
   `assets/wordmark.svg`, its full-width logo (symbol and name, on a transparent ground, drawn for a
   light background: it shows on a white plate in light and dark mode); the Payment icons block and
   checkout's payment cards show it, at the same height as the other marks, instead of the square logo.
