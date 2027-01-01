@@ -709,6 +709,12 @@ another body is a `422 idempotency_mismatch`; while the first is still running, 
 (try again shortly). A request that failed keeps nothing, so retrying it runs it. Refunds, cancels and
 draft completion keep their own `key` in the body.
 
+**Digital products.** An order of only digital items (files, licence keys; lines with `requiresShipping: false`)
+asks the shopper for a country, not a street: its `shippingAddress.address1` and `city` can be `""` and `phone`
+missing, and there's nothing to book or ship. It's fulfilled as soon as it's paid. Shintro delivers the items: apps
+can't read the files or codes, and setting the stock of a variant sold as unique items is refused, since its stock is
+the number of items left.
+
 **Everything you do is visible.** Each write is an entry in the store's Activity log under your app's
 name (the action, the record, when; 90 days), and every call is counted in the install's access
 record (what you read and changed, per day), which the merchant sees on your app's page and Shintro
