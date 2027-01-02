@@ -659,7 +659,10 @@ Codes: `unauthorized`, `invalid_json`, `invalid`, `scope`, `forbidden`, `not_fou
 your app on every store, with the reason: contact Shintro), `limit` (past a limit the merchant set
 for your app, such as refunds a day), `idempotency_mismatch`, `in_progress`, `fields` (no approved
 `reads` of that resource, or a search, filter or sort by a field you may not read), `gone` (an export
-link after the store changed what you may read: export again).
+link after the store changed what you may read: export again). A write the store's Shintro plan doesn't
+allow (past its number of products, pages, collections, posts or discounts, or a feature it doesn't
+have: gift cards, companies, selling plans) is a `403 forbidden` with the reason: show it to the
+merchant and don't retry.
 
 ### Permissions: scopes and fields
 
