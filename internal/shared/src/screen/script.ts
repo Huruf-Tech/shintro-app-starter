@@ -37,6 +37,12 @@ const askLink = (job) => new Promise((resolve) => {
   asked.set(id, resolve);
   parent.postMessage({ type: "link", id, ...(job ? { job } : {}) }, "*");
 });
+// The same for an invoice: the merchant pays, refuses or closes Shintro's own dialog.
+const askInvoice = (invoice) => new Promise((resolve) => {
+  const id = "k" + (++seq);
+  asked.set(id, resolve);
+  parent.postMessage({ type: "invoice", id, invoice }, "*");
+});
 const kit = {
   lang: (Q.get("language") || "en").split("-")[0],
   origin: new URL(location.href).origin,
@@ -76,6 +82,9 @@ const kit = {
   // links it. True once linked; false when they said Not now, or can't change settings. Call it any time: without a
   // click it opens once (never again after a Not now), from your own button always.
   link: (job) => askLink(job).then((answer) => answer.type === "linked" && answer.ok === true),
+  // Shows the merchant an invoice your app sent (POST /billing/invoices) in Shintro's own dialog, to pay or decline.
+  // Its status afterwards ("requested" when they only closed it), or null when it can't be shown. In a click handler.
+  invoice: (id) => askInvoice(String(id)).then((answer) => answer.type === "invoice" ? answer.status : null),
   // In \`el\` (a \`.row\`, hidden until the dashboard has said): "Linked", or "Not linked" and a Link app
   // button, for a job the app provides. Kept current by itself: call it once.
   linkStatus(el, job) {

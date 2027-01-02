@@ -13,6 +13,8 @@
  *   kit.open(url, popup?)      a page outside the dashboard (OAuth sign-in), from a click handler
  *   kit.link(job?)             asks the merchant to link the app for a job it provides ("shipping"), any time: Shintro's
  *                              own dialog; resolves true once linked, false when skipped
+ *   kit.invoice(id)            shows the merchant an invoice you sent (POST /billing/invoices) in Shintro's own dialog,
+ *                              from a click handler; resolves its status afterwards, or null when it can't be shown
  *   kit.jobs                   the jobs the store linked the app for; kit.on("linked", fn) says when they change
  *   kit.money(minor, currency) kit.date(iso)      kit.lang    kit.context ({ page, ids, target? } in cards and dialogs)
  *   kit.ready(fn)              called after every init (theme or language change): redraw strings there
@@ -101,6 +103,13 @@ const kit = {
     const id = "k" + (++seq);
     asked.set(id, (answer) => resolve(answer.type === "linked" && answer.ok === true));
     parent.postMessage({ type: "link", id, ...(job ? { job } : {}) }, "*");
+  }),
+  // Shows the merchant an invoice your app sent in Shintro's own dialog, to pay or decline. Its status afterwards
+  // ("requested" when they only closed it), or null when it can't be shown. Call it in a click handler.
+  invoice: (invoice) => new Promise((resolve) => {
+    const id = "k" + (++seq);
+    asked.set(id, (answer) => resolve(answer.type === "invoice" ? answer.status : null));
+    parent.postMessage({ type: "invoice", id, invoice: String(invoice) }, "*");
   }),
   digits: (currency) => MINOR_UNITS[String(currency).toUpperCase()] ?? 2,
   money(minor, currency) {

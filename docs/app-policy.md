@@ -81,7 +81,7 @@ In force since 2026-12-16. The decisions behind each rule are in §13.
 2. **Optional when it can be.** A feature only some merchants use (refunds from another tool,
    discount codes) is an optional scope the merchant ticks, not a required one.
 3. **Money and value need the owner.** The scopes the guide's scope table marks as money (refunds,
-   marking orders paid, customers' store credit, gift cards, subscriptions) are approved by the store's
+   marking orders paid, customers' store credit, gift cards, subscriptions, sending the store invoices) are approved by the store's
    owner (or Full access); Shintro enforces it on install and update. They should be optional unless the
    app is about them; optional ones start unticked, so the owner ticks each one they want.
 4. **Asking for more is an update.** New scopes, hooks or personal fields wait for the merchant's
@@ -95,6 +95,9 @@ In force since 2026-12-16. The decisions behind each rule are in §13.
    works once the merchant links it. It may ask, with Shintro's own dialog (the guide's "Linking a provider
    app"), never with one of its own, and says honestly what works without it; it never claims to be linked when it isn't, blocks its other
    features to force it, or asks again after a "not now" on every visit.
+7. **Its own invoices, or all of them.** An app that invoices stores hears about its own invoices and no
+   others. Only an app that keeps the merchant's books (accounting, finance) asks to see all the store's
+   Shintro invoices (`read_shintro_invoices`), and uses them for that alone.
 
 ## 3. Security
 
@@ -242,7 +245,8 @@ In force since 2026-12-16. The decisions behind each rule are in §13.
 
 1. **Charges only through Shintro.** A paid app declares its `pricing`; the merchant approves it on
    install, and it's billed with the store's Shintro plan. No other charges for the app's use, and no
-   pushing merchants to pay outside Shintro for what the listing offers.
+   pushing merchants to pay outside Shintro for what the listing offers. What the app buys or does for
+   the merchant on request is invoiced (§7.13).
 2. **Moving money is the merchant's decision.** Refunds, cancellations, marking paid and issuing gift
    cards or discount codes happen only through the Admin API with the scopes the merchant approved
    (the owner, for those the guide marks as money), and are recorded in the store's Activity log as
@@ -261,7 +265,8 @@ In force since 2026-12-16. The decisions behind each rule are in §13.
 6. **Easy to leave.** Cancelling a paid app or uninstalling it is never hidden, slowed down or made
    to depend on contacting support, and uninstalling leaves nothing of the app behind (§4.4).
 7. **Every charge in the listing.** All fees, usage charges and their caps are in the listing and in
-   `pricing`; nothing is charged that isn't there.
+   `pricing`; nothing is charged that isn't there. What can't be priced ahead (§7.13) is described in
+   the listing and in the app's invoice terms.
 8. **No leading away from Shintro.** No pushing merchants or shoppers to pay, buy or sell outside
    Shintro to avoid its checkout or fees.
 9. **Cash on delivery: exactly what Shintro says.** A courier app has the shopper pay at the door
@@ -294,6 +299,22 @@ In force since 2026-12-16. The decisions behind each rule are in §13.
     markets leave out the countries where the provider doesn't serve merchants or crypto payments are
     banned, and its listing says the shopper needs the provider's account when they do. A refund goes back
     through the provider for the same share of what was paid.
+13. **Invoices to stores: only for what the merchant asked for.** An app Shintro allowed may invoice a
+    store, through Shintro only, for things that can't be priced ahead: goods ordered for it, their
+    freight, work done on request. Never for the app's own price or use (that's `pricing`). It says what
+    its invoices are for (`invoices.terms`), asks for the permission (`write_app_invoices`), and:
+    - each invoice says what it's for, is for the real amount, and is sent once;
+    - the merchant approves each one in Shintro, or sets the app a daily limit. The app never builds its
+      own approval, nor pushes the merchant to allow or raise that limit;
+    - a cost that comes later (freight, customs) is told to the merchant before they order, with an
+      estimate when there is one;
+    - the work starts once Shintro says it's paid, and is done as described. An invoice that's no longer
+      needed is cancelled;
+    - an unpaid or declined invoice is never a reason to switch off the app's other features.
+14. **Supplier apps: the merchant places the order.** A supplier app orders goods only when the merchant
+    places the purchase order, in Shintro or on the app's own screen. Its prices, stock and dates are what
+    it really knows then; it reports the order's real progress, and refuses an order it can't
+    deliver instead of holding the money. Receiving stock stays the merchant's.
 
 ## 8. Reliability and fair use
 
@@ -331,8 +352,8 @@ above, and:
    retries Shintro runs), endpoints and screens; long work runs from the app's screen page by page.
    Every call finishes within its limit (10 seconds; hooks their own, shorter ones).
 3. **Credentials from the merchant.** Each store's keys are entered on the app's settings screen; no
-   Shintro-held accounts. The one exception is a sign-in client (OAuth) registered by Shintro, so
-   merchants connect their own account without registering a client, and only when Shintro's owner has
+   Shintro-held accounts, unless Shintro's owner has instructed otherwise for that app. One such case
+   is a sign-in client (OAuth) registered by Shintro, so merchants connect their own account without registering a client, and only when Shintro's owner has
    agreed to it for that app. Each merchant still signs in to their own account and approves the access.
    Its secret is one of the app's own variables (`ctx.env`), sealed and readable by that app alone,
    which never copies, logs or shows it. The access asked for is the least the app needs, and the service has verified the
@@ -437,3 +458,7 @@ the current version.
 | 2026-12-31 | Apps can ask to be linked to the job they do (payments, shipping, tax…) from their own screens; Shintro's dialog asks the merchant, who may skip it (then it opens again only from a click); no app links itself or changes Settings | §2.6 |
 | 2027-01-01 | A payment app says when it can't take real payments in a store yet, so checkout doesn't offer it | §7.5 |
 | 2027-01-01 | Logos: every app's is its symbol only, 1024 × 1024 px, touching the edges, on a transparent background, so Shintro chooses and can change how logos are shown; internal apps may use the official logo of the company they connect to, with nothing added; external apps never use another company's logo as theirs, only a customized logo that may include its symbol. Replaces the logo rules of 2026-12-15 and 2026-12-23 | §1.2 |
+| 2027-01-02 | Apps may invoice stores for what can't be priced ahead, once Shintro allows the app and the merchant gives it the permission (asked at install; the owner approves it); each invoice is approved by the merchant, or falls under a daily limit they set | §2.3, §7.1, §7.7, §7.13 |
+| 2027-01-02 | An app hears about its own invoices only; seeing all the store's Shintro invoices is a separate permission, for accounting and finance apps | §2.7 |
+| 2027-01-02 | Supplier apps: merchants buy stock through them as purchase orders, which only the merchant places | §7.14 |
+| 2027-01-02 | Internal apps using the merchant's own account is the default, which Shintro's owner can change for one app; it never applied to external apps | §9.3 |

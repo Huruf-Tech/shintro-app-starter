@@ -260,12 +260,77 @@ minor units of the currency you name (cents for USD), at least one of:
   (`POST /billing/usage`, §6), never more than the cap the merchant approved per month; it's billed
   at each period's end.
 - **Only through `pricing`:** what merchants pay for the app goes through this, billed by Shintro;
-  no other charges for its use ([app policy](app-policy.md) §7.1).
+  no other charges for its use ([app policy](app-policy.md) §7.1). What the app buys for them (goods,
+  freight) can be invoiced: "Invoices to stores", below.
 - **Revenue share:** Shintro keeps a percentage an admin sets for your app; the rest is paid into
   your Shintro store's balance, in your currency, when each charge is paid (and taken back with a
   refund or a lost card dispute). Your store's Settings › Billing shows your earnings.
 - Nothing is charged before Shintro's billing launches, nor in its testers' stores: there
   `/billing/usage` answers `{ "billed": false }` and records nothing.
+
+### Invoices to stores
+
+Some things can't be priced ahead: goods you order for the merchant, their freight, work done on request.
+For those the app sends the store an **invoice**, and Shintro collects it from the store's balance. Never use
+it for the app's own price: that's `pricing`.
+
+- **Ask Shintro first.** An admin allows it per app, with Shintro's share of each invoice; private apps can't
+  send any. In test mode it works without that, and no money moves (`test: true`).
+- **Say what for, and ask for the permission**, both in app.json (the app check wants them together):
+  `"invoices": { "terms": "t:invoices.terms" }` and the scope `write_app_invoices`. Shintro asks the merchant when
+  they install, with your terms. It counts as moving money: the owner or Full access approves it. Put it in
+  `scopes` when the app can't work without it; in `optionalScopes` it starts unticked, and they can switch it on
+  or off later on the app's page. Without it, sending is a `403 scope`. An update that adds it asks again.
+- **Send one** from your server:
+
+```json
+POST /billing/invoices
+{ "amount": 4000, "currency": "USD", "description": "20 × Ceramic mug (PO-1004)",
+  "key": "order-8812-goods", "reference": "<the purchase order's id>", "expiresInDays": 1 }
+```
+
+  `amount` is before tax, in the minor units of any currency with an exchange rate. Shintro converts it to the
+  store's billing currency and adds its tax: the answer's `total` is what the merchant pays, fixed from then on.
+  `reference` is your own record; a purchase order's id also shows the invoice on that order. The merchant has
+  `expiresInDays` (1 to 60, else 7) to pay. The same `key` is the same invoice, so a retry is safe.
+- **The merchant approves each one**, in Settings › Billing, on the purchase order, or over your screen:
+  `await kit.invoice(id)` in a click handler opens Shintro's own dialog and answers the invoice's status. They can
+  also let your app be paid without asking, up to a daily limit they set. Never build your own approval.
+- **Paid from the balance only**, never the card. When it's short, an approved invoice waits (`waiting`) and is
+  paid once they add money.
+
+| `status` | Means |
+|---|---|
+| `requested` | sent, waiting for the merchant |
+| `waiting` | approved, waiting for money in the balance |
+| `paid` | paid, with its official `number`: do the work now |
+| `declined`, `cancelled`, `expired` | refused by the merchant, taken back by you (or the app was uninstalled), not paid in time |
+
+- **Subscribe to `billing/invoice-updated`** (post) to run your work when an invoice is paid, declined or
+  expired, and act **only on `paid`**. Only your own invoices reach you. The answer to `POST /billing/invoices` may
+  already say `paid`.
+- An unpaid invoice has no other consequence: the app stays on. At most 20 unpaid at a time per store.
+- Refusals: `403 invoices_not_declared` or `invoices_not_allowed`; `409 no_plan` (Shintro doesn't bill this
+  store), `too_many_open`, `no_rate`, `key_used` (that key already has another amount), `not_open`.
+
+### All the store's Shintro invoices
+
+For accounting apps: everything Shintro bills the store (its plan, every app, themes), not only your invoices.
+It's a separate permission, so the merchant sees the difference:
+
+| You need | Scope | Events | Read them |
+|---|---|---|---|
+| your own invoices | `write_app_invoices` | `billing/invoice-updated` | `GET /billing/invoices` |
+| all the store's Shintro invoices | `read_shintro_invoices` | `shintro-invoices/paid`, `shintro-invoices/credited` | `GET /shintroInvoices` |
+
+- Ask for it only when your app keeps the merchant's books ([app policy](app-policy.md) §2.7). The owner or Full
+  access approves it.
+- `shintro-invoices/paid` comes once per invoice, when it's paid. `shintro-invoices/credited` is a credit note
+  against one (`of`: the invoice's id): book it as money back. Amounts are in `currency`'s minor units.
+- `GET /shintroInvoices` lists them for the first sync, open and void ones too; filter by `status`, `kind`,
+  `purpose`, `number` or `paidAt`, and list what you read in `reads` (`shintroInvoices.*`).
+- An app's invoice to the store is in both: `purpose: "app"`, with that app's handle in `app`.
+- These are what the store pays Shintro. What shoppers pay the store is its orders (`read_orders`).
 
 ### Sponsored plan discounts
 
@@ -734,7 +799,7 @@ write: you get a 400 with its message (or a 502 or 503 when it failed).
 | `GET /shop` | any install | the store's name, currency, languages, `timezone` (IANA, `Europe/London`: the store's day for reports; `UTC` until the merchant sets one), its public `domain` and `url` (its live primary domain, else its Shintro address), and `domains`: every address it answers on (its Shintro one first, then its verified custom domains), for your framed pages' `frame-ancestors`; `jobs`, the jobs the merchant linked your app for (`["shipping"]`, empty until they do); and `checks`, what a sales channel checks before listing the store: `password` (password protection on; never the password), `policies` (`refund`, `privacy`, `terms`, `shipping`, `contact`, `legal`: each `{ set, url }`, its page on the store), `payments` (per active market `{ market, handle, currency, ready }`: shoppers there can pay, by cash on delivery, bank transfer or a live payment app taking the market's currency; never which apps) |
 | `GET /shipping` | `read_shipping` | the store's own shipping, as Settings › Shipping has it: `zones` (each `{ name, market, currency, converted, countries, rates }`; empty `countries`: every country no other zone has; `converted: true`: in the store's currency, converted at each market's rate) with `rates` `{ name, price, minWeight, maxWeight, minSubtotal, maxSubtotal, minDays, maxDays }` (minor units, grams, transit days; `null`: no limit); with no zones, `fallback` `{ name, price, freeOver }`, the one rate everywhere; `handlingDays` before an order ships (when delivery dates are on, else `null`). Courier apps' live rates are worked out at checkout and aren't listed |
 | `GET /markets` | `read_markets` | the store's markets, each with `addresses`: per language, the `prefix` its pages take (`""`, `/ar`, `/en-ae`) and its home `url` |
-| `GET /:resource`, `GET /:resource/:id` | read of it | `products`, `collections`, `media` (`read_products`), `inventory`, `locations` (`read_inventory`: their names for inventory's location ids), `purchaseOrders` (`read_inventory`: `number`, `status`, `supplier { _id, name, email }`, `locationId`, `lines` with `sku`, `quantity` and `cost`, `received` by variant id, `expectedAt`, `receivedAt`), `transfers` (`read_inventory`), `orders` (with `salesChannel`: `online-store`, `buy-button`, `headless` or `draft`; `locationId` when it's about one location; `risk` when a fraud and risk app rated it; B2B `company`, `paymentTerms` and `dueAt`, with `filters[company.id]` and `filters[dueAt][$lt]` for overdue ones), `drafts` (`read_orders`; `totals { currency, lines, subtotal, discountTotal, shippingTotal, taxTotal, taxIncluded, total }` as of its last save, as its hooks have them; a completed draft's order keeps its tags), `customers`, `companies`, `discounts`, `giftCards`, `blogs` and `articles` (`read_content`; `filters[blogId]`), `pages` (`read_content`: address `path`, `title`, `seo`, `markets`; never their content, never templates; `filters[path]`) and `redirects` (`read_content`: `from`, `to`); `filters[number]=1043` (orders, drafts `D1001`, purchase orders, transfers) and `search=` on orders and drafts find one by its number; `GET /products?channel=app:<your handle>` lists only the products on your sales channel (§7); products carry their page's `url`, and `?market=<handle>` (on lists and one product) keeps those the market sells, with that market's `url` and each variant's `marketPrice` `{ price, compareAtPrice }` in its currency (`market.currency`) |
+| `GET /:resource`, `GET /:resource/:id` | read of it | `shintroInvoices` (`read_shintro_invoices`, §3), `products`, `collections`, `media` (`read_products`), `inventory`, `locations` (`read_inventory`: their names for inventory's location ids), `purchaseOrders` (`read_inventory`: `number`, `status`, `supplier { _id, name, email }`, `locationId`, `lines` with `sku`, `quantity` and `cost`, `received` by variant id, `expectedAt`, `receivedAt`), `transfers` (`read_inventory`), `orders` (with `salesChannel`: `online-store`, `buy-button`, `headless` or `draft`; `locationId` when it's about one location; `risk` when a fraud and risk app rated it; B2B `company`, `paymentTerms` and `dueAt`, with `filters[company.id]` and `filters[dueAt][$lt]` for overdue ones), `drafts` (`read_orders`; `totals { currency, lines, subtotal, discountTotal, shippingTotal, taxTotal, taxIncluded, total }` as of its last save, as its hooks have them; a completed draft's order keeps its tags), `customers`, `companies`, `discounts`, `giftCards`, `blogs` and `articles` (`read_content`; `filters[blogId]`), `pages` (`read_content`: address `path`, `title`, `seo`, `markets`; never their content, never templates; `filters[path]`) and `redirects` (`read_content`: `from`, `to`); `filters[number]=1043` (orders, drafts `D1001`, purchase orders, transfers) and `search=` on orders and drafts find one by its number; `GET /products?channel=app:<your handle>` lists only the products on your sales channel (§7); products carry their page's `url`, and `?market=<handle>` (on lists and one product) keeps those the market sells, with that market's `url` and each variant's `marketPrice` `{ price, compareAtPrice }` in its currency (`market.currency`) |
 | `POST /products`, `PATCH /products/:id` | `write_products` | create and change products (the dashboard's rules and hooks) |
 | `POST /collections`, `PATCH /collections/:id` | `write_products` | create and change collections |
 | `GET /media`, `GET /media/:id` | `read_products` | the store's media library: each file's `url`, `name`, `alt`, `mime`, `size`, and an image's `width` and `height`; `filters[mime]=image/jpeg` (or `filters[mime][$in]=…`), `search=` by name. Files keep their own format (below) |
@@ -776,6 +841,11 @@ write: you get a 400 with its message (or a 502 or 503 when it failed).
 | `GET/PUT /install-data` | your own | up to 16 KB of JSON per install |
 | `GET /billing` | your own | the price this store approved, its period, usage so far (`charged: false`: none) |
 | `POST /billing/usage` `{ amount, description, key }` | your own | usage in the store's billing currency's minor units; `key` (8–80 of `A-Za-z0-9_.:-`) makes it once; 422 `cap_reached` past the approved monthly cap |
+| `POST /billing/invoices` `{ amount, currency, description, key, reference?, expiresInDays? }` | `write_app_invoices` (and Shintro allows it) | send the store an invoice (§3, Invoices to stores); answers the invoice: `{ id, status, currency, subtotal, tax, total, expiresAt, … }` |
+| `GET /billing/invoices?status&reference`, `GET /billing/invoices/:id` | your own | the invoices you sent this store, newest first (100 at most); one by its id or your `key` |
+| `POST /billing/invoices/:id/cancel` | your own | take an unpaid invoice back (`409 not_open` once it's paid, declined or expired) |
+| `POST /purchaseOrders` `{ locationId, lines: [{ variantId, quantity, cost? }], expectedAt?, note?, order? }` | `write_inventory` | a supplier app adds a purchase order to itself: placed already (`order: { reference, … }`), or a draft for the merchant to order (§12, Supplier apps) |
+| `POST /purchaseOrders/:id/status` `{ status, message?, tracking?, expectedAt?, cancellable? }` | `write_inventory` | how an order placed with your supplier app is going (§12, Supplier apps) |
 | `PUT /checkout` `{ on, config?, ready? }` | your own | which of your checkout embeds are on (`payment.method`, `form.header`, `shipping.rate`), and their public settings (§7). Payment apps: `ready: false` while you can't take live payments in this store (no keys yet), so checkout doesn't offer you outside test mode; `true` once you can. Each call replaces the last, so send `ready` every time; left out, you're offered |
 | `POST /shipments/:trackingNumber/events` `{ id, status, at, message?, location? }` | `write_fulfillments` for orders; none for transfers | a delivery update for a shipment you booked (§12) |
 | `GET /payments/sessions/:id` | `write_payments` | a payment session of yours |
@@ -1176,6 +1246,8 @@ The dashboard sends:
   a provider app").
 - `{ type: "linked", jobs, id?, ok? }`: the jobs changed (linked or unlinked anywhere in the dashboard), or the
   answer to your `link` (then with its `id`, and `ok`: `true` when the merchant linked it, `false` when they skipped).
+- `{ type: "invoice", id, invoice, status }`: the merchant closed the dialog your `invoice` opened; `status` is the
+  invoice's now (`requested` when they decided nothing).
 - `{ type: "token", id, token }`: a fresh ID token, in reply to `token`.
 - `{ type: "save", id, context }`: a card with unsaved changes: the merchant clicked Save. Shintro
   saved its record first, so `context.ids` has its id (a new record's too). Save, then answer
@@ -1196,9 +1268,10 @@ Your page sends:
 | `{ type: "title", title }` | the screen's title (one line, cut to 80) |
 | `{ type: "loading", loading }` | a spinner by the title |
 | `{ type: "navigate", to: { screen: "/path" } }` | opens another of your screens (listed in `screens`) |
-| `{ type: "navigate", to: { page, id } }` | opens a Shintro page: `order`, `product`, `customer`, `collection` or `draft-order`, by its 24-hex id |
+| `{ type: "navigate", to: { page, id } }` | opens a Shintro page: `order`, `product`, `customer`, `collection`, `draft-order` or `purchase-order`, by its 24-hex id |
 | `{ type: "navigate", to: { page: "settings", section } }` | opens Settings where a job your app provides is chosen (`section`: the job, `"shipping"`) |
 | `{ type: "link", job? }` | asks the merchant to link your app for a job it provides (all of them without `job`). Shintro shows its own dialog; the answer is `linked`. Send it any time from a screen (without a click it opens once, never again after a Not now); from a card or a dialog, only from a click handler. An `error` when the app doesn't provide the job, or the person can't change the store's settings |
+| `{ type: "invoice", id, invoice }` | shows the merchant an invoice you sent (`invoice`: its id) in Shintro's own dialog, to pay or decline; the answer is `invoice`. Send it from a click handler. An `error` when it isn't yours, or the person can't pay the store's invoices |
 | `{ type: "open", url, popup? }` | opens a page outside the dashboard: any `https` address, in a new tab (`popup: true`: a small window, for a sign-in). Send it from a click handler (an `error` otherwise). The page gets no opener and no referrer; a popup can close itself with `window.close()` (at the end of a sign-in) |
 | `{ type: "close" }` | closes a dialog |
 | `{ type: "resize", height }` | a dialog's or card's height, 120 to 2 000 px |
@@ -1726,6 +1799,40 @@ Shintro the answer.
   they say no, cancel it: `POST /orders/:id/cancel { "reason", "key" }`. There is no "declined" state.
 - The order confirmation email waits until the order is confirmed: your answer is what sends it.
 
+### Supplier apps
+
+A supplier app is one merchants **buy stock through**: a wholesaler, a sourcing service, a manufacturer. Once
+linked it's one of the store's suppliers in Products › Purchase orders, next to those they order from by hand.
+A store can link several.
+
+- **Register as a provider:** `"provides": [{ "module": "supplier" }]` with the pre webhook `suppliers/order` and
+  the scope `write_inventory`. Optional: `suppliers/quote` (prices before ordering) and `suppliers/cancel`. The
+  merchant links it in Settings › Apps & providers, or from your `kit.link("supplier")`.
+- **`suppliers/quote`** sends a draft's lines, the location they go to (with its address) and the store's
+  currency. Answer in that currency: `{ currency, lines: [{ variantId, cost }], shipping?, message?, quote?,
+  expiresAt? }`, leaving out lines you don't sell. The costs go on the purchase order, and `quote` comes back when
+  it's ordered, if nothing changed and it still holds.
+- **`suppliers/order`** (slow limits) comes when the merchant presses Place order. Take it **once per
+  `idempotencyKey`** and answer `{ reference, status?, message?, expectedAt?, screen?, cancel? }`. `status` is
+  `awaiting_payment`, `confirmed` (default) or `processing`. `screen` is your page for the order (**View in
+  <app>**). `cancel` says the merchant may still cancel (until `until`, when given); without it they can't. Can't take
+  it? Answer `{ status: "failed", message }`: it stays a draft and the merchant sees why. Check `deliverTo` here if
+  you deliver only to some countries.
+- **Payment** is between you and the merchant. To collect through Shintro, send an invoice with the purchase
+  order's id as its `reference` (§3, Invoices to stores; the scope `write_app_invoices`), answer `awaiting_payment`, and order the goods only
+  when it's `paid`. Later costs, such as freight, are another invoice.
+- **Progress:** `POST /purchaseOrders/:id/status` with `awaiting_payment`, `confirmed`, `processing`, `shipped`,
+  `arrived` (at your warehouse near the merchant), `out_for_delivery`, `delivered`, `on_hold` or `cancelled`, and
+  optionally a `message` the merchant reads, `tracking: { carrier, number, url? }`, `expectedAt` and `cancellable`.
+  `cancelled` cancels the purchase order too, when nothing of it was received.
+- **Receiving stays the merchant's.** They count what arrived and receive it, which adds the stock. `delivered`
+  never changes stock.
+- **Orders from your own screens:** when the merchant buys in your app, add the purchase order with `POST
+  /purchaseOrders` and `order: { reference, … }`, so their stock and costs stay in one place. Without `order` it's a
+  draft they place themselves. `409 not_linked` when the store hasn't linked you as a supplier.
+- **`suppliers/cancel`** answers `{ status: "cancelled" }`, or `{ status: "failed", message }`, which blocks it.
+- These hooks carry no personal data. Unlinked, your supplier stays in the store as an ordinary one.
+
 ## 13. Checkout fields
 
 `checkoutFields` declares fields Shintro draws in checkout (your code never runs there): `text` (with
@@ -1902,7 +2009,7 @@ Generated from the code (payload version `2026-11`). Settings marked "env" are P
 | `HOOK_RETRY_SCHEDULE` | 1, 2, 5, 10, 30, 60, 120 minutes | env (1 to 20 values of 1 to 1 440) |
 | A post hook's try | 5,000 ms | fixed |
 | Failed tries an hour before the merchant is emailed | 20 | fixed |
-| Hooks with the slow limits | `payments/start`, `payments/confirm`, `payments/check`, `payments/capture`, `payments/void`, `payments/refund`, `payments/vault`, `payments/charge`, `payments/revoke`, `shipping/book`, `shipping/cancel`, `shipping/cod-paid`, `shipping/release`, `shipping/book-transfer`, `shipping/cancel-transfer`, `fulfillments/request`, `fulfillments/cancel`, `e-invoices/issue` | fixed |
+| Hooks with the slow limits | `payments/start`, `payments/confirm`, `payments/check`, `payments/capture`, `payments/void`, `payments/refund`, `payments/vault`, `payments/charge`, `payments/revoke`, `shipping/book`, `shipping/cancel`, `shipping/cod-paid`, `shipping/release`, `shipping/book-transfer`, `shipping/cancel-transfer`, `fulfillments/request`, `fulfillments/cancel`, `suppliers/quote`, `suppliers/order`, `suppliers/cancel`, `e-invoices/issue` | fixed |
 | Admin API: timestamp window | 300 s either way | fixed |
 | Admin API: calls per app and store | 240 a minute | fixed |
 | Admin API: request body | 1 MB (bulk imports 5 MB, 5,000 lines) | fixed |
@@ -2272,6 +2379,9 @@ data class), its answer, its business limits and a sample. Index:
 | [`inventory/receive`](#inventoryreceive-pre) | pre | broadcast | any-blocks | default |  |
 | [`purchase-orders/created`](#purchase-orderscreated-post) | post | broadcast |  | queue |  |
 | [`purchase-orders/received`](#purchase-ordersreceived-post) | post | broadcast |  | queue |  |
+| [`suppliers/quote`](#suppliersquote-pre) | pre | provider (supplier) | one-app | slow |  |
+| [`suppliers/order`](#suppliersorder-pre) | pre | provider (supplier) | one-app | slow |  |
+| [`suppliers/cancel`](#supplierscancel-pre) | pre | provider (supplier) | one-app | slow |  |
 | [`inventory/changed`](#inventorychanged-post) | post | broadcast |  | queue | 100 |
 | [`inventory/loss-recorded`](#inventoryloss-recorded-post) | post | broadcast |  | queue |  |
 | [`inventory/low`](#inventorylow-post) | post | broadcast |  | queue |  |
@@ -2383,6 +2493,9 @@ data class), its answer, its business limits and a sample. Index:
 | [`e-invoices/issue`](#e-invoicesissue-pre) | pre | provider (e-invoicing) | one-app | slow |  |
 | [`e-invoices/issued`](#e-invoicesissued-post) | post | broadcast |  | queue |  |
 | [`billing/sponsorship`](#billingsponsorship-pre) | pre | broadcast | one-app | default |  |
+| [`billing/invoice-updated`](#billinginvoice-updated-post) | post | broadcast |  | queue |  |
+| [`shintro-invoices/paid`](#shintro-invoicespaid-post) | post | broadcast |  | queue |  |
+| [`shintro-invoices/credited`](#shintro-invoicescredited-post) | post | broadcast |  | queue |  |
 | [`app/installed`](#appinstalled-post) | post | mandatory |  | queue |  |
 | [`app/updated`](#appupdated-post) | post | mandatory |  | queue |  |
 | [`app/disabled`](#appdisabled-post) | post | mandatory |  | queue |  |
@@ -3696,6 +3809,282 @@ Stock on a purchase order arrived (some or all of it): `received` is what came i
       "quantity": 24
     }
   ]
+}
+```
+
+</details>
+
+#### `suppliers/quote` (pre)
+
+The supplier app prices a draft purchase order: each line's cost and, when it knows it, the shipping.
+
+| | |
+|---|---|
+| Kind | provider: the `supplier` contract (several apps at once) |
+| Merge | `one-app` |
+| Critical | yes: a failure, a late answer or an invalid one means the step is refused |
+| Time | slow: 15,000 ms per call (`HOOK_SLOW_CALL_TIMEOUT_MS`), 20,000 ms for the step (`HOOK_BUDGET_SLOW_MS`) |
+| Batched | no |
+
+**Input** (the envelope's `data`):
+
+| Field | Type | Data |
+|---|---|---|
+| `purchaseOrder.id` | id | store |
+| `purchaseOrder.number` | string length ≤ 40 | store |
+| `purchaseOrder.lines` | list (1–500 items) |  |
+| `purchaseOrder.lines.productId` | id | store |
+| `purchaseOrder.lines.variantId` | string length ≤ 64 | store |
+| `purchaseOrder.lines.sku` (optional) | string length ≤ 100 | store |
+| `purchaseOrder.lines.quantity` | integer 1–1,000,000,000 | store |
+| `purchaseOrder.lines.title` | string length ≤ 300 | store |
+| `purchaseOrder.lines.cost` | money | store |
+| `purchaseOrder.expectedAt` (optional) | date-time | store |
+| `purchaseOrder.note` (optional) | string length ≤ 2,000 | store |
+| `deliverTo.id` | id | store |
+| `deliverTo.name` | string length ≤ 100 | store |
+| `deliverTo.address.address1` | string length ≤ 200 | store |
+| `deliverTo.address.address2` (optional) | string length ≤ 200 | store |
+| `deliverTo.address.city` | string length ≤ 120 | store |
+| `deliverTo.address.province` (optional) | string length ≤ 120 | store |
+| `deliverTo.address.zip` (optional) | string length ≤ 20 | store |
+| `deliverTo.address.country` | country | store |
+| `currency` | currency | store |
+| `test` | boolean | store |
+
+**Answer** (strict: unknown keys are refused):
+
+```ts
+| {
+  currency: currency;
+  lines: { variantId: string length 1–64; cost: money }[] (1–500 items);
+  shipping?: money;
+  message?: string length 1–300 (plain text: no markup or control characters);
+  quote?: string length 1–200;
+  expiresAt?: date-time;
+}
+| {
+  status: "failed";
+  message: string length 1–300 (plain text: no markup or control characters);
+}
+```
+
+<details><summary>Sample</summary>
+
+```json
+{
+  "purchaseOrder": {
+    "id": "674a1f2e9b1c4d0012a3ab01",
+    "number": "PO-1007",
+    "lines": [
+      {
+        "productId": "674a1f2e9b1c4d0012a3b001",
+        "variantId": "674a1f2e9b1c4d0012a3c001",
+        "sku": "LK-M-SND",
+        "quantity": 24,
+        "title": "Lawn kurta, M / Sand",
+        "cost": 180000
+      }
+    ],
+    "expectedAt": "2026-11-21T09:30:00Z"
+  },
+  "deliverTo": {
+    "id": "674a1f2e9b1c4d0012a3a201",
+    "name": "Clifton shop",
+    "address": {
+      "address1": "Shop 3, Bukhari Commercial",
+      "city": "Karachi",
+      "province": "Sindh",
+      "zip": "75500",
+      "country": "PK"
+    }
+  },
+  "currency": "PKR",
+  "test": true
+}
+```
+
+A sample answer:
+
+```json
+{
+  "currency": "PKR",
+  "lines": [
+    {
+      "variantId": "674a1f2e9b1c4d0012a3c001",
+      "cost": 172000
+    }
+  ],
+  "shipping": 350000,
+  "quote": "sq_81",
+  "expiresAt": "2026-11-21T18:00:00Z"
+}
+```
+
+</details>
+
+#### `suppliers/order` (pre)
+
+A purchase order is placed with the supplier app: it takes the order and returns its own reference, or refuses it with why.
+
+| | |
+|---|---|
+| Kind | provider: the `supplier` contract (several apps at once) |
+| Merge | `one-app` |
+| Critical | yes: a failure, a late answer or an invalid one means the step is refused |
+| Time | slow: 15,000 ms per call (`HOOK_SLOW_CALL_TIMEOUT_MS`), 20,000 ms for the step (`HOOK_BUDGET_SLOW_MS`) |
+| Batched | no |
+
+**Input** (the envelope's `data`):
+
+| Field | Type | Data |
+|---|---|---|
+| `purchaseOrder.id` | id | store |
+| `purchaseOrder.number` | string length ≤ 40 | store |
+| `purchaseOrder.lines` | list (1–500 items) |  |
+| `purchaseOrder.lines.productId` | id | store |
+| `purchaseOrder.lines.variantId` | string length ≤ 64 | store |
+| `purchaseOrder.lines.sku` (optional) | string length ≤ 100 | store |
+| `purchaseOrder.lines.quantity` | integer 1–1,000,000,000 | store |
+| `purchaseOrder.lines.title` | string length ≤ 300 | store |
+| `purchaseOrder.lines.cost` | money | store |
+| `purchaseOrder.expectedAt` (optional) | date-time | store |
+| `purchaseOrder.note` (optional) | string length ≤ 2,000 | store |
+| `deliverTo.id` | id | store |
+| `deliverTo.name` | string length ≤ 100 | store |
+| `deliverTo.address.address1` | string length ≤ 200 | store |
+| `deliverTo.address.address2` (optional) | string length ≤ 200 | store |
+| `deliverTo.address.city` | string length ≤ 120 | store |
+| `deliverTo.address.province` (optional) | string length ≤ 120 | store |
+| `deliverTo.address.zip` (optional) | string length ≤ 20 | store |
+| `deliverTo.address.country` | country | store |
+| `currency` | currency | store |
+| `quote` (optional) | string length ≤ 200 | store |
+| `test` | boolean | store |
+| `idempotencyKey` | string length 16–100 | store |
+
+**Answer** (strict: unknown keys are refused):
+
+```ts
+| {
+  reference: string length 1–200;
+  status?: "awaiting_payment" | "confirmed" | "processing";
+  message?: string length 1–300 (plain text: no markup or control characters);
+  expectedAt?: date-time;
+  screen?: string /^\/(?:[A-Za-z0-9_~-][A-Za-z0-9._~-]*(?:\/[A-Za-z0-9_~-][A-Za-z0-9._~-]*)*)?$/ length ≤ 200;
+  cancel?: { until?: date-time };
+}
+| {
+  status: "failed";
+  message: string length 1–300 (plain text: no markup or control characters);
+}
+```
+
+<details><summary>Sample</summary>
+
+```json
+{
+  "purchaseOrder": {
+    "id": "674a1f2e9b1c4d0012a3ab01",
+    "number": "PO-1007",
+    "lines": [
+      {
+        "productId": "674a1f2e9b1c4d0012a3b001",
+        "variantId": "674a1f2e9b1c4d0012a3c001",
+        "sku": "LK-M-SND",
+        "quantity": 24,
+        "title": "Lawn kurta, M / Sand",
+        "cost": 180000
+      }
+    ],
+    "expectedAt": "2026-11-21T09:30:00Z"
+  },
+  "deliverTo": {
+    "id": "674a1f2e9b1c4d0012a3a201",
+    "name": "Clifton shop",
+    "address": {
+      "address1": "Shop 3, Bukhari Commercial",
+      "city": "Karachi",
+      "province": "Sindh",
+      "zip": "75500",
+      "country": "PK"
+    }
+  },
+  "currency": "PKR",
+  "quote": "sq_81",
+  "test": true,
+  "idempotencyKey": "po:674a1f2e9b1c4d0012a3ab01:order"
+}
+```
+
+A sample answer:
+
+```json
+{
+  "reference": "so_5521",
+  "status": "awaiting_payment",
+  "message": "Pay the invoice and we buy it the same day.",
+  "expectedAt": "2026-12-05T10:00:00Z",
+  "screen": "/orders/so_5521",
+  "cancel": {
+    "until": "2026-11-21T18:00:00Z"
+  }
+}
+```
+
+</details>
+
+#### `suppliers/cancel` (pre)
+
+The supplier app is asked to cancel a purchase order (only one it said can be cancelled).
+
+| | |
+|---|---|
+| Kind | provider: the `supplier` contract (several apps at once) |
+| Merge | `one-app` |
+| Critical | yes: a failure, a late answer or an invalid one means the step is refused |
+| Time | slow: 15,000 ms per call (`HOOK_SLOW_CALL_TIMEOUT_MS`), 20,000 ms for the step (`HOOK_BUDGET_SLOW_MS`) |
+| Batched | no |
+
+**Input** (the envelope's `data`):
+
+| Field | Type | Data |
+|---|---|---|
+| `purchaseOrder.id` | id | store |
+| `purchaseOrder.number` | string length ≤ 40 | store |
+| `reference` | string length ≤ 200 | store |
+| `test` | boolean | store |
+| `idempotencyKey` | string length 16–100 | store |
+
+**Answer** (strict: unknown keys are refused):
+
+```ts
+| { status: "cancelled" }
+| {
+  status: "failed";
+  message: string length 1–300 (plain text: no markup or control characters);
+}
+```
+
+<details><summary>Sample</summary>
+
+```json
+{
+  "purchaseOrder": {
+    "id": "674a1f2e9b1c4d0012a3ab01",
+    "number": "PO-1007"
+  },
+  "reference": "so_5521",
+  "test": true,
+  "idempotencyKey": "po:674a1f2e9b1c4d0012a3ab01:cancel"
+}
+```
+
+A sample answer:
+
+```json
+{
+  "status": "cancelled"
 }
 ```
 
@@ -16119,6 +16508,240 @@ A sample answer:
 
 </details>
 
+#### `billing/invoice-updated` (post)
+
+An invoice your app sent the store (`POST /billing/invoices`) was paid, declined or expired. Only your app hears about it, and only about its own.
+
+| | |
+|---|---|
+| Kind | broadcast: every subscribed app is told |
+| Critical | no: it's sent after the change commits |
+| Time | queued in the change's transaction, sent after it commits: 5,000 ms per try, retried after 1, 2, 5, 10, 30, 60, 120 minutes (`HOOK_RETRY_SCHEDULE`) |
+| Batched | no |
+
+**Input** (the envelope's `data`):
+
+| Field | Type | Data |
+|---|---|---|
+| `invoice.id` | id | store |
+| `invoice.key` | string length ≤ 80 | store |
+| `invoice.reference` (optional) | string length ≤ 200 | store |
+| `invoice.description` | string length ≤ 200 | store |
+| `invoice.status` | "paid" \| "declined" \| "expired" | store |
+| `invoice.asked.amount` | money | store |
+| `invoice.asked.currency` | currency | store |
+| `invoice.currency` | currency | store |
+| `invoice.subtotal` | money | store |
+| `invoice.tax` | money | store |
+| `invoice.total` | money | store |
+| `invoice.number` (optional) | string length ≤ 60 | store |
+| `invoice.paidAt` (optional) | date-time | store |
+| `invoice.expiresAt` | date-time | store |
+| `invoice.createdAt` | date-time | store |
+| `invoice.test` | boolean | store |
+
+**Answer:** none. Any 2xx acknowledges it.
+
+<details><summary>Sample</summary>
+
+```json
+{
+  "invoice": {
+    "id": "66f0c1a2b3c4d5e6f7a8b9d1",
+    "key": "goods-po-1042",
+    "reference": "66f0c1a2b3c4d5e6f7a8b9c9",
+    "description": "24 × Travel mug for PO-1042",
+    "status": "paid",
+    "asked": {
+      "amount": 9600,
+      "currency": "USD"
+    },
+    "currency": "PKR",
+    "subtotal": 2688000,
+    "tax": 0,
+    "total": 2688000,
+    "number": "INV-PK-2026-000042",
+    "paidAt": "2026-11-21T09:30:00Z",
+    "expiresAt": "2026-11-27T10:00:00.000Z",
+    "createdAt": "2026-11-21T09:30:00Z",
+    "test": false
+  }
+}
+```
+
+</details>
+
+#### `shintro-invoices/paid` (post)
+
+One of the store's Shintro invoices was paid: its plan, any app (an app's own invoices too) or a theme.
+
+| | |
+|---|---|
+| Kind | broadcast: every subscribed app is told |
+| Critical | no: it's sent after the change commits |
+| Time | queued in the change's transaction, sent after it commits: 5,000 ms per try, retried after 1, 2, 5, 10, 30, 60, 120 minutes (`HOOK_RETRY_SCHEDULE`) |
+| Batched | no |
+
+**Input** (the envelope's `data`):
+
+| Field | Type | Data |
+|---|---|---|
+| `invoice.id` | id | store |
+| `invoice.number` | string length ≤ 60 | store |
+| `invoice.kind` | "invoice" \| "creditNote" | store |
+| `invoice.purpose` | "start" \| "renewal" \| "upgrade" \| "refund" \| "app" \| "theme" | store |
+| `invoice.of` (optional) | id | store |
+| `invoice.app` (optional) | string length ≤ 80 | store |
+| `invoice.theme` (optional) | string length ≤ 80 | store |
+| `invoice.lines` | list (≤ 100 items) |  |
+| `invoice.lines.kind` | string length ≤ 20 | store |
+| `invoice.lines.description` | string length ≤ 500 | store |
+| `invoice.lines.amount` | integer | store |
+| `invoice.currency` | currency | store |
+| `invoice.subtotal` | money | store |
+| `invoice.tax` | money | store |
+| `invoice.total` | money | store |
+| `invoice.taxInfo` (optional) | object |  |
+| `invoice.taxInfo.name` | string length ≤ 80 | store |
+| `invoice.taxInfo.rateBps` | integer | store |
+| `invoice.taxInfo.inclusive` | boolean | store |
+| `invoice.taxInfo.taxId` (optional) | string length ≤ 80 | store |
+| `invoice.seller` (optional) | object |  |
+| `invoice.seller.name` | string length ≤ 300 | store |
+| `invoice.seller.taxId` (optional) | string length ≤ 80 | store |
+| `invoice.buyer` (optional) | object |  |
+| `invoice.buyer.name` | string length ≤ 300 | personal |
+| `invoice.buyer.taxId` (optional) | string length ≤ 80 | personal |
+| `invoice.paidAt` | date-time | store |
+| `invoice.createdAt` | date-time | store |
+
+**Answer:** none. Any 2xx acknowledges it.
+
+<details><summary>Sample</summary>
+
+```json
+{
+  "invoice": {
+    "id": "66f0c1a2b3c4d5e6f7a8b9d2",
+    "number": "INV-PK-2026-000043",
+    "kind": "invoice",
+    "purpose": "renewal",
+    "lines": [
+      {
+        "kind": "plan",
+        "description": "Basic plan, monthly",
+        "amount": 500000
+      }
+    ],
+    "currency": "PKR",
+    "subtotal": 500000,
+    "tax": 80000,
+    "total": 580000,
+    "taxInfo": {
+      "name": "Sales tax",
+      "rateBps": 1600,
+      "inclusive": false
+    },
+    "seller": {
+      "name": "Shintro"
+    },
+    "buyer": {
+      "name": "Demo Store"
+    },
+    "paidAt": "2026-11-21T09:30:00Z",
+    "createdAt": "2026-11-21T09:30:00Z"
+  }
+}
+```
+
+</details>
+
+#### `shintro-invoices/credited` (post)
+
+A credit note was issued against one of the store's Shintro invoices (`of`): a refund or a correction.
+
+| | |
+|---|---|
+| Kind | broadcast: every subscribed app is told |
+| Critical | no: it's sent after the change commits |
+| Time | queued in the change's transaction, sent after it commits: 5,000 ms per try, retried after 1, 2, 5, 10, 30, 60, 120 minutes (`HOOK_RETRY_SCHEDULE`) |
+| Batched | no |
+
+**Input** (the envelope's `data`):
+
+| Field | Type | Data |
+|---|---|---|
+| `invoice.id` | id | store |
+| `invoice.number` | string length ≤ 60 | store |
+| `invoice.kind` | "invoice" \| "creditNote" | store |
+| `invoice.purpose` | "start" \| "renewal" \| "upgrade" \| "refund" \| "app" \| "theme" | store |
+| `invoice.of` (optional) | id | store |
+| `invoice.app` (optional) | string length ≤ 80 | store |
+| `invoice.theme` (optional) | string length ≤ 80 | store |
+| `invoice.lines` | list (≤ 100 items) |  |
+| `invoice.lines.kind` | string length ≤ 20 | store |
+| `invoice.lines.description` | string length ≤ 500 | store |
+| `invoice.lines.amount` | integer | store |
+| `invoice.currency` | currency | store |
+| `invoice.subtotal` | money | store |
+| `invoice.tax` | money | store |
+| `invoice.total` | money | store |
+| `invoice.taxInfo` (optional) | object |  |
+| `invoice.taxInfo.name` | string length ≤ 80 | store |
+| `invoice.taxInfo.rateBps` | integer | store |
+| `invoice.taxInfo.inclusive` | boolean | store |
+| `invoice.taxInfo.taxId` (optional) | string length ≤ 80 | store |
+| `invoice.seller` (optional) | object |  |
+| `invoice.seller.name` | string length ≤ 300 | store |
+| `invoice.seller.taxId` (optional) | string length ≤ 80 | store |
+| `invoice.buyer` (optional) | object |  |
+| `invoice.buyer.name` | string length ≤ 300 | personal |
+| `invoice.buyer.taxId` (optional) | string length ≤ 80 | personal |
+| `invoice.paidAt` | date-time | store |
+| `invoice.createdAt` | date-time | store |
+
+**Answer:** none. Any 2xx acknowledges it.
+
+<details><summary>Sample</summary>
+
+```json
+{
+  "invoice": {
+    "id": "66f0c1a2b3c4d5e6f7a8b9d3",
+    "number": "CN-PK-2026-000004",
+    "kind": "creditNote",
+    "purpose": "refund",
+    "of": "66f0c1a2b3c4d5e6f7a8b9d2",
+    "lines": [
+      {
+        "kind": "refund",
+        "description": "Refund of INV-PK-2026-000043",
+        "amount": 500000
+      }
+    ],
+    "currency": "PKR",
+    "subtotal": 500000,
+    "tax": 80000,
+    "total": 580000,
+    "taxInfo": {
+      "name": "Sales tax",
+      "rateBps": 1600,
+      "inclusive": false
+    },
+    "seller": {
+      "name": "Shintro"
+    },
+    "buyer": {
+      "name": "Demo Store"
+    },
+    "paidAt": "2026-11-21T09:30:00Z",
+    "createdAt": "2026-11-21T09:30:00Z"
+  }
+}
+```
+
+</details>
+
 #### `app/installed` (post)
 
 The app was installed on the store.
@@ -16959,6 +17582,7 @@ Records many hooks share. A field inside one is asked for by its full path (`ord
 | `search` | store | no | `search/query` | — | `read_products` | — | — | Shintro's search | Shintro's built-in takes over | store-design |
 | `translation` | store | no | `translations/translate` | — | — | — | — | none | the step is refused | translation |
 | `confirmation` | store | yes | `orders/confirm-request` | — | `write_orders` | `via` | — | Staff confirm orders by hand | Shintro's built-in takes over | messaging |
+| `supplier` | store | yes | `suppliers/order` | [`suppliers/quote`], [`suppliers/cancel`] | `write_inventory` | — | — | The merchant orders from their suppliers themselves | the step is refused | inventory |
 <!-- /generated:contracts -->
 
 ### Scopes
@@ -17000,6 +17624,8 @@ fields (see Fields).
 | `write_content` | write | Add, change and delete pages, blogs, menus and content entries | `pages`, `blogs`, `articles`, `menus`, `contentEntries` | `blogs/*`, `articles/*` |  |  |
 | `read_markets` | read | See markets, languages and currencies | `markets`, `localization` | — |  |  |
 | `read_shipping` | read | See shipping zones, rates and packages | `shipping` | `shipping/*` |  |  |
+| `write_app_invoices` | write | Send you invoices, paid from your Shintro balance once you approve them | `appInvoices` | — |  | yes |
+| `read_shintro_invoices` | read | See all your Shintro invoices: your plan, apps and themes | `shintroInvoices` | `shintro-invoices/*` | yes |  |
 | `read_translations` | read | See your store's translations | `translations` | — |  |  |
 | `write_translations` | write | Change your store's translations | `translations` | — |  |  |
 <!-- /generated:scopes -->
@@ -17024,12 +17650,13 @@ field of it is `store` or `order` data; the never-readable ones reach no app.
 | `collections` | read access to `collections` | — | `tenant`, `translations`, `createdBy` |
 | `media` | read access to `media` | — | `fileId`, `tenant`, `source`, `createdBy` |
 | `locations` | read access to `locations` | — | `tenant`, `createdBy` |
-| `purchaseOrders` | read access to `purchaseOrders` | — | `tenant`, `createdBy` |
+| `purchaseOrders` | read access to `purchaseOrders` | — | `tenant`, `quote.for`, `orderingAt`, `createdBy` |
 | `transfers` | read access to `transfers` | — | `tenant`, `bookingAt`, `createdBy` |
 | `blogs` | read access to `blogs` | — | `tenant`, `translations`, `createdBy` |
 | `articles` | read access to `articles` | — | `tenant`, `translations`, `createdBy` |
 | `pages` | read access to `pages` | — | — |
 | `redirects` | read access to `pages` | — | — |
+| `shintroInvoices` | read access to `shintroInvoices` | `buyer.*` | — |
 | `checkouts` | read access to `checkouts` | `email` | — |
 <!-- /generated:fields -->
 
@@ -17057,8 +17684,8 @@ field of it is `store` or `order` data; the never-readable ones reach no app.
 | `listing.support` | string /^(https:\/\/\|mailto:)\S+$/ length ≤ 500 | yes | An https or mailto link for help. |
 | `listing.privacy` | string /^https:\/\/[^\s/?#]+\S*$/ length ≤ 500 |  | Your privacy policy (https). Required when the app asks for a personal field or a personal scope. |
 | `listing.terms` | string /^https:\/\/[^\s/?#]+\S*$/ length ≤ 500 |  | Your terms of service (https), if the app has its own. |
-| `provides` | list of "tax" \| "payments" \| "shipping" \| "fulfilment" \| "stock" \| "e-invoicing" \| "fraud" \| "address" \| "rates" \| "messages" \| "gift-cards" \| "b2b-terms" \| "search" \| "translation" \| "confirmation" or objects (≤ 14) |  | The provider contracts it implements: a module name, or an object with the module's options. |
-| `provides[].module` | "tax" \| "payments" \| "shipping" \| "fulfilment" \| "stock" \| "e-invoicing" \| "fraud" \| "address" \| "rates" \| "messages" \| "gift-cards" \| "b2b-terms" \| "search" \| "translation" \| "confirmation" | yes | The contract (see Provider contracts). |
+| `provides` | list of "tax" \| "payments" \| "shipping" \| "fulfilment" \| "stock" \| "e-invoicing" \| "fraud" \| "address" \| "rates" \| "messages" \| "gift-cards" \| "b2b-terms" \| "search" \| "translation" \| "confirmation" \| "supplier" or objects (≤ 14) |  | The provider contracts it implements: a module name, or an object with the module's options. |
+| `provides[].module` | "tax" \| "payments" \| "shipping" \| "fulfilment" \| "stock" \| "e-invoicing" \| "fraud" \| "address" \| "rates" \| "messages" \| "gift-cards" \| "b2b-terms" \| "search" \| "translation" \| "confirmation" \| "supplier" | yes | The contract (see Provider contracts). |
 | `provides[].currencies` | list of currency (1–200 items) |  | Payments: the currencies it takes (checkout offers it only for orders in them). |
 | `provides[].label` | string length 1–40 |  | Payments: the name checkout shows on its card, the gateway's own ("Stripe"), when the app's name says more ("Stripe Payments by …", see the policy's own name rule). Default: the app's name. |
 | `provides[].methods` | list of ("visa" \| "mastercard" \| "amex" \| "discover" \| "diners" \| "jcb" \| "unionpay" \| "maestro" \| "apple-pay" \| "google-pay" \| "samsung-pay" \| "paypal" \| "venmo" \| "klarna" \| "afterpay" \| "clearpay" \| "tabby" \| "tamara" \| "ideal" \| "bancontact" \| "sofort" \| "giropay" \| "blik" \| "przelewy24" \| "twint" \| "mobilepay" \| "swish" \| "vipps" \| "interac" \| "mada" \| "stc-pay" \| "knet" \| "benefit-pay" \| "meeza" \| "fawry" \| "easypaisa" \| "sadapay" \| "nayapay" \| "upi" \| "rupay" \| "netbanking" \| "paytm" \| "alipay" \| "wechat-pay") (1–20 items) |  | Payments: the ways to pay its checkout card shows, as Shintro's icon keys (see Payment apps), in order. |
@@ -17066,8 +17693,8 @@ field of it is `store` or `order` data; the never-readable ones reach no app.
 | `provides[].channels` | list of ("email" \| "sms" \| "whatsapp") (1–3 items) |  | Messages: the channels it sends on. |
 | `provides[].refunds` | "partial" \| "whole" \| "none" |  | Payments: `partial` (default), `whole` (only whole payments) or `none` (refunds happen in the gateway's portal). |
 | `provides[].checkoutOrigins` | list of string length ≤ 300 (1–10 items) |  | Payments: the https origins it sends shoppers to pay on, besides its own url's. |
-| `scopes` | list of ("read_products" \| "write_products" \| "read_inventory" \| "write_inventory" \| "read_orders" \| "write_orders" \| "write_cancellations" \| "write_refunds" \| "write_draft_orders" \| "write_order_payments" \| "read_fulfillments" \| "write_fulfillments" \| "write_payments" \| "read_checkouts" \| "read_customers" \| "write_customers" \| "read_companies" \| "write_companies" \| "read_discounts" \| "write_discounts" \| "read_gift_cards" \| "write_gift_cards" \| "read_subscriptions" \| "write_subscriptions" \| "read_content" \| "write_content" \| "read_markets" \| "read_shipping" \| "read_translations" \| "write_translations") (≤ 30 items) |  | The permissions it needs (see Scopes): one per kind of data, for reading it through the Admin API and for being sent its events. Within them, `reads` and each hook's `fields` say which fields. |
-| `optionalScopes` | list of ("read_products" \| "write_products" \| "read_inventory" \| "write_inventory" \| "read_orders" \| "write_orders" \| "write_cancellations" \| "write_refunds" \| "write_draft_orders" \| "write_order_payments" \| "read_fulfillments" \| "write_fulfillments" \| "write_payments" \| "read_checkouts" \| "read_customers" \| "write_customers" \| "read_companies" \| "write_companies" \| "read_discounts" \| "write_discounts" \| "read_gift_cards" \| "write_gift_cards" \| "read_subscriptions" \| "write_subscriptions" \| "read_content" \| "write_content" \| "read_markets" \| "read_shipping" \| "read_translations" \| "write_translations") (≤ 30 items) |  | Admin API scopes it works without: they start ticked at install, except those that move money (the owner ticks each one they want), and the merchant can switch them off or on later (a call needing one that's off answers `403 scope`; `app/updated` and an internal app's `ctx.scopes` list the scopes it holds). Never also in `scopes`, never a provider contract's. |
+| `scopes` | list of ("read_products" \| "write_products" \| "read_inventory" \| "write_inventory" \| "read_orders" \| "write_orders" \| "write_cancellations" \| "write_refunds" \| "write_draft_orders" \| "write_order_payments" \| "read_fulfillments" \| "write_fulfillments" \| "write_payments" \| "read_checkouts" \| "read_customers" \| "write_customers" \| "read_companies" \| "write_companies" \| "read_discounts" \| "write_discounts" \| "read_gift_cards" \| "write_gift_cards" \| "read_subscriptions" \| "write_subscriptions" \| "read_content" \| "write_content" \| "read_markets" \| "read_shipping" \| "write_app_invoices" \| "read_shintro_invoices" \| "read_translations" \| "write_translations") (≤ 32 items) |  | The permissions it needs (see Scopes): one per kind of data, for reading it through the Admin API and for being sent its events. Within them, `reads` and each hook's `fields` say which fields. |
+| `optionalScopes` | list of ("read_products" \| "write_products" \| "read_inventory" \| "write_inventory" \| "read_orders" \| "write_orders" \| "write_cancellations" \| "write_refunds" \| "write_draft_orders" \| "write_order_payments" \| "read_fulfillments" \| "write_fulfillments" \| "write_payments" \| "read_checkouts" \| "read_customers" \| "write_customers" \| "read_companies" \| "write_companies" \| "read_discounts" \| "write_discounts" \| "read_gift_cards" \| "write_gift_cards" \| "read_subscriptions" \| "write_subscriptions" \| "read_content" \| "write_content" \| "read_markets" \| "read_shipping" \| "write_app_invoices" \| "read_shintro_invoices" \| "read_translations" \| "write_translations") (≤ 32 items) |  | Admin API scopes it works without: they start ticked at install, except those that move money (the owner ticks each one they want), and the merchant can switch them off or on later (a call needing one that's off answers `403 scope`; `app/updated` and an internal app's `ctx.scopes` list the scopes it holds). Never also in `scopes`, never a provider contract's. |
 | `webhooks` | list of objects (≤ 200) |  | The hooks it subscribes to. Every app lists all 8 lifecycle and privacy events as post webhooks. |
 | `webhooks[].topic` | string /^[a-z0-9-]+\/[a-z0-9-]+$/ length ≤ 80 | yes | A catalogue topic, such as `orders/paid`. |
 | `webhooks[].phase` | "pre" \| "post" | yes | `pre` (Shintro waits for the answer) or `post` (told after the change). |
@@ -17160,6 +17787,8 @@ field of it is `store` or `order` data; the never-readable ones reach no app.
 | `pricing.usage.cap.currency` | currency | yes | Your currency (ISO 4217). |
 | `pricing.usage.cap.byCurrency` | { [currency]: integer 1–1,000,000,000 } |  | Your own cap in other currencies. |
 | `pricing.usage.terms` | string length 1–300 (Write a t: key as t:<letters, digits, _ . ->) | yes | What's charged for, as the approval screen shows it ("$0.01 per SMS"; a `t:` key or text). |
+| `invoices` | object |  | The app sends stores invoices for what it can't price ahead (§3 Invoices to stores). Shintro must allow it. |
+| `invoices.terms` | string length 1–300 (Write a t: key as t:<letters, digits, _ . ->) | yes | What the invoices are for, as the app's page and the install screen show it (a `t:` key or text). |
 | `csp` | object |  | Content security. |
 | `csp.connect` | list of string length ≤ 300 (≤ 20 items) | yes | Origins its block scripts and pixels may call, `wss://` sockets and `https://*.example.com` subdomains too; internal apps' Workers may fetch only the exact ones. |
 | `csp.script` | list of string length ≤ 300 (≤ 10 items) |  | Outside scripts its storefront scripts load (an ad network's, a chat widget's), checked in app review and shown on the install screen. `https://*.example.com` covers its subdomains. |
@@ -17188,6 +17817,7 @@ The app's own rules. Blocks, embeds, snippets and locales also get the theme val
 | `app/manifest` | error | Fix app.json as docs/hooks/PLAN.md §5.3 describes. |
 | `app/internal-unknown` | error | Internal apps must be listed in the repo's apps/registry.ts; an external app's url is its https:// origin. |
 | `app/shintro-name` | error | Pick a handle and name of your own: in the App Store, "Shintro" is only in Shintro's own apps (app policy §1.7). A private app may have any. |
+| `app/invoices` | error | An app that sends stores invoices has invoices.terms and the write_app_invoices scope, both (docs/apps/building-apps.md, "Invoices to stores"). |
 | `app/hook-scope` | error | Ask for the event's read scope (read_orders for order events …) in scopes or optionalScopes. |
 | `app/read-unknown` | error | Read only catalogued fields: resource.*, resource.part.* or resource.field (docs/apps/building-apps.md, "Fields"). |
 | `app/read-scope` | error | Add the scope that reads that resource (read_orders for orders …) to scopes or optionalScopes. |

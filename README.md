@@ -202,6 +202,9 @@ Your code never runs on checkout's own page. What you can do there today:
 | Card fields or wallet buttons on checkout | **checkout embeds** (payment apps): `payment.method` under your method, `form.header` for express buttons. Switched on with `PUT /checkout`; the bridge is in `server/screens/checkout-payment.ts` and the guide §7 |
 | Courier options under the rate (time slot, pickup point) that change the price | **checkout embed** `shipping.rate` + `quote.options` in `shipping/rates`; example `server/screens/rate-options.ts`, docs/couriers.md |
 | Sign in to another service (OAuth) from a screen | `kit.open(url, true)` from a click: the dashboard opens it outside the sandbox. Start link, `state`, PKCE and server-side tokens: the guide's "Signing in to another service (OAuth)" |
+| Sell the merchant stock (a wholesaler, a sourcing service) | the `supplier` provider: `suppliers/order` (pre), plus `suppliers/quote` and `suppliers/cancel`; the guide's "Supplier apps" |
+| Charge the merchant for what you can't price ahead (goods, freight) | an invoice: `invoices.terms` and the scope `write_app_invoices` in `app.json`, then `POST /billing/invoices`, paid from their Shintro balance once they approve; `billing/invoice-updated` says when; the guide's "Invoices to stores" |
+| Keep the merchant's books: all they pay Shintro | the scope `read_shintro_invoices`: `shintro-invoices/paid` and `shintro-invoices/credited` (post), `GET /shintroInvoices` |
 | After the order | post hooks (`checkouts/completed`, `orders/created`, `orders/paid` …) and the `checkout_completed` pixel event |
 
 These checkout embed targets are accepted in `app.json` but **not drawn yet**: `form.footer`,

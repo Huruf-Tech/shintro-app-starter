@@ -156,6 +156,32 @@ export type THookTypes = {
       };
     };
   };
+  "billing/invoice-updated": {
+    post: {
+      input: {
+        invoice: {
+          id: string;
+          key: string;
+          reference?: string;
+          description: string;
+          status: "paid" | "declined" | "expired";
+          asked: {
+            amount: number;
+            currency: string;
+          };
+          currency: string;
+          subtotal: number;
+          tax: number;
+          total: number;
+          number?: string;
+          paidAt?: string;
+          expiresAt: string;
+          createdAt: string;
+          test: boolean;
+        };
+      };
+    };
+  };
   "billing/sponsorship": {
     pre: {
       input: {
@@ -7591,6 +7617,86 @@ export type THookTypes = {
       };
     };
   };
+  "shintro-invoices/credited": {
+    post: {
+      input: {
+        invoice: {
+          id: string;
+          number: string;
+          kind: "invoice" | "creditNote";
+          purpose: "start" | "renewal" | "upgrade" | "refund" | "app" | "theme";
+          of?: string;
+          app?: string;
+          theme?: string;
+          lines: Array<{
+            kind: string;
+            description: string;
+            amount: number;
+          }>;
+          currency: string;
+          subtotal: number;
+          tax: number;
+          total: number;
+          taxInfo?: {
+            name: string;
+            rateBps: number;
+            inclusive: boolean;
+            taxId?: string;
+          };
+          seller?: {
+            name: string;
+            taxId?: string;
+          };
+          buyer?: {
+            name: string;
+            taxId?: string;
+          };
+          paidAt: string;
+          createdAt: string;
+        };
+      };
+    };
+  };
+  "shintro-invoices/paid": {
+    post: {
+      input: {
+        invoice: {
+          id: string;
+          number: string;
+          kind: "invoice" | "creditNote";
+          purpose: "start" | "renewal" | "upgrade" | "refund" | "app" | "theme";
+          of?: string;
+          app?: string;
+          theme?: string;
+          lines: Array<{
+            kind: string;
+            description: string;
+            amount: number;
+          }>;
+          currency: string;
+          subtotal: number;
+          tax: number;
+          total: number;
+          taxInfo?: {
+            name: string;
+            rateBps: number;
+            inclusive: boolean;
+            taxId?: string;
+          };
+          seller?: {
+            name: string;
+            taxId?: string;
+          };
+          buyer?: {
+            name: string;
+            taxId?: string;
+          };
+          paidAt: string;
+          createdAt: string;
+        };
+      };
+    };
+  };
   "shipping/book": {
     pre: {
       input: {
@@ -8935,6 +9041,122 @@ export type THookTypes = {
           createdAt: string;
           updatedAt: string;
         };
+      };
+    };
+  };
+  "suppliers/cancel": {
+    pre: {
+      input: {
+        purchaseOrder: {
+          id: string;
+          number: string;
+        };
+        reference: string;
+        test: boolean;
+        idempotencyKey: string;
+      };
+      output: {
+        status: "cancelled";
+      } | {
+        status: "failed";
+        message: string;
+      };
+    };
+  };
+  "suppliers/order": {
+    pre: {
+      input: {
+        purchaseOrder: {
+          id: string;
+          number: string;
+          lines: Array<{
+            productId: string;
+            variantId: string;
+            sku?: string;
+            quantity: number;
+            title: string;
+            cost: number;
+          }>;
+          expectedAt?: string;
+          note?: string;
+        };
+        deliverTo: {
+          id: string;
+          name: string;
+          address: {
+            address1: string;
+            address2?: string;
+            city: string;
+            province?: string;
+            zip?: string;
+            country: string;
+          };
+        };
+        currency: string;
+        quote?: string;
+        test: boolean;
+        idempotencyKey: string;
+      };
+      output: {
+        reference: string;
+        status?: "awaiting_payment" | "confirmed" | "processing";
+        message?: string;
+        expectedAt?: string;
+        screen?: string;
+        cancel?: {
+          until?: string;
+        };
+      } | {
+        status: "failed";
+        message: string;
+      };
+    };
+  };
+  "suppliers/quote": {
+    pre: {
+      input: {
+        purchaseOrder: {
+          id: string;
+          number: string;
+          lines: Array<{
+            productId: string;
+            variantId: string;
+            sku?: string;
+            quantity: number;
+            title: string;
+            cost: number;
+          }>;
+          expectedAt?: string;
+          note?: string;
+        };
+        deliverTo: {
+          id: string;
+          name: string;
+          address: {
+            address1: string;
+            address2?: string;
+            city: string;
+            province?: string;
+            zip?: string;
+            country: string;
+          };
+        };
+        currency: string;
+        test: boolean;
+      };
+      output: {
+        currency: string;
+        lines: Array<{
+          variantId: string;
+          cost: number;
+        }>;
+        shipping?: number;
+        message?: string;
+        quote?: string;
+        expiresAt?: string;
+      } | {
+        status: "failed";
+        message: string;
       };
     };
   };
