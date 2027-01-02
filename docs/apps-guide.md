@@ -1665,6 +1665,10 @@ can be linked at once.
   `shippingTotal`. When `codAmount` is less than that fee, or absent, the store pays the fee ("sender
   pays") and the courier collects `codAmount`, or nothing. Example: `codAmount` 5,000 with free
   shipping and a courier fee of 1,000: goods 4,000, the courier adds 1,000, the shopper pays 5,000.
+- **A courier that takes cash only in fixed steps** (say quarters of a dinar) is the one exception: round
+  by less than one step, down or up as the merchant chose in your settings (down until they choose).
+  Down: report what was collected with `rest: "not_collected"`, so the order doesn't stay partly paid.
+  Up: say so at checkout, in your rate's frame, before the shopper pays.
 - **Book once per key:** `shipping/book` carries an `idempotencyKey` (`book:<order id>:<n>`). A
   booking Shintro didn't get the answer to (a timeout, or a crash before it was saved) is asked
   again with the same key when the merchant tries again: answer with the shipment you already booked

@@ -277,6 +277,10 @@ In force since 2026-12-16. The decisions behind each rule are in §13.
    or not cash on delivery), the store pays the courier's fee and the shopper pays only `codAmount`, or
    nothing. When it changes (an edit, a payment, Mark as paid), the courier's amount follows it, or
    the app refuses the change.
+   One exception: a courier that only takes cash in fixed steps (such as quarters of a dinar). The app
+   then rounds to the nearest step below or above, always by less than one step, as the merchant chose
+   in its settings. It rounds down until they choose; the store then bears the difference, which the
+   app writes off. When it rounds up, the app says so at checkout before the shopper pays.
 10. **Cash on delivery: report what was collected, when the courier says.** Reporting the amount is
     optional, as many couriers don't give it. When the courier reports the cash it collected, the app
     sends that (`collected`, 0 when nothing was), never more. What wasn't collected stays owed unless
@@ -461,4 +465,5 @@ the current version.
 | 2027-01-02 | Apps may invoice stores for what can't be priced ahead, once Shintro allows the app and the merchant gives it the permission (asked at install; the owner approves it); each invoice is approved by the merchant, or falls under a daily limit they set | §2.3, §7.1, §7.7, §7.13 |
 | 2027-01-02 | An app hears about its own invoices only; seeing all the store's Shintro invoices is a separate permission, for accounting and finance apps | §2.7 |
 | 2027-01-02 | Supplier apps: merchants buy stock through them as purchase orders, which only the merchant places | §7.14 |
+| 2027-01-02 | A courier that takes cash only in fixed steps: the app rounds the amount by less than one step, down or up as the merchant chose (down until they choose), and tells the shopper at checkout when it's up | §7.9 |
 | 2027-01-02 | Internal apps using the merchant's own account is the default, which Shintro's owner can change for one app; it never applied to external apps | §9.3 |
